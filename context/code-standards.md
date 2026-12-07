@@ -2,7 +2,7 @@
 
 **Purpose:** Shared coding expectations for web, mobile and backend.
 **Status:** Baseline; refine after repository configuration is established.
-**Updated:** 2026-12-04
+**Updated:** 2026-12-07
 
 ## 1. General
 - Use TypeScript for application code unless an approved exception exists.
@@ -12,7 +12,7 @@
 - Inspect and follow existing repository conventions before changing structure.
 - Do not reformat or rewrite unrelated files during a feature task.
 
-## 2. Naming and structure
+## 2. Naming and Structure
 - Use `PascalCase` for React components and TypeScript types/interfaces.
 - Use `camelCase` for variables, functions and object properties.
 - Use `UPPER_SNAKE_CASE` only for true constants where appropriate.
@@ -36,7 +36,7 @@
 - Ensure responsive web layouts and usable mobile layouts.
 - Do not assume browser APIs exist in React Native.
 
-## 5. Express and backend
+## 5. Express and Backend
 - Keep route handlers thin; put business rules in services.
 - Validate route parameters, query strings and request bodies.
 - Authenticate requests and authorize every protected resource operation.
@@ -53,7 +53,7 @@
 - Do not use hardcoded arrays as the source of truth for core CRUD.
 - Review destructive migrations and backups before applying them.
 
-## 7. Security and integrations
+## 7. Security and Integrations
 - Store secrets in environment variables; commit safe `.env.example` placeholders only.
 - Validate file type, size and authorization for uploads.
 - Verify payment webhooks and protect against duplicate events.
@@ -61,14 +61,14 @@
 - Never log passwords, tokens, private agreements or payment credentials.
 - Treat AI output and third-party API data as untrusted input.
 
-## 8. Quality checks
+## 8. Quality Checks
 - Test business rules, authorization and failure cases.
 - Test important UI states and API validation.
 - Run the package formatter, linter, type checker and relevant tests before reporting completion.
 - Report commands and actual results; never claim an unrun test passed.
 - Keep commits focused and descriptive; preserve individual contribution history.
 
-## 9. Completion report
+## 9. Completion Report
 Every coding task ends with:
 1. What changed and which files/packages changed.
 2. Tests/checks run and their actual results.

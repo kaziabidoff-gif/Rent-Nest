@@ -1,78 +1,93 @@
 # AI Workflow Rules — Rent & Nest
 
-**Purpose:** Operating rules for ChatGPT Project and coding agents.
-**Status:** Project-wide instruction | **Updated:** 2026-12-04
+## Core Rule
 
-## 1. Tool responsibilities
-- **ChatGPT Project:** Understand context, clarify requirements, record decisions, create specifications and prepare agent prompts.
-- **Codex in VS Code:** Inspect the actual repository and implement bounded, approved tasks.
-- **GitHub:** Canonical home for source code and committed project documentation.
+Work on one assigned feature or subfeature at a time. Understand the existing project before changing it.
 
-## 2. Documentation-first workflow
-1. Understand the request and identify affected roles, modules and features.
-2. Check these context files and relevant existing project documents.
-3. Identify missing information; ask focused questions rather than inventing requirements.
-4. Separate confirmed facts, proposals, assumptions and open decisions.
-5. Create or update the relevant detailed specification.
-6. Check consistency with project decisions, team ownership and technical constraints.
-7. Prepare a Codex implementation task only when requested or approved.
+Each feature or independently developed subfeature has its own specification, progress tracker entry, and Git branch.
 
-Do not begin implementation merely because a feature has been discussed.
+## Before Implementation
 
-## 3. Source-of-truth order
-1. Latest explicit decision from the Team Lead.
-2. Instructor-issued requirements/rubric and confirmed team decisions.
-3. Approved project documents in GitHub.
-4. These GPT context files.
-5. Clearly labelled proposals and general recommendations.
+1. Read the project-wide instructions and relevant context files.
+2. Read the assigned feature specification.
+3. Read the assigned member's progress tracker.
+4. Inspect the repository, current branch, and related implementation.
+5. Understand existing patterns, dependencies, and feature scope.
+6. Identify missing requirements, risks, and unresolved decisions.
+7. Present a short implementation plan for non-trivial changes.
 
-If sources conflict, explain the conflict and ask which source governs. Never silently replace a confirmed decision.
+Do not assume a feature exists just because it is documented.
 
-## 4. Status labels
-- **CONFIRMED:** Explicitly decided.
-- **PROPOSED:** Suggested; approval pending.
-- **OPEN:** Not decided or information missing.
-- **IMPLEMENTED:** Present in the repository.
-- **VERIFIED:** Tested with stated evidence.
-- **DEPRECATED:** Replaced by a later decision.
+## During Implementation
 
-Generated text or code is not proof of implementation or verification.
+- Implement only the assigned feature or subfeature.
+- Follow its approved specification and shared project context.
+- Reuse existing components, utilities, and patterns.
+- Follow architecture and code standards.
+- Avoid unrelated refactoring and unnecessary dependencies.
+- Do not silently change established decisions.
+- Ask before making significant architectural or shared-system changes.
+- Keep implementation understandable so the assigned member can explain it.
 
-## 5. Documentation generation rules
-- Generate focused documents for the requested feature, module or shared system.
-- Include purpose, scope, actors, workflows, business rules, data/API needs, validation, errors, permissions, acceptance criteria and tests where relevant.
-- Mark unresolved details OPEN; do not fabricate them.
-- Avoid repeating these context files in every specification; reference shared conventions.
-- Keep context files concise (preferably 50–100 lines and under 150 where practical). Detailed feature documents may be longer when necessary.
-- Use clear Markdown, stable headings and consistent terminology.
-- Record important changes in the decision register.
+## Session and Handover Rules
 
-## 6. Codex task handoff
-Every implementation prompt should state:
-- Objective and exact scope.
-- Relevant context/specification files.
-- Expected files/packages to change, if known.
-- Constraints and prohibited approaches.
-- Acceptance criteria and tests.
-- What must not be changed.
-- Required implementation and test summary.
+- A feature may require multiple AI sessions.
+- Continue the same feature until the assigned member confirms it is finalized.
+- Do not switch to another feature within the same feature workflow.
+- At the end of every session, update the assigned member's progress tracker.
+- Record completed work, current status, remaining tasks, next steps, blockers, important decisions, changed files, and actual test results.
+- Preserve useful notes from previous sessions.
+- Load only the context relevant to the assigned task.
 
-Tell Codex to inspect the repository before structural changes. Do not assume a planned architecture exists in code; verify it.
+## Progress Tracker Rules
 
-## 7. Agent behaviour
-- Prefer simple, maintainable and explainable solutions.
-- Explain trade-offs and important decisions.
-- Never invent credentials, repository contents, approvals or test results.
-- Keep secrets out of source code and documentation.
-- Preserve individual team ownership and commit history.
-- Flag external API policies, quotas, privacy and security implications.
-- Ensure each student can explain and demonstrate their own work.
+Maintain a separate progress tracker for each team member.
 
-## 8. Project constraints
-- Follow the restrictions in `project-overview.md`.
-- Keep web and native-mobile differences explicit.
-- Backend owns business rules and authorization.
-- Core CRUD uses the database, not hardcoded demo data.
-- AI output is not authoritative legal or financial advice.
+Keep it updated after every development session.
 
-**Primary instruction:** ChatGPT prepares clear, approved specifications; Codex implements bounded tasks against the actual repository.
+Record only actual progress and verified decisions. Distinguish implemented work from tested and verified work.
+
+## Issue/Fix Record Rules
+
+- Maintain a shared issue/fix record for meaningful development problems.
+- Record the issue, relevant context, cause when established, attempted fixes, and verified resolution.
+- Update it when a meaningful issue or fix occurs.
+- Do not record assumptions as confirmed causes or unverified fixes as resolved.
+- Avoid unnecessary duplication.
+
+## Feature Finalization and Git Rules
+
+1. The assigned member reviews the implementation and requests changes when needed.
+2. Only the assigned member can confirm that their feature is finalized.
+3. After explicit confirmation, the AI agent reviews the final changes and relevant checks.
+4. The AI agent creates a descriptive commit on the feature's dedicated branch.
+5. Update the progress tracker with the commit hash and final status.
+6. Do not push or merge without explicit authorization.
+
+### Branch Convention
+
+Use one branch per feature or independently developed subfeature.
+
+Examples:
+- `feature/01-design-system`
+- `feature/02-login-page`
+- `feature/03-authentication`
+
+### Integration Rules
+
+- The assigned member submits the finalized feature for Team Lead review.
+- The Team Lead personally reviews and approves every feature.
+- The Team Lead coordinates integration and merging into the shared branch.
+- Members and AI agents must not independently merge feature branches.
+
+## Decision Rules
+
+- Do not overengineer.
+- Prefer the existing stack and project conventions.
+- Do not introduce infrastructure without justification and approval.
+- Never invent requirements, approvals, implementation status, or test results.
+- Keep documentation aligned with the actual repository.
+- Preserve individual contribution history.
+- Ensure each student understands and can demonstrate their own work.
+
+**Understand → Inspect → Plan → Implement → Review → Verify → Document → Update Tracker → Finalize → Commit → Team Lead Review → Merge.**

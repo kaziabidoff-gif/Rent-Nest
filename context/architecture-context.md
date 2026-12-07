@@ -1,92 +1,159 @@
-# Architecture Context — Rent & Nest
+# Rent & Nest — Architecture Context
 
-**Purpose:** Stable technical baseline and architecture constraints.
-**Status:** Baseline; unresolved choices remain OPEN | **Updated:** 2026-12-04
+**Purpose:** Shared technical baseline and architecture constraints.  
+**Status:** Architecture decisions confirmed unless marked OPEN.
 
-## 1. Technology baseline
+## 1. Technology Stack
 
-| Area | Technology |
-|---|---|
-| Web | Next.js, React, TypeScript |
-| Mobile | Expo, React Native |
-| Backend | Node.js, Express.js, TypeScript |
-| Database | PostgreSQL (Neon preferred) |
-| ORM | Prisma |
-| Authentication | Clerk |
-| Media | Cloudflare R2 |
-| Web maps | Leaflet + OpenStreetMap |
-| Geocoding | Nominatim |
-| Nearby facilities | Overpass API |
-| AI | Google Gemini API |
-| Email | Resend API |
-| Web hosting | Vercel |
-| API hosting | Render |
-| Monorepo | pnpm workspaces + Turborepo |
-| Version control | GitHub |
+| Area | Technology | Responsibility |
+|---|---|---|
+| Web | Next.js, React, TypeScript | Website and web UI |
+| Mobile | Expo, React Native | Separate mobile application |
+| Backend | Node.js, Express.js, TypeScript | Shared API and business logic |
+| Database | PostgreSQL (Neon preferred) | Primary data source |
+| ORM | Prisma | Database access and migrations |
+| Authentication | Clerk | Authentication and identity |
+| Media | Cloudflare R2 | Images, videos and uploaded files |
+| Web Maps | Leaflet, OpenStreetMap | Interactive web maps |
+| Geocoding | Nominatim | Location lookup |
+| Nearby Facilities | Overpass API | Nearby places and facilities |
+| AI | Google Gemini API | AI-powered features |
+| Email | Resend | Transactional emails |
+| Payments | SSLCommerz API | Initial payment gateway candidate |
+| Web Hosting | Vercel | Website deployment |
+| API Hosting | Railway | Backend deployment |
+| Monorepo | pnpm, Turborepo | Workspace and task management |
+| Version Control | GitHub | Source code and collaboration |
 
-## 2. High-level architecture
+Use installed package versions and official documentation. Verify API behavior before implementation.
 
-- Web and mobile are separate client applications.
-- Both clients use the Express API for application data and business operations.
-- Clerk provides authentication and session identity.
-- Express verifies authenticated requests and enforces application roles and permissions.
-- PostgreSQL is the application data source of truth; Prisma is the data-access layer.
-- Cloudflare R2 stores media. The API controls authorization and issues appropriately scoped upload/access instructions.
-- Call privileged external services from the backend when credentials or secrets are required.
+## 2. Architecture
+
+Use one shared Express backend and PostgreSQL database for both web and mobile clients.
+
+- Keep Next.js and Expo as separate client applications.
+- Both clients communicate with Express for application data and business operations.
+- Organize backend functionality by domain.
+- Separate routes, services, validation, database access and external integrations.
+- Keep business logic, validation and authorization on the backend.
+- Avoid unnecessary microservices and infrastructure.
 
 ```text
-Web (Next.js) ─────┐
-                   ├── Express API ─── Prisma ─── PostgreSQL
-Mobile (Expo) ─────┘        │
-                            ├── Clerk
-                            ├── Cloudflare R2
-                            ├── Gemini / Resend
-                            ├── Nominatim / Overpass
-                            └── Payment provider (OPEN)
-```
+Web (Next.js) ──────┐
+                    ├── Express API ─── Prisma ─── PostgreSQL
+Mobile (Expo) ──────┘        │
+                             ├── Clerk
+                             ├── Cloudflare R2
+                             ├── Gemini / Resend
+                             ├── SSLCommerz
+                             └── Nominatim / Overpass
+## 3. Data Ownership and Responsibilities
 
-## 3. Architecture rules
-- Keep business logic, validation and authorization in the backend.
-- Never expose secret keys in client bundles.
-- Enforce role and resource ownership on the server; hiding UI controls is not authorization.
-- Use database-backed CRUD for core features.
-- Agree on shared API contracts and data models before parallel implementation.
-- Use migrations for schema changes and coordinate shared schema ownership.
-- Validate external API responses; handle timeouts, quotas and failures.
-- Keep web-only and native-mobile capabilities separate where required.
+- **PostgreSQL:** Source of truth for application and business data.
+- **Prisma:** Database queries, schemas and migrations.
+- **Clerk:** Authentication; Express enforces application roles and permissions.
+- **Express:** Business logic, validation, authorization and payment verification.
+- **Cloudflare R2:** File storage; PostgreSQL stores file references and metadata.
+- **Gemini:** AI generation; AI output is not authoritative application data.
+- **Resend:** Email delivery; notification records belong in PostgreSQL.
+- **SSLCommerz:** Payment processing; Express verifies transactions and maintains payment records.
+- **Map services:** External location data; application-specific records remain in PostgreSQL.
 
-## 4. Platform constraints
-- React-Leaflet is web-only; it is not the native Expo map implementation.
-- Choose a compatible mobile map approach before implementing mobile maps.
-- Tailwind CSS does not work in React Native exactly as it does in browser CSS; select and document the mobile styling integration.
-- Do not assume an iOS/Android simulator can run inside the development Docker setup. Expo may need to run on the host or a physical device.
+Clients must not determine authoritative business, permission or payment states.
 
-## 5. Confirmed decisions
-- Initial target market: Bangladesh.
-- Media storage: Cloudflare R2.
-- Payment scope: online payment processing plus payment records/history.
-- Booking confirmation: hybrid; eligible bookings may be instant, others require provider approval.
-- Design palette source: Figma.
-- Repository: https://github.com/kaziabidoff-gif/Rent-Nest
+## 4. Main Domain Modules
 
-## 6. Open architecture decisions
-- Payment gateway, supported payment methods, webhook design and payment lifecycle.
-- Booking eligibility, payment timing, cancellation, expiry and refund rules.
-- Currency and timezone.
-- Expo-compatible map library and mobile styling solution.
+- Authentication, profiles and provider verification
+- Long-term rental listings and media
+- Short-term venue and stay listings
+- Search, filters and favourites
+- Maps, geocoding and nearby facilities
+- Availability and booking management
+- Booking cancellation and long-term rental inquiries
+- Visit scheduling
+- Payments and transaction history
+- Reviews and ratings
+- Notifications and reminders
+- Provider analytics and administration
+- AI property descriptions
+- AI rental agreement analysis
+- AI content moderation
+- AI chatbot
+
+## 5. Core Data Entities
+
+Potential entities:
+
+`User`, `UserProfile`, `ProviderProfile`, `Listing`, `ListingMedia`, `Property`, `Venue`, `Favourite`, `Location`, `Availability`, `Booking`, `BookingCancellation`, `RentalInquiry`, `Visit`, `Payment`, `Review`, `Notification`, `ProviderAnalytics`.
+
+These are conceptual names, not a finalized schema. Define actual entities and relationships from feature requirements. Do not create every entity upfront.
+
+Agree on shared API contracts and database models before parallel implementation. Use migrations for schema changes.
+
+## 6. AI Architecture
+
+Keep Gemini integrations in server-side services.
+
+- Validate inputs and AI outputs.
+- Separate prompts and model logic from UI.
+- Handle errors, timeouts, quotas and invalid responses.
+- Apply input limits and privacy controls.
+- Store generated results when persistence is needed.
+- Require user confirmation before applying important suggestions.
+- Never expose AI API keys in client code.
+- AI output must not bypass application validation or authorization.
+
+## 7. Payment Architecture
+
+Use SSLCommerz as the initial payment gateway candidate.
+
+- Initiate transactions through Express.
+- Keep payment credentials on the backend.
+- Verify transactions and payment notifications using the gateway's official validation process.
+- Handle duplicate notifications and requests safely using idempotency.
+- Maintain payment records in PostgreSQL.
+- Never store raw payment-card details.
+- Keep payment and booking states consistent.
+- Verify supported payment methods and integration requirements before implementation.
+
+Detailed payment timing, cancellation, expiry and refund rules belong in feature specifications.
+
+## 8. External Services and Platform Constraints
+
+- Use Leaflet and OpenStreetMap for web maps.
+- Use Nominatim for geocoding and Overpass for nearby facilities.
+- Use a separate native-compatible map library for Expo.
+- React-Leaflet is web-only; do not use it as the native map implementation.
+- Follow OpenStreetMap attribution and service policies.
+- Limit external API requests and handle timeouts, quotas and failures.
+- Keep privileged API credentials on the backend.
+- Do not assume browser APIs or web styling solutions work identically in React Native.
+
+## 9. Security and Architecture Rules
+
+- Enforce authentication, authorization and resource ownership on the backend.
+- Verify Clerk tokens in Express.
+- Never trust client-supplied roles, ownership, prices or payment states.
+- Validate user input and external API responses.
+- Protect payment, account and administrative operations.
+- Control access to uploaded media and rental agreements.
+- Never expose API keys or secrets in client applications.
+- Use PostgreSQL for core CRUD; do not use hardcoded demo data as the source of truth.
+- Coordinate shared schema changes and migrations.
+- Do not introduce another database or microservices without a clear reason.
+- Handle external-service failures safely.
+
+## 10. Open Technical Decisions
+
+- Exact Expo-compatible map library.
+- Mobile styling solution.
 - Monorepo package layout and shared package boundaries.
 - API validation, versioning and documentation conventions.
-- Clerk token verification and application-user/role mapping.
-- R2 bucket access, signed upload/download flow, file limits and retention.
-- Deployment environments, backups, monitoring and free-tier constraints.
-- Whether Google Calendar integration is permitted and needed.
+- Detailed Clerk token verification and application-user mapping.
+- R2 upload/download permissions, file limits and retention.
+- Deployment environments, backups and monitoring.
+- Detailed payment lifecycle and refund implementation.
 
-## 7. External-service cautions
-- Follow OpenStreetMap tile and Nominatim policies; provide attribution and avoid abusive request patterns.
-- Bound Overpass queries and handle timeouts/failures.
-- Apply Gemini quotas, input limits, privacy controls and safe error handling.
-- Verify payment webhooks server-side and use idempotency to prevent duplicate processing.
-- Never store raw payment-card details.
-- Define access, retention and deletion rules for uploaded rental agreements.
+Google Calendar integration is included in the project scope; its workflow belongs in the relevant feature specification.
 
-**Rule:** This is a baseline, not proof of implementation. Verify the repository before making code-state assumptions.
+**Rule:** This document defines the architecture baseline, not proof of implementation. Inspect the repository before making claims about implemented or verified functionality.
