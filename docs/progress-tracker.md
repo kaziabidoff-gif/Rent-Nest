@@ -3,10 +3,10 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-Clerk Core 3 authentication upgrade
+Customer Explore Dashboard implementation
 
 ## Current Goal
-Keep the web Clerk integration current while preserving the shared Express identity architecture.
+Deliver the authenticated customer Explore Dashboard on top of the existing Clerk and listings foundations.
 
 ## Completed
 - Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
@@ -22,8 +22,11 @@ Keep the web Clerk integration current while preserving the shared Express ident
 - Confirmed the workspace uses one version each of `@clerk/nextjs` `7.12.2`, `@clerk/express` `2.1.105`, `@clerk/backend` `3.36.2`, `@clerk/react` `6.20.1`, and `@clerk/shared` `4.53.0`.
 - Added Core 3 client session handling in `apps/web/app/components/auth-status.tsx`: `useAuth()`/`useUser()` loading and signed-in states, Bearer-token POST to `/api/v1/auth/bootstrap`, visible backend bootstrap errors, Account link and Sign out action.
 - Added `/profile`, Core 3 fallback redirects for sign-in/sign-up, and preserved the Express `getAuth()` verification plus `User.clerkUserId` bootstrap/role mapping without schema or production-data changes.
+- Added authenticated `/dashboard` Explore UI with welcome content, responsive search, six category links, backend-backed featured/popular listing sections, and loading, empty and API-error states.
+- Changed Clerk sign-in and sign-up fallback redirects to `/dashboard` after successful authentication.
 
 ## In Progress
+- Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
 - Web authentication UI is wired to Clerk components but requires the environment keys to exercise sign-in/sign-up locally.
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
 - Google OAuth completion, refresh persistence, new-user registration and authenticated API bootstrap need end-to-end verification with a real Clerk session; the implementation now exposes failures instead of silently treating a redirect as success.
@@ -52,6 +55,7 @@ Keep the web Clerk integration current while preserving the shared Express ident
 - Session-flow verification on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm --filter @rent-nest/web build` passed and included `/profile`, `/sign-in`, and `/sign-up`. No real Google account or authenticated Clerk token was used, so successful Google sign-in, sign-out, refresh persistence and backend bootstrap are not claimed as completed tests.
 - Web routes verified by build: `/`, `/listings`, `/listings/[id]`, `/sign-in`, and `/sign-up`.
 - Clerk fix verification run on 2026-12-08: web typecheck passed; web production build passed with a syntactically valid temporary publishable-key shape; local dev logs showed the sign-up route compiled without the previous `useSession`/provider error. No real key was read or committed. The workspace does not contain `apps/web/.env`, so a real authenticated sign-up click remains environment-dependent.
+- Dashboard verification run on 2026-12-08: `pnpm --filter @rent-nest/web typecheck` passed and `pnpm --filter @rent-nest/web build` passed; the build included `/dashboard`. No real Clerk browser session or live API/database data was used, so end-to-end sign-in redirect and populated dashboard rendering remain unclaimed.
 - No relevant tests were available to run. Health endpoint runtime checks were not run because no API server/database test environment was started.
 - Existing Neon data, Clerk settings, Prisma schema, migrations, Docker configuration and health handlers were not changed.
 
