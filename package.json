@@ -1,0 +1,17 @@
+{
+  "name": "rent-nest",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.14",
+    "typescript": "^5.9.0"
+  }
+}
