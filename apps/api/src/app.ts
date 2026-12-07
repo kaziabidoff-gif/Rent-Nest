@@ -1,7 +1,10 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { clerkMiddleware } from "@clerk/express";
 import { prisma } from "./db";
+import authRoutes from "./auth/routes";
+import listingRoutes from "./listings/routes";
 
 const app = express();
 
@@ -20,6 +23,7 @@ app.use(
 );
 
 app.use(express.json({ limit: "1mb" }));
+app.use(clerkMiddleware());
 
 app.get("/health", (_req, res) => {
   res.status(200).json({
@@ -43,5 +47,8 @@ app.get("/health/ready", async (_req, res) => {
     });
   }
 });
+
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/listings", listingRoutes);
 
 export default app;

@@ -3,31 +3,60 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-<!-- Current project phase -->
+Clerk Core 3 authentication upgrade
 
 ## Current Goal
-<!-- Main objective for the current phase/session -->
+Keep the web Clerk integration current while preserving the shared Express identity architecture.
 
 ## Completed
-<!-- Features, tasks or milestones actually completed and verified -->
+- Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
+- Registered Clerk `clerkMiddleware()` while preserving `/health` and `/health/ready` as public endpoints.
+- Added protected `POST /api/v1/auth/bootstrap` and `GET /api/v1/auth/me` routes.
+- Added Clerk-to-`User.clerkUserId` mapping, verified-email validation, CUSTOMER assignment for new users, inactive-user rejection, duplicate-email conflict handling, and concurrent bootstrap recovery.
+- Added safe Clerk placeholders in `apps/api/.env.example`.
+- Added `apps/web` Next.js application with responsive landing, navigation, listing search/results, listing details and Clerk sign-in/sign-up routes.
+- Added public published-listing API reads at `GET /api/v1/listings` and `GET /api/v1/listings/:id`, backed by Prisma and restricted to published records.
+- Added safe web placeholders in `apps/web/.env.example` and wired the root workspace to build/typecheck the web app through Turborepo.
+- Fixed the Clerk runtime boundary by always wrapping the complete App Router tree in `ClerkProvider`; verified path-based `/sign-in` and `/sign-up` component configuration and confirmed a single Clerk dependency chain.
+- Upgraded the web integration to Clerk Core 3 with the official `pnpm dlx @clerk/upgrade --dir=./apps/web` CLI. `@clerk/nextjs` is now `7.12.2`; the CLI moved `ClerkProvider` inside `<body>` as required by the current Next.js integration.
+- Confirmed the workspace uses one version each of `@clerk/nextjs` `7.12.2`, `@clerk/express` `2.1.105`, `@clerk/backend` `3.36.2`, `@clerk/react` `6.20.1`, and `@clerk/shared` `4.53.0`.
+- Added Core 3 client session handling in `apps/web/app/components/auth-status.tsx`: `useAuth()`/`useUser()` loading and signed-in states, Bearer-token POST to `/api/v1/auth/bootstrap`, visible backend bootstrap errors, Account link and Sign out action.
+- Added `/profile`, Core 3 fallback redirects for sign-in/sign-up, and preserved the Express `getAuth()` verification plus `User.clerkUserId` bootstrap/role mapping without schema or production-data changes.
 
 ## In Progress
-<!-- Work currently being implemented -->
+- Web authentication UI is wired to Clerk components but requires the environment keys to exercise sign-in/sign-up locally.
+- Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
+- Google OAuth completion, refresh persistence, new-user registration and authenticated API bootstrap need end-to-end verification with a real Clerk session; the implementation now exposes failures instead of silently treating a redirect as success.
+- API integration tests for Clerk token scenarios remain to be added.
+- Provider listing CRUD, media, availability, favourites, inquiries, bookings and payments remain outside this initial web foundation.
 
 ## Up Next
-<!-- Immediate next tasks -->
+- Configure `apps/web/.env` from the safe placeholders and run the API plus web dev servers together.
+- Add listing API tests and seeded development records without touching production Neon data.
+- Add isolated API tests with mocked Clerk and Prisma dependencies for missing/invalid/valid tokens, bootstrap concurrency, conflicts, inactive users, and role-escalation attempts.
 
 ## Architecture Decisions
-<!-- Confirmed technical or implementation decisions, with brief reasons -->
+- Clerk remains the only authentication provider; the backend maps the verified Clerk subject to the application `User`.
+- No Prisma schema or migration change was required: the existing schema already provides unique Clerk IDs/emails, `isActive`, and unique user-role assignments.
+- Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
 
 ## Open Questions
-<!-- Unresolved questions or decisions that need discussion -->
+- `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
+- The API package currently has no test script or test files.
 
 ## Session Notes
-<!-- Important changes, test results, issues, blockers and handoff notes -->
+- Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
+- Verification run on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm build` passed for API and web. `pnpm install` completed after network permission; pnpm reported the optional Clerk shared build script as ignored.
+- Core 3 verification run on 2026-12-08: official upgrade CLI completed; `pnpm typecheck` passed; `pnpm build` passed for API and web using a temporary syntactically valid publishable-key shape; no real credentials were read or committed.
+- Core 3 CLI reported zero Device Trust status-handling instances and no additional source migration issues. Browser automation was unavailable, so email verification, Google sign-in, sign-in, sign-out, and a completed authenticated API request were not claimed as tested. A local API start was attempted, but the process was not reachable from the sandbox for the follow-up curl check.
+- Session-flow verification on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm --filter @rent-nest/web build` passed and included `/profile`, `/sign-in`, and `/sign-up`. No real Google account or authenticated Clerk token was used, so successful Google sign-in, sign-out, refresh persistence and backend bootstrap are not claimed as completed tests.
+- Web routes verified by build: `/`, `/listings`, `/listings/[id]`, `/sign-in`, and `/sign-up`.
+- Clerk fix verification run on 2026-12-08: web typecheck passed; web production build passed with a syntactically valid temporary publishable-key shape; local dev logs showed the sign-up route compiled without the previous `useSession`/provider error. No real key was read or committed. The workspace does not contain `apps/web/.env`, so a real authenticated sign-up click remains environment-dependent.
+- No relevant tests were available to run. Health endpoint runtime checks were not run because no API server/database test environment was started.
+- Existing Neon data, Clerk settings, Prisma schema, migrations, Docker configuration and health handlers were not changed.
 
 ## Git Progress
-<!-- Current branch, meaningful commits and commit hashes -->
+- Changes are uncommitted in the working tree; no commit was created.
 
 ## Feature Finalization
-<!-- Member confirmation, final checks, Team Lead review and integration status -->
+- Backend implementation is complete for this scope; finalization remains pending API test coverage and review.
