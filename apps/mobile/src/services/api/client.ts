@@ -8,7 +8,9 @@ export async function apiRequest<T>(path: string, getToken: () => Promise<string
     ...init,
     headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers, Authorization: `Bearer ${token}` },
   });
-  const body = (await response.json()) as { data?: T; error?: { message?: string } };
-  if (!response.ok) throw new Error(body.error?.message ?? 'Unable to complete the request.');
+  // Proxies and crashed servers can answer with HTML or an empty body; don't surface a JSON parse error.
+  const body = (await response.json().catch(() => null)) as { data?: T; error?: { message?: string } } | null;
+  if (!response.ok) throw new Error(body?.error?.message ?? `Unable to complete the request (${response.status}).`);
+  if (!body) throw new Error('The server returned an unexpected response.');
   return body.data as T;
 }

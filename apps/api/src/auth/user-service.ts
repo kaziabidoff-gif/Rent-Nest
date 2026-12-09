@@ -52,9 +52,13 @@ export async function bootstrapUser(clerkUserId: string): Promise<ApplicationUse
   if (existing) return existing;
 
   const clerkUser = await clerkClient.users.getUser(clerkUserId);
+  // Prefer the primary address when it is verified; otherwise use any verified address.
+  // Never fall back to an unverified address.
+  const isVerified = (email: { verification: { status?: string | null } | null }) => email.verification?.status === "verified";
+  const primaryEmail = clerkUser.primaryEmailAddress;
   const verifiedEmail =
-    clerkUser.emailAddresses.find((email) => email.verification?.status === "verified")?.emailAddress ??
-    clerkUser.primaryEmailAddress?.emailAddress;
+    (primaryEmail && isVerified(primaryEmail) ? primaryEmail.emailAddress : undefined) ??
+    clerkUser.emailAddresses.find(isVerified)?.emailAddress;
 
   if (!verifiedEmail) {
     throw new AuthServiceError(422, "EMAIL_REQUIRED", "A verified email address is required.");

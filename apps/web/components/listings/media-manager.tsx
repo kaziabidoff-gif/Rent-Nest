@@ -74,7 +74,7 @@ export function MediaManager({ listingId, media, editable, onMediaChange }: Prop
     let videos = videoCount;
     for (const file of files) {
       const rule = RULES[file.type];
-      const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`;
+      const key = `${file.name}-${file.size}-${crypto.randomUUID()}`;
       let problem = "";
       if (!rule) problem = "Unsupported type. Use JPEG, PNG, WebP, MP4 or WebM.";
       else if (file.size > rule.maxBytes) problem = rule.kind === "IMAGE" ? "Images must be 10 MB or smaller." : "Videos must be 50 MB or smaller.";

@@ -62,7 +62,9 @@ function buildPublishedWhere(query: Record<string, unknown>): Prisma.ListingWher
   const typeValue = query.type;
   const type = typeValue === ListingType.LONG_TERM || typeValue === ListingType.SHORT_TERM ? typeValue : undefined;
   const propertyValue = query.propertyType;
-  const propertyType = typeof propertyValue === "string" && Object.values(PropertyType).includes(propertyValue as PropertyType) ? propertyValue as PropertyType : undefined;
+  // Accepts one value or a comma list (e.g. "VENUE,HALL" for the Venues category).
+  const propertyTypeValues = typeof propertyValue === "string" ? propertyValue.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean) : [];
+  const propertyTypes = propertyTypeValues.length && propertyTypeValues.every((item) => Object.values(PropertyType).includes(item as PropertyType)) ? propertyTypeValues as PropertyType[] : undefined;
   const minPrice = query.minPrice === undefined ? undefined : parseNumber(query.minPrice, 0, Number.MAX_SAFE_INTEGER);
   const maxPrice = query.maxPrice === undefined ? undefined : parseNumber(query.maxPrice, 0, Number.MAX_SAFE_INTEGER);
   const bedrooms = query.bedrooms === undefined ? undefined : parseNumber(query.bedrooms, 0, 1000);
@@ -71,7 +73,7 @@ function buildPublishedWhere(query: Record<string, unknown>): Prisma.ListingWher
     throw new ListingServiceError(400, "VALIDATION_ERROR", "One or more filters are invalid.");
   }
   if (typeValue !== undefined && !type) throw new ListingServiceError(400, "VALIDATION_ERROR", "Listing type is invalid.");
-  if (propertyValue !== undefined && !propertyType) throw new ListingServiceError(400, "VALIDATION_ERROR", "Property type is invalid.");
+  if (propertyValue !== undefined && !propertyTypes) throw new ListingServiceError(400, "VALIDATION_ERROR", "Property type is invalid.");
 
   const boundKeys = ["north", "south", "east", "west"] as const;
   const hasBounds = boundKeys.some((key) => query[key] !== undefined);
@@ -79,18 +81,18 @@ function buildPublishedWhere(query: Record<string, unknown>): Prisma.ListingWher
   const south = parseNumber(query.south, -90, 90);
   const east = parseNumber(query.east, -180, 180);
   const west = parseNumber(query.west, -180, 180);
-  if (hasBounds && (boundKeys.some((key) => query[key] === undefined) || north === undefined || south === undefined || east === undefined || west === undefined || north < south || east < west)) {
+  if (hasBounds && (boundKeys.some((key) => query[key] === undefined) || north === undefined || south === undefined || east === undefined || west === undefined || north <= south || east <= west)) {
     throw new ListingServiceError(400, "INVALID_BOUNDS", "Map bounds are invalid.");
   }
 
   return {
     status: ListingStatus.PUBLISHED,
     ...(type ? { listingType: type } : {}),
-    ...(propertyType ? { propertyType } : {}),
+    ...(propertyTypes ? { propertyType: propertyTypes.length === 1 ? propertyTypes[0] : { in: propertyTypes } } : {}),
     ...(city ? { city: { contains: city, mode: "insensitive" } } : {}),
     ...(minPrice !== undefined || maxPrice !== undefined ? { price: { ...(minPrice !== undefined ? { gte: minPrice } : {}), ...(maxPrice !== undefined ? { lte: maxPrice } : {}) } } : {}),
     ...(bedrooms !== undefined ? { longTermDetails: { bedrooms: { gte: bedrooms } } } : {}),
-    ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }, { area: { contains: q, mode: "insensitive" } }] } : {}),
+    ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }, { area: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }] } : {}),
     ...(hasBounds ? { publicLatitude: { gte: south, lte: north }, publicLongitude: { gte: west, lte: east } } : {}),
   };
 }
@@ -172,6 +174,8 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
     },
 
     async getPublishedListing(id: string) {
+      // IDs are UUID columns; a malformed ID can never match, so answer 404 instead of letting Prisma throw.
+      if (!uuidPattern.test(id)) throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
       const listing = await database.listing.findFirst({ where: { id, status: ListingStatus.PUBLISHED }, include: listingInclude });
       if (!listing) throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
       return serializeListing(listing);

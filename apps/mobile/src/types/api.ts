@@ -1,2 +1,26 @@
-export type ApplicationUser = { id: string; clerkUserId: string; email: string; firstName: string; lastName: string | null; profileImageUrl: string | null; isActive: boolean; roles: string[] };
-export type Listing = { id: string; title: string; description: string; listingType: 'LONG_TERM' | 'SHORT_TERM'; propertyType: string; address: string; city: string; area: string | null; price: string; currency: string; media: Array<{ id: string; url: string; altText: string | null }>; };
+export type ApplicationUser = {
+  id: string;
+  clerkUserId: string;
+  email: string;
+  firstName: string;
+  lastName: string | null;
+  profileImageUrl: string | null;
+  isActive: boolean;
+  roles: string[];
+};
+
+/** Mirrors the public listing payload returned by `GET /api/v1/listings`. */
+export type Listing = {
+  id: string;
+  title: string;
+  description: string;
+  listingType: 'LONG_TERM' | 'SHORT_TERM';
+  propertyType: string;
+  address: string;
+  city: string;
+  area: string | null;
+  price: string;
+  currency: string;
+  media: Array<{ id: string; fileUrl: string | null; altText: string | null }>;
+  shortTermDetails: { durationUnit: 'HOUR' | 'DAY' | 'NIGHT' } | null;
+};

@@ -74,12 +74,32 @@ test("public listings filter by public map bounds and omit exact coordinates", a
 
 test("public listing detail omits exact coordinate fields", async () => {
   const { router } = await setup();
-  const result = await request(router, "GET", "/listing-1");
+  const result = await request(router, "GET", "/b1000000-0000-4000-8000-000000000001");
   assert.equal(result.status, 200);
   const serialized = JSON.stringify(result.body);
   assert.equal(serialized.includes('"latitude"'), false);
   assert.equal(serialized.includes('"longitude"'), false);
   assert.match(serialized, /publicLongitude/);
+});
+
+test("public listing detail returns 404 for a malformed ID without querying the database", async () => {
+  const { router } = await setup();
+  const result = await request(router, "GET", "/not-a-uuid");
+  assert.equal(result.status, 404);
+  assert.equal((result.body as { error: { code: string } }).error.code, "LISTING_NOT_FOUND");
+});
+
+test("public listings accept a comma-separated property type filter", async () => {
+  const { router, getQuery } = await setup();
+  const result = await request(router, "GET", "/?propertyType=VENUE,HALL");
+  assert.equal(result.status, 200);
+  assert.deepEqual((getQuery() as { propertyType: unknown }).propertyType, { in: ["VENUE", "HALL"] });
+});
+
+test("public listings reject an unknown property type and inverted bounds", async () => {
+  const { router } = await setup();
+  assert.equal((await request(router, "GET", "/?propertyType=CASTLE")).status, 400);
+  assert.equal((await request(router, "GET", "/?north=24&south=23&east=90&west=91")).status, 400);
 });
 
 test("public listing route rejects incomplete map bounds", async () => {
