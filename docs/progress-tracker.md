@@ -3,12 +3,17 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-Customer Explore Dashboard implementation
+Interactive web map and nearby-facilities implementation
 
 ## Current Goal
-Deliver the authenticated customer Explore Dashboard on top of the existing Clerk and listings foundations.
+Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existing listings API.
 
 ## Completed
+- Added the Expo mobile Clerk foundation with secure token caching, protected auth/app route groups, Google browser SSO, email/password sign-in, email verification sign-up, sign-out, and session-aware redirects.
+- Added mobile API services and typed application-user/listing contracts using authenticated Bearer requests to the existing Express endpoints.
+- Replaced the starter mobile Explore screen with backend-backed search, typed category filters for supported listing types, reusable listing cards, loading/empty/error/refresh states, and authenticated customer greeting.
+- Added authenticated Saved, Bookings, Inbox and Profile tabs with honest empty states and profile sign-out.
+- Added `apps/mobile/.env.example` and the `rentnest` deep-link scheme; no Clerk secrets or database credentials are included.
 - Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
 - Registered Clerk `clerkMiddleware()` while preserving `/health` and `/health/ready` as public endpoints.
 - Added protected `POST /api/v1/auth/bootstrap` and `GET /api/v1/auth/me` routes.
@@ -24,8 +29,18 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - Added `/profile`, Core 3 fallback redirects for sign-in/sign-up, and preserved the Express `getAuth()` verification plus `User.clerkUserId` bootstrap/role mapping without schema or production-data changes.
 - Added authenticated `/dashboard` Explore UI with welcome content, responsive search, six category links, backend-backed featured/popular listing sections, and loading, empty and API-error states.
 - Changed Clerk sign-in and sign-up fallback redirects to `/dashboard` after successful authentication.
+- Added the web `/map` route with Leaflet markers, responsive Map/List switching, marker/card selection, location search UI, and explicit “Search this area” behaviour.
+- Added additive nullable public listing coordinates and a reviewed migration; public listing serialization no longer exposes private latitude/longitude fields.
+- Extended listing search with validated visible-map bounds and added backend Nominatim and Overpass endpoints with in-memory TTL caching and bounded facility responses.
 
 ## In Progress
+- Public-coordinate backfill and provider pin/address entry are still pending; existing listings remain listable but unmappable until public coordinates are populated.
+- Facility category attribution/normalization, marker clustering, rate-limit middleware, and full UI/API test coverage remain follow-up work.
+- Diagnosed and partially fixed Expo SDK 58 install/static-rendering issues: Expo-compatible versions are now `expo-auth-session@~58.0.20` and `expo-secure-store@~58.0.3`; pnpm build approvals explicitly set `browser-tabs-lock: false` and `core-js: false` because their scripts are nonessential for this app (`browser-tabs-lock` only prints a postinstall message and `core-js` has an optional polyfill postinstall).
+- Fixed mobile static-rendering import resolution by changing new `src/` imports to the existing `@/* -> ./*` TypeScript alias form (`@/src/...`).
+- Initial web export reached Metro and exposed the alias issue; the follow-up verification was blocked after `pnpm install` attempted unavailable registry downloads and left local node_modules incomplete.
+- Mobile dependency installation and runtime verification are blocked until npm registry DNS/network access is available; `@clerk/expo` and Expo secure-storage/auth-session packages are declared but not installed locally.
+- Mobile TypeScript/lint, Expo startup, real Google/email auth, session persistence, and live listing rendering remain unverified for the same dependency/environment reason.
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
 - Web authentication UI is wired to Clerk components but requires the environment keys to exercise sign-in/sign-up locally.
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
@@ -48,6 +63,7 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - The API package currently has no test script or test files.
 
 ## Session Notes
+- Interactive-map verification on 2026-12-09: Prisma client generation, API typecheck, web typecheck, and web production build passed after isolating Leaflet behind a client-only dynamic import. No live database, Nominatim, Overpass, or browser interaction test was run.
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
 - Verification run on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm build` passed for API and web. `pnpm install` completed after network permission; pnpm reported the optional Clerk shared build script as ignored.
 - Core 3 verification run on 2026-12-08: official upgrade CLI completed; `pnpm typecheck` passed; `pnpm build` passed for API and web using a temporary syntactically valid publishable-key shape; no real credentials were read or committed.

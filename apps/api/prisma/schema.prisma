@@ -234,6 +234,8 @@ model Listing {
   area         String?       @db.VarChar(100)
   latitude     Decimal?      @db.Decimal(10, 7)
   longitude    Decimal?      @db.Decimal(10, 7)
+  publicLatitude  Decimal?   @map("public_latitude") @db.Decimal(10, 7)
+  publicLongitude Decimal?   @map("public_longitude") @db.Decimal(10, 7)
   price        Decimal       @db.Decimal(12, 2)
   currency     String        @default("BDT") @db.Char(3)
   publishedAt  DateTime?     @map("published_at") @db.Timestamptz(6)
@@ -259,6 +261,7 @@ model Listing {
   @@index([providerId, status])
   @@index([listingType, status, city])
   @@index([city, area])
+  @@index([publicLatitude, publicLongitude])
   @@index([createdAt])
   @@map("listings")
 }

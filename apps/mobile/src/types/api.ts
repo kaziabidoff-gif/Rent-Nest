@@ -1,0 +1,2 @@
+export type ApplicationUser = { id: string; clerkUserId: string; email: string; firstName: string; lastName: string | null; profileImageUrl: string | null; isActive: boolean; roles: string[] };
+export type Listing = { id: string; title: string; description: string; listingType: 'LONG_TERM' | 'SHORT_TERM'; propertyType: string; address: string; city: string; area: string | null; price: string; currency: string; media: Array<{ id: string; url: string; altText: string | null }>; };
