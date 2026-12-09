@@ -4,6 +4,7 @@ import { prisma } from "../db";
 import { requireClerkSession } from "../auth/middleware";
 import type { AuthenticatedRequest } from "../auth/types";
 import { createListingsService, ListingServiceError } from "./service";
+import { r2Storage, type MediaStorage } from "./r2-storage";
 
 function sendError(res: Response, error: unknown, fallback: { status: number; code: string; message: string }) {
   const status = error instanceof ListingServiceError ? error.statusCode : fallback.status;
@@ -14,9 +15,13 @@ function sendError(res: Response, error: unknown, fallback: { status: number; co
   return res.status(status).json({ success: false, error: { code, message, ...(details ? { details } : {}) } });
 }
 
-export function createListingsRouter(database: PrismaClient = prisma, authenticate: RequestHandler = requireClerkSession) {
+function param(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+export function createListingsRouter(database: PrismaClient = prisma, authenticate: RequestHandler = requireClerkSession, storage: MediaStorage = r2Storage) {
   const router = Router();
-  const service = createListingsService(database);
+  const service = createListingsService(database, storage);
 
   router.get("/", async (req, res) => {
     try {
@@ -63,6 +68,42 @@ export function createListingsRouter(database: PrismaClient = prisma, authentica
       return res.json({ success: true, data });
     } catch (error) {
       return sendError(res, error, { status: 500, code: "LISTING_UPDATE_FAILED", message: "The listing could not be updated." });
+    }
+  });
+
+  router.post("/:id/media/presign", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.createMediaPresignedUpload(res.locals.clerkUserId as string, param(req.params.id), req.body);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 502, code: "MEDIA_PRESIGN_FAILED", message: "An upload URL could not be created. Please try again." });
+    }
+  });
+
+  router.post("/:id/media", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.confirmListingMediaUpload(res.locals.clerkUserId as string, param(req.params.id), req.body);
+      return res.status(201).json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "MEDIA_CONFIRM_FAILED", message: "The uploaded file could not be attached." });
+    }
+  });
+
+  router.patch("/:id/media/reorder", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.reorderListingMedia(res.locals.clerkUserId as string, param(req.params.id), req.body);
+      return res.json({ success: true, data: { media: data } });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "MEDIA_REORDER_FAILED", message: "The media order could not be saved." });
+    }
+  });
+
+  router.delete("/:id/media/:mediaId", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.deleteListingMedia(res.locals.clerkUserId as string, param(req.params.id), param(req.params.mediaId));
+      return res.json({ success: true, data: { media: data } });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "MEDIA_DELETE_FAILED", message: "The media item could not be deleted." });
     }
   });
 

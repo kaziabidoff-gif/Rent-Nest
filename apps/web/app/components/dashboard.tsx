@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { useEffect, useMemo, useState } from "react";
 import { getListings, type Listing } from "../../lib/api";
+import { ListingCover } from "../../components/listings/listing-cover";
 import "../dashboard/dashboard.css";
 
 const categories = [
@@ -45,5 +46,5 @@ export function Dashboard() {
 }
 
 function DashboardListingSection({ eyebrow, title, listings, state }: { eyebrow: string; title: string; listings: Listing[]; state: "loading" | "ready" | "error" }) {
-  return <section className="dashboard-section"><div className="section-head"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2></div><Link href="/listings">View all →</Link></div>{state === "loading" && <div className="panel"><p className="muted">Loading listings…</p></div>}{state === "error" && <div className="panel"><h3>Discovery is temporarily unavailable.</h3><p className="muted">Please try again in a moment.</p></div>}{state === "ready" && !listings.length && <div className="panel"><h3>New listings are arriving soon.</h3><p className="muted">Check back soon as providers publish their spaces.</p></div>}{state === "ready" && listings.length > 0 && <div className="listing-grid">{listings.map((listing) => <Link className="card" href={`/listings/${listing.id}`} key={listing.id}><div className="card-image">{listing.propertyType.replaceAll("_", " ")}</div><div className="card-body"><h3>{listing.title}</h3><p>{listing.area ? `${listing.area}, ` : ""}{listing.city}</p><p className="price">৳{listing.price} <span className="muted">· {listing.listingType.replace("_", " ").toLowerCase()}</span></p></div></Link>)}</div>}</section>;
+  return <section className="dashboard-section"><div className="section-head"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2></div><Link href="/listings">View all →</Link></div>{state === "loading" && <div className="panel"><p className="muted">Loading listings…</p></div>}{state === "error" && <div className="panel"><h3>Discovery is temporarily unavailable.</h3><p className="muted">Please try again in a moment.</p></div>}{state === "ready" && !listings.length && <div className="panel"><h3>New listings are arriving soon.</h3><p className="muted">Check back soon as providers publish their spaces.</p></div>}{state === "ready" && listings.length > 0 && <div className="listing-grid">{listings.map((listing) => <Link className="card" href={`/listings/${listing.id}`} key={listing.id}><ListingCover media={listing.media} title={listing.title} label={listing.propertyType.replaceAll("_", " ")} /><div className="card-body"><h3>{listing.title}</h3><p>{listing.area ? `${listing.area}, ` : ""}{listing.city}</p><p className="price">৳{listing.price} <span className="muted">· {listing.listingType.replace("_", " ").toLowerCase()}</span></p></div></Link>)}</div>}</section>;
 }

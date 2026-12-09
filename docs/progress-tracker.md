@@ -3,16 +3,25 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-Interactive web map and nearby-facilities implementation
+Feature 07 — Property Photo & Video Upload System (Cloudflare R2)
 
 ## Current Goal
-Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existing listings API.
+Let verified providers upload, order, set a cover for, and delete listing photos/videos via R2 presigned uploads, and show them on public cards, map popups and the listing detail page.
+
+## Feature 7 — Property Photo & Video Upload System
+**Status:** Implemented; automated checks pass. Not yet verified against a real R2 bucket, database or Clerk session, so DoD item 4 (end-to-end upload flow) remains unverified.
+**Verification (2026-12-10):** `pnpm --filter @rent-nest/api test` 41/41 passed (26 new media tests); `pnpm --filter @rent-nest/api build`, `pnpm typecheck` (API + web) and `pnpm --filter @rent-nest/web build` passed.
 
 ## Feature 1 — Long-Term Listings
 **Status:** Complete against `docs/feature-spec/06-longtermlisting.md`'s Definition of Done.
 **Verification:** 15/15 API tests passed; API build, workspace typecheck, and web production build passed. No live Clerk session or database-backed CRUD was exercised.
 
 ## Completed
+- **Feature 07 API:** added `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`; new `apps/api/src/listings/r2-storage.ts` (lazy R2 S3 client, signed `PUT` with Content-Type/Content-Length, `HeadObject`, delete, MIME/size validator, file-name sanitizer). The API starts and tests run without R2 env vars; media endpoints then return `503 MEDIA_STORAGE_NOT_CONFIGURED`.
+- **Feature 07 endpoints:** `POST /api/v1/listings/:id/media/presign`, `POST /:id/media` (201), `PATCH /:id/media/reorder` and `DELETE /:id/media/:mediaId` (both return `{ media: [...] }`). All require a verified owning provider (`403 FORBIDDEN`), an existing listing (`404 LISTING_NOT_FOUND`), and DRAFT/REJECTED status (`409 LISTING_NOT_EDITABLE`). Limits: 15 items (`409 MEDIA_LIMIT_REACHED`), 2 videos (`409 VIDEO_LIMIT_REACHED`), images 10 MB, videos 50 MB.
+- **Feature 07 integrity:** confirm validates the listing-scoped key, derives `fileUrl` on the server (client value must match), verifies the object exists in R2 with an allowed type/size (deletes mismatches), and writes in a transaction holding a `SELECT … FOR UPDATE` row lock on the listing. Only images can be cover; exactly one cover is kept; delete renormalizes `displayOrder` and promotes the lowest-order image. Media rows are deleted before the R2 object; a failed object delete is logged, not surfaced. `storageKey` is never serialized.
+- **Feature 07 web:** `lib/api.ts` media types/helpers plus an XHR upload with progress; new `components/listings/media-manager.tsx` (drag-and-drop, multi-select, client-side type/size/quota checks, per-file presign → upload → confirm progress, cover, ←/→ reorder, delete, clear R2-not-configured message). `/dashboard/listings` opens the new draft in edit mode and scrolls to **Photos & Videos** after creation; editing a draft/rejected listing shows its media.
+- **Feature 07 public UI:** `components/listings/listing-cover.tsx` shows the cover on `/`, `/listings` and `/dashboard` cards; `/map` list cards and popups show the cover; `components/listings/listing-gallery.tsx` adds a photo/video gallery (`<video controls playsInline>`) to `/listings/[id]`. Listings without photos keep the existing gradient fallback.
 - Added the Expo mobile Clerk foundation with secure token caching, protected auth/app route groups, Google browser SSO, email/password sign-in, email verification sign-up, sign-out, and session-aware redirects.
 - Added mobile API services and typed application-user/listing contracts using authenticated Bearer requests to the existing Express endpoints.
 - Replaced the starter mobile Explore screen with backend-backed search, typed category filters for supported listing types, reusable listing cards, loading/empty/error/refresh states, and authenticated customer greeting.
@@ -42,6 +51,8 @@ Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existin
 - Added validation and mocked HTTP route tests for public list/detail coordinate privacy, map-bound filtering/rejection, provider owner coordinates/authorization, forced DRAFT/BDT/LONG_TERM defaults, and PATCH ownership/editability/subtype integrity; the API test script runs them through Node's test runner. No Prisma schema, migration or mobile files changed.
 
 ## In Progress
+- Feature 07 live verification: needs a real R2 bucket (`R2_*` vars in `apps/api/.env`) whose CORS policy allows `PUT` with `Content-Type` from the web origin, plus a local database and Clerk provider session, to exercise presign → upload → confirm → reorder/cover → delete and public rendering.
+- Feature 07 follow-ups: orphaned R2 objects (presigned but never confirmed, or failed deletes) have no cleanup job; public images use plain `<img>` (no `next/image` remote pattern configured for the R2 domain).
 - Public-coordinate backfill and provider pin/address entry are still pending; existing listings remain listable but unmappable until public coordinates are populated.
 - Facility category attribution/normalization, marker clustering, rate-limit middleware, and full UI/API test coverage remain follow-up work.
 - Diagnosed and partially fixed Expo SDK 58 install/static-rendering issues: Expo-compatible versions are now `expo-auth-session@~58.0.20` and `expo-secure-store@~58.0.3`; pnpm build approvals explicitly set `browser-tabs-lock: false` and `core-js: false` because their scripts are nonessential for this app (`browser-tabs-lock` only prints a postinstall message and `core-js` has an optional polyfill postinstall).
@@ -68,10 +79,13 @@ Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existin
 - Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
 
 ## Open Questions
+- Feature 07 spec does not define the reorder/delete response envelope; implemented as `data: { media: [...] }`.
+- Feature 07 confirm additionally checks the uploaded object in R2 (`HeadObject`) beyond the spec's listed validations, so a client cannot attach a missing file or misdeclare an image/video to bypass the video limit.
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
 - The feature spec's example property types differ from Prisma's installed enum; validation and UI follow the schema's `HOUSE`, `APARTMENT`, `ROOM`, `OFFICE`, `HALL`, `VENUE`, `STAY`, `OTHER` values.
 
 ## Session Notes
+- Feature 07 session on 2026-12-10: no Prisma schema, migration or `apps/mobile` changes. The spec file is `docs/feature-spec/07-Property_Photo_&_Video_Upload_System.md`. `pnpm add` reported `crypto-js@4.2.0` deprecated; it comes from the existing mobile `@clerk/expo` dependency, not the new AWS SDK packages. No live R2, database, browser or Clerk-session test was run.
 - Long-term listing verification on 2026-12-09: API unit and mocked route tests passed (15/15); workspace `pnpm typecheck`, API build and web production build passed, with `/dashboard/listings` included. Tests verify public list/detail omit exact coordinate fields, list bounds filter `publicLatitude`/`publicLongitude`, provider authorization/edit rules, stable public coordinates on unchanged edits, and subtype integrity. No live Clerk session or database-backed provider CRUD was exercised.
 - The API schema's installed `PropertyType` enum is `HOUSE`, `APARTMENT`, `ROOM`, `OFFICE`, `HALL`, `VENUE`, `STAY`, `OTHER`; validation and UI follow that enum because the feature spec's example values do not match Prisma.
 - The web `.env.example` contained credential-like values during this session; restored safe Clerk placeholders and the local API URL example.
