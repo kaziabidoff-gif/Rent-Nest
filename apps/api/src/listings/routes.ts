@@ -1,89 +1,72 @@
-import { Router } from "express";
-import { Prisma, ListingType } from "@prisma/client";
+import { Router, type RequestHandler, type Response } from "express";
+import type { PrismaClient } from "@prisma/client";
 import { prisma } from "../db";
+import { requireClerkSession } from "../auth/middleware";
+import type { AuthenticatedRequest } from "../auth/types";
+import { createListingsService, ListingServiceError } from "./service";
 
-const router = Router();
-
-const listingInclude = {
-  media: { orderBy: { displayOrder: "asc" as const }, take: 1 },
-  longTermDetails: true,
-  shortTermDetails: true,
-  amenities: { include: { amenity: true } },
-};
-
-type ListingWithDetails = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
-
-function serializeListing(listing: ListingWithDetails) {
-  const { latitude: _latitude, longitude: _longitude, publicLatitude, publicLongitude, ...safeListing } = listing;
-  return {
-    ...safeListing,
-    price: listing.price.toString(),
-    publicLatitude: publicLatitude?.toString() ?? null,
-    publicLongitude: publicLongitude?.toString() ?? null,
-    longTermDetails: listing.longTermDetails
-      ? { ...listing.longTermDetails, floorAreaSqft: listing.longTermDetails.floorAreaSqft?.toString() ?? null, securityDeposit: listing.longTermDetails.securityDeposit?.toString() ?? null }
-      : null,
-    media: listing.media.map(({ storageKey: _storageKey, ...media }) => media),
-    amenities: listing.amenities.map(({ amenity }) => amenity),
-  };
+function sendError(res: Response, error: unknown, fallback: { status: number; code: string; message: string }) {
+  const status = error instanceof ListingServiceError ? error.statusCode : fallback.status;
+  const code = error instanceof ListingServiceError ? error.code : fallback.code;
+  const message = error instanceof ListingServiceError ? error.message : fallback.message;
+  const details = error instanceof ListingServiceError ? error.details : undefined;
+  if (!(error instanceof ListingServiceError)) console.error(`[LISTINGS] ${fallback.code}:`, error);
+  return res.status(status).json({ success: false, error: { code, message, ...(details ? { details } : {}) } });
 }
 
-function numberParam(value: unknown, min: number, max: number) {
-  if (typeof value !== "string" || value.trim() === "") return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : undefined;
+export function createListingsRouter(database: PrismaClient = prisma, authenticate: RequestHandler = requireClerkSession) {
+  const router = Router();
+  const service = createListingsService(database);
+
+  router.get("/", async (req, res) => {
+    try {
+      const data = await service.listPublishedListings(req.query as Record<string, unknown>);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 503, code: "LISTINGS_UNAVAILABLE", message: "Listings are temporarily unavailable." });
+    }
+  });
+
+  // Keep /me before /:id so the provider route cannot be interpreted as a listing ID.
+  router.get("/me", authenticate, async (_req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.getMyListings(res.locals.clerkUserId as string);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 503, code: "LISTINGS_UNAVAILABLE", message: "Your listings are temporarily unavailable." });
+    }
+  });
+
+  router.get("/:id", async (req, res) => {
+    try {
+      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const data = await service.getPublishedListing(id);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "LISTING_LOOKUP_FAILED", message: "The listing could not be loaded." });
+    }
+  });
+
+  router.post("/", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.createLongTermListing(res.locals.clerkUserId as string, req.body);
+      return res.status(201).json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "LISTING_CREATE_FAILED", message: "The listing could not be created." });
+    }
+  });
+
+  router.patch("/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const data = await service.updateLongTermListing(res.locals.clerkUserId as string, id, req.body);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "LISTING_UPDATE_FAILED", message: "The listing could not be updated." });
+    }
+  });
+
+  return router;
 }
 
-router.get("/", async (req, res) => {
-  const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
-  const city = typeof req.query.city === "string" ? req.query.city.trim() : "";
-  const listingType = req.query.type === "LONG_TERM" || req.query.type === "SHORT_TERM" ? (req.query.type as ListingType) : undefined;
-  const north = numberParam(req.query.north, -90, 90);
-  const south = numberParam(req.query.south, -90, 90);
-  const east = numberParam(req.query.east, -180, 180);
-  const west = numberParam(req.query.west, -180, 180);
-  const hasBounds = [north, south, east, west].every((value) => value !== undefined) && north! >= south!;
-  if ([req.query.north, req.query.south, req.query.east, req.query.west].some(Boolean) && !hasBounds) {
-    return res.status(400).json({ success: false, error: { code: "INVALID_BOUNDS", message: "Map bounds are invalid." } });
-  }
-  const where = {
-    status: "PUBLISHED" as const,
-    ...(listingType ? { listingType } : {}),
-    ...(city ? { city: { contains: city, mode: "insensitive" as const } } : {}),
-    ...(query ? { OR: [{ title: { contains: query, mode: "insensitive" as const } }, { description: { contains: query, mode: "insensitive" as const } }, { area: { contains: query, mode: "insensitive" as const } }] } : {}),
-    ...(hasBounds ? { publicLatitude: { gte: south, lte: north }, publicLongitude: { gte: west, lte: east } } : {}),
-  };
-
-  try {
-    const listings = await prisma.listing.findMany({ where, include: listingInclude, orderBy: { publishedAt: "desc" }, take: 50 }) as ListingWithDetails[];
-    return res.json({ success: true, data: listings.map(serializeListing) });
-    } catch (error) {
-    console.error("[GET /listings] Failed to fetch listings:", error);
-    return res.status(503).json({
-      success: false,
-      error: {
-        code: "LISTINGS_UNAVAILABLE",
-        message: "Listings are temporarily unavailable.",
-      },
-    });
-  }
-});
-
-router.get("/:id", async (req, res) => {
-  try {
-    const listing = await prisma.listing.findFirst({ where: { id: req.params.id, status: "PUBLISHED" }, include: listingInclude });
-    if (!listing) return res.status(404).json({ success: false, error: { code: "LISTING_NOT_FOUND", message: "Listing not found." } });
-    return res.json({ success: true, data: serializeListing(listing) });
-    } catch (error) {
-    console.error("[GET /listings/:id] Failed to fetch listing:", error);
-    return res.status(500).json({
-      success: false,
-      error: {
-        code: "LISTING_LOOKUP_FAILED",
-        message: "The listing could not be loaded.",
-      },
-    });
-  }
-});
-
-export default router;
+export default createListingsRouter();

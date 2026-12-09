@@ -8,6 +8,10 @@ Interactive web map and nearby-facilities implementation
 ## Current Goal
 Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existing listings API.
 
+## Feature 1 — Long-Term Listings
+**Status:** Complete against `docs/feature-spec/06-longtermlisting.md`'s Definition of Done.
+**Verification:** 15/15 API tests passed; API build, workspace typecheck, and web production build passed. No live Clerk session or database-backed CRUD was exercised.
+
 ## Completed
 - Added the Expo mobile Clerk foundation with secure token caching, protected auth/app route groups, Google browser SSO, email/password sign-in, email verification sign-up, sign-out, and session-aware redirects.
 - Added mobile API services and typed application-user/listing contracts using authenticated Bearer requests to the existing Express endpoints.
@@ -32,6 +36,10 @@ Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existin
 - Added the web `/map` route with Leaflet markers, responsive Map/List switching, marker/card selection, location search UI, and explicit “Search this area” behaviour.
 - Added additive nullable public listing coordinates and a reviewed migration; public listing serialization no longer exposes private latitude/longitude fields.
 - Extended listing search with validated visible-map bounds and added backend Nominatim and Overpass endpoints with in-memory TTL caching and bounded facility responses.
+- Implemented long-term listing validation and protected provider CRUD at `GET /api/v1/listings/me`, `POST /api/v1/listings`, and `PATCH /api/v1/listings/:id`; provider access checks the mapped active user, PROVIDER role and verified profile.
+- Added `apps/api/src/listings/service.ts` for transaction-backed listing/detail writes, DRAFT-only creation, DRAFT/REJECTED edit rules, server-generated randomized public coordinates that stay stable when an unchanged location is edited, owner-only exact coordinate serialization, and validated public search filters including map bounds. Edits remove any inconsistent short-term subtype atomically.
+- Added the responsive `/dashboard/listings` provider workspace with create/edit form, owned listing statuses, Clerk Bearer API helpers, and API field-level validation display.
+- Added validation and mocked HTTP route tests for public list/detail coordinate privacy, map-bound filtering/rejection, provider owner coordinates/authorization, forced DRAFT/BDT/LONG_TERM defaults, and PATCH ownership/editability/subtype integrity; the API test script runs them through Node's test runner. No Prisma schema, migration or mobile files changed.
 
 ## In Progress
 - Public-coordinate backfill and provider pin/address entry are still pending; existing listings remain listable but unmappable until public coordinates are populated.
@@ -46,11 +54,12 @@ Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existin
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
 - Google OAuth completion, refresh persistence, new-user registration and authenticated API bootstrap need end-to-end verification with a real Clerk session; the implementation now exposes failures instead of silently treating a redirect as success.
 - API integration tests for Clerk token scenarios remain to be added.
-- Provider listing CRUD, media, availability, favourites, inquiries, bookings and payments remain outside this initial web foundation.
+- Listing CRUD media uploads, availability, favourites, inquiries, bookings and payments remain out of this long-term listing implementation scope.
+- Live database-backed authorization, persistence, and real Clerk-session checks remain environment-dependent; mocked API route tests cover the long-term listing contract.
 
 ## Up Next
 - Configure `apps/web/.env` from the safe placeholders and run the API plus web dev servers together.
-- Add listing API tests and seeded development records without touching production Neon data.
+- Add seeded development records and verify provider CRUD with a local Clerk session and development database without touching production Neon data.
 - Add isolated API tests with mocked Clerk and Prisma dependencies for missing/invalid/valid tokens, bootstrap concurrency, conflicts, inactive users, and role-escalation attempts.
 
 ## Architecture Decisions
@@ -60,9 +69,12 @@ Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existin
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
-- The API package currently has no test script or test files.
+- The feature spec's example property types differ from Prisma's installed enum; validation and UI follow the schema's `HOUSE`, `APARTMENT`, `ROOM`, `OFFICE`, `HALL`, `VENUE`, `STAY`, `OTHER` values.
 
 ## Session Notes
+- Long-term listing verification on 2026-12-09: API unit and mocked route tests passed (15/15); workspace `pnpm typecheck`, API build and web production build passed, with `/dashboard/listings` included. Tests verify public list/detail omit exact coordinate fields, list bounds filter `publicLatitude`/`publicLongitude`, provider authorization/edit rules, stable public coordinates on unchanged edits, and subtype integrity. No live Clerk session or database-backed provider CRUD was exercised.
+- The API schema's installed `PropertyType` enum is `HOUSE`, `APARTMENT`, `ROOM`, `OFFICE`, `HALL`, `VENUE`, `STAY`, `OTHER`; validation and UI follow that enum because the feature spec's example values do not match Prisma.
+- The web `.env.example` contained credential-like values during this session; restored safe Clerk placeholders and the local API URL example.
 - Interactive-map verification on 2026-12-09: Prisma client generation, API typecheck, web typecheck, and web production build passed after isolating Leaflet behind a client-only dynamic import. No live database, Nominatim, Overpass, or browser interaction test was run.
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
 - Verification run on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm build` passed for API and web. `pnpm install` completed after network permission; pnpm reported the optional Clerk shared build script as ignored.
@@ -72,11 +84,11 @@ Deliver a privacy-safe, bounds-aware Leaflet discovery map on top of the existin
 - Web routes verified by build: `/`, `/listings`, `/listings/[id]`, `/sign-in`, and `/sign-up`.
 - Clerk fix verification run on 2026-12-08: web typecheck passed; web production build passed with a syntactically valid temporary publishable-key shape; local dev logs showed the sign-up route compiled without the previous `useSession`/provider error. No real key was read or committed. The workspace does not contain `apps/web/.env`, so a real authenticated sign-up click remains environment-dependent.
 - Dashboard verification run on 2026-12-08: `pnpm --filter @rent-nest/web typecheck` passed and `pnpm --filter @rent-nest/web build` passed; the build included `/dashboard`. No real Clerk browser session or live API/database data was used, so end-to-end sign-in redirect and populated dashboard rendering remain unclaimed.
-- No relevant tests were available to run. Health endpoint runtime checks were not run because no API server/database test environment was started.
+- Live health endpoint checks were not run because no API server/database test environment was started.
 - Existing Neon data, Clerk settings, Prisma schema, migrations, Docker configuration and health handlers were not changed.
 
 ## Git Progress
 - Changes are uncommitted in the working tree; no commit was created.
 
 ## Feature Finalization
-- Backend implementation is complete for this scope; finalization remains pending API test coverage and review.
+- Long-term listings are complete against the feature spec's Definition of Done. Live development database and Clerk-session checks remain environment-dependent follow-up verification.
