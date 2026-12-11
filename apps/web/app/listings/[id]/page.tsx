@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getListing, type Listing } from "../../../lib/api";
+import { formatLocation, getListing, type Listing } from "../../../lib/api";
+import { ListingGallery } from "../../../components/listings/listing-gallery";
 import {
   CATEGORY_LABELS,
   chargeSuffix,
@@ -10,36 +11,18 @@ import {
 } from "../../../lib/listing-format";
 import "./listing-detail.css";
 
-function Gallery({ listing }: { listing: Listing }) {
-  const images = listing.media.filter((media) => media.mediaType === "IMAGE" && media.fileUrl);
-  if (images.length === 0) {
-    return (
+/** Title block plus the shared photo/video gallery (which opens on the provider-chosen cover). */
+function Header({ listing }: { listing: Listing }) {
+  return (
+    <>
       <div className="detail-hero">
         <div>
           <div className="eyebrow">{eyebrowFor(listing)}</div>
           <h1>{listing.title}</h1>
-          <p>{listing.area ? `${listing.area}, ` : ""}{listing.city}</p>
+          <p>{formatLocation(listing)}</p>
         </div>
       </div>
-    );
-  }
-  const [cover, ...rest] = images;
-  return (
-    <>
-      <div className="detail-title">
-        <div className="eyebrow">{eyebrowFor(listing)}</div>
-        <h1>{listing.title}</h1>
-        <p className="muted">{listing.area ? `${listing.area}, ` : ""}{listing.city}</p>
-      </div>
-      <div className={`gallery${rest.length === 0 ? " single" : ""}`}>
-        {/* Media URLs come from provider uploads on arbitrary hosts, so a plain img is used instead of next/image. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="gallery-cover" src={cover.fileUrl ?? ""} alt={`${listing.title} — photo 1`} />
-        {rest.slice(0, 4).map((media, index) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={media.id} src={media.fileUrl ?? ""} alt={`${listing.title} — photo ${index + 2}`} loading="lazy" />
-        ))}
-      </div>
+      {listing.media.length > 0 && <ListingGallery media={listing.media} title={listing.title} />}
     </>
   );
 }
@@ -84,7 +67,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   return (
     <main className="detail">
       <Link href="/listings">← Back to listings</Link>
-      <Gallery listing={listing} />
+      <Header listing={listing} />
       <div className="detail-content">
         <section>
           <div className="panel">

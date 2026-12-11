@@ -4,6 +4,7 @@ export type ShortTermCategory = "RESORT" | "SPORTS_TURF" | "SHORT_STAY_FLAT" | "
 export type PricingUnit = "HOUR" | "SESSION" | "DAY";
 export type DurationUnit = "HOUR" | "DAY" | "NIGHT";
 export type ExtraChargeType = "FLAT" | "PER_HOUR" | "PER_PERSON";
+export type MediaKind = "IMAGE" | "VIDEO";
 
 export type ShortTermDetails = {
   category: ShortTermCategory;
@@ -20,10 +21,38 @@ export type ShortTermDetails = {
   cancellationPolicy: string | null;
 };
 
+export type LongTermDetails = {
+  bedrooms: number | null;
+  bathrooms: number | null;
+  floorAreaSqft: number | null;
+  floorNumber: number | null;
+  furnished: boolean | null;
+  availableFrom: string | null;
+  minimumLeaseMonths: number | null;
+  securityDeposit: number | null;
+};
+
 export type ExtraCharge = { id: string; name: string; amount: number; chargeType: ExtraChargeType; isMandatory: boolean };
-export type ListingMedia = { id: string; fileUrl: string | null; mediaType: "IMAGE" | "VIDEO"; isPrimary: boolean; displayOrder: number };
+
+export type ListingMediaItem = {
+  id: string;
+  listingId: string;
+  fileUrl: string | null;
+  mediaType: MediaKind;
+  isPrimary: boolean;
+  displayOrder: number;
+  createdAt: string;
+};
+/** Alias kept for Module 1 components. */
+export type ListingMedia = ListingMediaItem;
+
 export type Amenity = { id: string; name: string; icon: string | null };
 
+/**
+ * The unified listing shape returned by every listing endpoint. Money and coordinates are JSON numbers.
+ * Public responses carry only the approximate `publicLatitude/publicLongitude`; the exact coordinates
+ * and `providerId` are present only in the authenticated owner responses.
+ */
 export type Listing = {
   id: string;
   title: string;
@@ -34,18 +63,21 @@ export type Listing = {
   address: string;
   city: string;
   area: string | null;
-  latitude: number | null;
-  longitude: number | null;
+  providerId?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  publicLatitude: number | null;
+  publicLongitude: number | null;
   price: number;
   currency: string;
   publishedAt: string | null;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  longTermDetails: { bedrooms: number | null; bathrooms: number | null; floorAreaSqft: number | null } | null;
+  longTermDetails: LongTermDetails | null;
   shortTermDetails: ShortTermDetails | null;
   extraCharges: ExtraCharge[];
-  media: ListingMedia[];
+  media: ListingMediaItem[];
   amenities: Amenity[];
 };
 
@@ -72,7 +104,33 @@ export type ShortTermListingPayload = {
   amenityIds: string[];
 };
 
+export type LongTermListingPayload = {
+  title: string;
+  description: string;
+  propertyType: string;
+  address: string;
+  city: string;
+  area: string;
+  latitude: string | number;
+  longitude: string | number;
+  price: string;
+  bedrooms: number;
+  bathrooms: number;
+  floorAreaSqft: string;
+  furnished: boolean;
+  availableFrom: string;
+  floorNumber: number | null;
+  minimumLeaseMonths: number | null;
+  securityDeposit: string | null;
+};
+
+export type MediaPresignResult = { uploadUrl: string; storageKey: string; fileUrl: string; mediaType: MediaKind; expiresInSeconds: number };
+
+export type LocationResult = { id: string; label: string; latitude: number; longitude: number };
+
 export type FieldIssue = { field: string; message: string };
+/** Alias kept for the long-term listing and media components. */
+export type ApiFieldError = FieldIssue;
 
 export class ApiError extends Error {
   constructor(
@@ -85,28 +143,59 @@ export class ApiError extends Error {
   }
 }
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+// One price-unit rule for every screen: "/ month" for long-term, else the short-term pricing unit.
+export { priceSuffix as priceUnit } from "./listing-format";
+
+/** Cover image for cards, popups and galleries: the flagged primary image, else the first image. */
+export function coverImageUrl(media: ListingMediaItem[] | undefined): string | null {
+  const list = media ?? [];
+  return list.find((m) => m.isPrimary && m.mediaType === "IMAGE")?.fileUrl ?? list.find((m) => m.mediaType === "IMAGE")?.fileUrl ?? null;
+}
+
+export function formatLocation(listing: Pick<Listing, "area" | "city">): string {
+  return listing.area ? `${listing.area}, ${listing.city}` : listing.city;
+}
+
+// ---- Public reads ----
 
 export async function getListings(query = ""): Promise<Listing[]> {
-  const response = await fetch(`${baseUrl}/api/v1/listings${query}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { next: { revalidate: 30 } });
   if (!response.ok) throw new Error("LISTINGS_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing[] };
   return body.data;
 }
 
 export async function getListing(id: string): Promise<Listing | null> {
-  const response = await fetch(`${baseUrl}/api/v1/listings/${encodeURIComponent(id)}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`, { next: { revalidate: 30 } });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("LISTING_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing };
   return body.data;
 }
 
-/** Sends an authenticated JSON request to the API and unwraps the `{ success, data | error }` envelope. */
+export async function getMapListings(query = ""): Promise<Listing[]> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { cache: "no-store" });
+  if (!response.ok) throw new Error("LISTINGS_UNAVAILABLE");
+  const body = (await response.json()) as { data: Listing[] };
+  return body.data;
+}
+
+export async function searchLocations(query: string, signal?: AbortSignal): Promise<LocationResult[]> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/locations/search?q=${encodeURIComponent(query)}`, { signal });
+  if (!response.ok) throw new Error("LOCATION_SEARCH_UNAVAILABLE");
+  const body = (await response.json()) as { data: LocationResult[] };
+  return body.data;
+}
+
+// ---- Authenticated requests ----
+
+/** Sends a JSON request to the API (with a Bearer token when given) and unwraps the `{ success, data | error }` envelope. */
 async function apiRequest<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       cache: "no-store",
       headers: {
@@ -128,9 +217,15 @@ async function apiRequest<T>(path: string, token: string | null, init: RequestIn
   return body.data;
 }
 
+function jsonBody(data: unknown): RequestInit["body"] {
+  return JSON.stringify(data);
+}
+
 export function getAmenities(): Promise<Amenity[]> {
   return apiRequest<Amenity[]>("/api/v1/amenities", null);
 }
+
+// Short-term venues and stays (Module 1)
 
 export function getProviderListings(token: string): Promise<Listing[]> {
   return apiRequest<Listing[]>("/api/v1/provider/listings", token);
@@ -141,7 +236,7 @@ export function getProviderListing(token: string, id: string): Promise<Listing> 
 }
 
 export function createShortTermListing(token: string, payload: ShortTermListingPayload, status: "DRAFT" | "PENDING_REVIEW"): Promise<Listing> {
-  return apiRequest<Listing>("/api/v1/provider/listings/short-term", token, { method: "POST", body: JSON.stringify({ ...payload, status }) });
+  return apiRequest<Listing>("/api/v1/provider/listings/short-term", token, { method: "POST", body: jsonBody({ ...payload, status }) });
 }
 
 export function updateShortTermListing(
@@ -149,5 +244,54 @@ export function updateShortTermListing(
   id: string,
   changes: Partial<ShortTermListingPayload> & { status?: "DRAFT" | "PENDING_REVIEW" | "ARCHIVED" },
 ): Promise<Listing> {
-  return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: JSON.stringify(changes) });
+  return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(changes) });
+}
+
+// Long-term rentals and media
+
+export function getMyListings(token: string): Promise<Listing[]> {
+  return apiRequest<Listing[]>("/api/v1/listings/me", token);
+}
+
+export function createLongTermListing(token: string, data: LongTermListingPayload): Promise<Listing> {
+  return apiRequest<Listing>("/api/v1/listings", token, { method: "POST", body: jsonBody(data) });
+}
+
+export function updateLongTermListing(token: string, id: string, data: LongTermListingPayload): Promise<Listing> {
+  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(data) });
+}
+
+const mediaPath = (id: string) => `/api/v1/listings/${encodeURIComponent(id)}/media`;
+
+export function presignListingMedia(token: string, listingId: string, file: { fileName: string; contentType: string; sizeBytes: number }): Promise<MediaPresignResult> {
+  return apiRequest<MediaPresignResult>(`${mediaPath(listingId)}/presign`, token, { method: "POST", body: jsonBody(file) });
+}
+
+export function confirmListingMedia(token: string, listingId: string, data: { storageKey: string; fileUrl: string; mediaType: MediaKind; isPrimary?: boolean }): Promise<ListingMediaItem> {
+  return apiRequest<ListingMediaItem>(mediaPath(listingId), token, { method: "POST", body: jsonBody(data) });
+}
+
+export async function reorderListingMedia(token: string, listingId: string, items: Array<{ id: string; displayOrder: number; isPrimary?: boolean }>): Promise<ListingMediaItem[]> {
+  return (await apiRequest<{ media: ListingMediaItem[] }>(`${mediaPath(listingId)}/reorder`, token, { method: "PATCH", body: jsonBody({ items }) })).media;
+}
+
+export async function deleteListingMedia(token: string, listingId: string, mediaId: string): Promise<ListingMediaItem[]> {
+  return (await apiRequest<{ media: ListingMediaItem[] }>(`${mediaPath(listingId)}/${encodeURIComponent(mediaId)}`, token, { method: "DELETE" })).media;
+}
+
+/** Direct browser-to-R2 PUT using the presigned URL; XHR is used because fetch cannot report upload progress. */
+export function uploadFileToStorage(uploadUrl: string, file: File, onProgress: (percent: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl);
+    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, "STORAGE_UPLOAD_FAILED", `Cloud storage rejected the upload (${xhr.status}).`));
+    xhr.onerror = () =>
+      reject(new ApiError(0, "STORAGE_UPLOAD_FAILED", "The file could not reach cloud storage. Check the R2 bucket CORS policy and your connection."));
+    xhr.send(file);
+  });
 }

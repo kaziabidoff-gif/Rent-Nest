@@ -2,7 +2,7 @@ import { Router, type Response } from "express";
 import { requireClerkSession } from "../auth/middleware";
 import { ListingServiceError, sendListingError } from "./errors";
 import { createShortTermListing, getProviderListing, listProviderListings, updateShortTermListing } from "./provider-service";
-import { isUuid, parseCreateShortTermRequest, parseUpdateShortTermRequest } from "./validation";
+import { isUuid, parseCreateShortTermRequest, parseUpdateShortTermRequest } from "./short-term-validation";
 
 /** Mounted at /api/v1/provider/listings. Every route requires a Clerk session. */
 const router = Router();

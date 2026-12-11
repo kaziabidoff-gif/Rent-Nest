@@ -8,6 +8,7 @@ export class ListingServiceError extends Error {
     public readonly statusCode: number,
     public readonly code: string,
     message: string,
+    public readonly details?: unknown,
   ) {
     super(message);
   }
@@ -27,7 +28,8 @@ export function sendListingError(res: Response, error: unknown) {
     });
   }
   if (error instanceof ListingServiceError || error instanceof AuthServiceError) {
-    return res.status(error.statusCode).json({ success: false, error: { code: error.code, message: error.message } });
+    const details = error instanceof ListingServiceError ? error.details : undefined;
+    return res.status(error.statusCode).json({ success: false, error: { code: error.code, message: error.message, ...(details ? { details } : {}) } });
   }
   console.error("[listings] Unexpected error", error);
   return res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." } });

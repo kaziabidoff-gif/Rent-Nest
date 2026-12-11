@@ -4,6 +4,7 @@
 
 ## Current Phase
 Module 1 — Short-Term Venue & Stay Listings (branch `maisha/short-term-venue-listings`)
+Now: Module 2 — Unified Search, Filters & Favourites (branch `maisha/search-filters-favourites`, started 2026-12-12). Step 1 (merge of `features/interactive-map`) is done; Steps 2–6 are pending.
 
 ## Current Goal
 Let providers create, edit, submit for review and archive short-term venue/stay listings, and show full short-term details on the public listing page. Booking, payments, availability slots and admin approval are explicitly out of scope.
@@ -37,14 +38,14 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Google OAuth completion, refresh persistence, new-user registration and authenticated API bootstrap need end-to-end verification with a real Clerk session; the implementation now exposes failures instead of silently treating a redirect as success.
 - API integration tests for Clerk token scenarios remain to be added.
 - **Module 1 — migration history (2026-12-12):** the first deploy failed (P3018, `23502`) because `short_term_details` already held 2 published demo rows from `apps/api/prisma/seed.ts` on `origin/features/interactive-map`; it left 3 orphan enum types and a failed `_prisma_migrations` record that blocked all deploys. Recovered: dropped the 3 unused enum types, ran `prisma migrate resolve --rolled-back`, rewrote the migration with backfill, dry-ran it on Neon inside a rolled-back transaction, then deployed successfully. Backfill: `b1000000-…-0007` → `PARTY_HALL` + `HOUR`; `b1000000-…-0008` → `SHORT_STAY_FLAT` + `DAY`, `maximum_duration` 30 → 2 (approved). `features/interactive-map`'s `seed.ts` must set `category`, `pricingUnit` and a `maximumDuration` ≤ 2 days before it can run again.
-- **Schema drift to reconcile before merge:** Neon also has `20261209000000_public_listing_coordinates` (from `origin/features/interactive-map`: nullable `listings.public_latitude/public_longitude` + index), which this branch lacks. `prisma migrate diff` (DB → this branch's schema) shows only those two columns and index. **Do not run `prisma migrate dev`, `migrate reset` or `db push` from this branch against Neon** — they would try to drop them. Merge or rebase onto that branch first.
+- **Schema drift to reconcile before merge:** Neon also has `20261209000000_public_listing_coordinates` (from `origin/features/interactive-map`: nullable `listings.public_latitude/public_longitude` + index), which this branch lacks. `prisma migrate diff` (DB → this branch's schema) shows only those two columns and index. **Do not run `prisma migrate dev`, `migrate reset` or `db push` from this branch against Neon** — they would try to drop them. Merge or rebase onto that branch first. **Resolved 2026-12-12 on `maisha/search-filters-favourites`:** `features/interactive-map` was merged, and `prisma migrate diff` (Neon → branch schema) now prints an empty migration; `prisma migrate status` is up to date. `maisha/short-term-venue-listings` on its own still lacks the columns, so the same warning applies to that branch.
 - **Module 1 — browser verification (2026-12-12):** Maisha verified creating, editing and archiving venues end to end in the browser with a real Clerk session. Also verified against Neon: `/health/ready` connected, `GET /api/v1/amenities` returns 18, public short-term listings return the backfilled `shortTermDetails`, `extraCharges` and numeric prices; provider routes return 401 without a token.
 - Listing media upload (R2) is not implemented; the detail page displays images only if `listing_media` rows exist.
 - Availability, favourites, inquiries, bookings and payments remain out of scope.
 
 ## Up Next
-- **Module 2 — Unified Search, Filters & Favourites (planning, 2026-12-12):** plan proposed, awaiting approval. Findings: the `Favorite` model and `favorites` table already exist (baseline migration), so no migration is needed for favourites; `origin/features/interactive-map` already adds a `buildPublishedWhere` filter builder (q, city, type, propertyType, min/max price, bedrooms, map bounds) and a shared `ListingCard`, and merging it into this branch conflicts in 9 files (API routes, validation, app.ts, web api.ts, listings pages, auth-status, .env.example, this tracker). Recommended: merge that branch first, then extend its filter builder.
-- Reconcile `maisha/short-term-venue-listings` with `features/interactive-map` (coordinate columns + seed.ts) before merging to `main`.
+- **Module 2 — Unified Search, Filters & Favourites (planning, 2026-12-12):** plan proposed, awaiting approval. Findings: the `Favorite` model and `favorites` table already exist (baseline migration), so no migration is needed for favourites; `origin/features/interactive-map` already adds a `buildPublishedWhere` filter builder (q, city, type, propertyType, min/max price, bedrooms, map bounds) and a shared `ListingCard`, and merging it into this branch conflicts in 9 files (API routes, validation, app.ts, web api.ts, listings pages, auth-status, .env.example, this tracker). Recommended: merge that branch first, then extend its filter builder. **Approved 2026-12-12** (all four points: merge first; any signed-in user may save favourites; numeric prices in the unified serializer; page route `/favourites`).
+- Reconcile `maisha/short-term-venue-listings` with `features/interactive-map` (coordinate columns + seed.ts) before merging to `main`. — done on `maisha/search-filters-favourites` (2026-12-12); merge that branch rather than Module 1 alone.
 - Admin listing moderation endpoints (approve/reject → `PUBLISHED`/`REJECTED` with `ModerationRecord`) — needed before any provider listing can go live without manual DB edits.
 - R2 media upload for listings.
 - API tests for provider listing validation, ownership (404 for other providers' listings) and status transitions.
@@ -62,6 +63,11 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - (Module 1) Decimal values are returned as JSON numbers, as requested for this module. This deviates from the proposed string convention in `docs/api-conventions.md` §12; clients must not do authoritative money arithmetic with them.
 - (Module 1) No validation library was added (still OPEN in api-conventions); validation is hand-written in `apps/api/src/listings/validation.ts`.
 - Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
+- (Merge, 2026-12-12) One listing serializer for every endpoint: `apps/api/src/listings/serializers.ts`. Money and coordinates are JSON numbers; public responses expose only `publicLatitude/publicLongitude`, and the exact `latitude/longitude` and `providerId` are added only in owner responses (`serializeListing(listing, true)`). `service.ts` re-exports it, so existing imports keep working.
+- (Merge, 2026-12-12) The randomized public-coordinate logic moved to `apps/api/src/listings/coordinates.ts` and is used by both long-term and short-term provider flows, so short-term listings with coordinates now appear on the map. Coordinates are kept when the exact location is unchanged and regenerated when it moves.
+- (Merge, 2026-12-12) Module 1's validator was renamed `short-term-validation.ts`; the teammate's long-term `validation.ts` and its tests are unchanged. `ListingServiceError` now lives only in `errors.ts` (with optional `details`).
+- (Merge, 2026-12-12) Web: one `apps/web/lib/api.ts` with a single `ApiError(status, code, message, details)` and `apiRequest` helper; `priceUnit` is an alias of `priceSuffix`, so every screen uses the same price-unit rule.
+- (Module 2) Any signed-in user may save favourites for now (approved 2026-12-12). `docs/roles-and-permissions.md` lists favourites as Customer-only, but no role is assigned yet; revisit when provider roles are enforced.
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
@@ -69,6 +75,7 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Provider onboarding: should auto-creating a `ProviderProfile` also assign the `PROVIDER` role, and should verification status gate listing submission? (`docs/roles-and-permissions.md` §6–7 OPEN.)
 - The brand palette has no error/danger colour; form errors use Warm Sand accents. Needs a design decision.
 - Web uses plain CSS, not shadcn/ui as `docs/ui-context.md` specifies; shadcn/ui is not installed.
+- (Merge, 2026-12-12) Provider rules now differ by listing type: long-term create/edit and all media uploads require the `PROVIDER` role and a `VERIFIED` provider profile, while short-term create/edit (Module 1) only needs a signed-in user. So short-term providers cannot upload photos until they are verified providers. Needs a team decision.
 
 ## Session Notes
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
@@ -84,12 +91,109 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Module 1 verification on 2026-12-11: `pnpm install` completed; `prisma validate` passed; `prisma generate` passed; `pnpm typecheck` passed (api + web); `pnpm build` passed (api + web, all 3 new provider routes compiled). Scripted validator checks passed for capacity, 48h/2-day max, session length, min ≤ max, money format, status restrictions, unknown fields and duplicate charges. Local API smoke test (offline DB): `/health` 200, provider routes 401 without/with invalid token, bad listing ID 404, malformed JSON 400 JSON, DB-down 503 JSON. Built web app served `/listings/[id]` (API offline → "temporarily unavailable") and all `/provider/venues*` pages with HTTP 200. No migration was run and no Neon data was read or changed.
 - Module 1 migration on 2026-12-12: first `prisma migrate deploy` FAILED (see In Progress); recovery via `prisma db execute` (DROP TYPE ×3) and `prisma migrate resolve --rolled-back`; rewritten migration dry-run on Neon in a rolled-back transaction succeeded; second `prisma migrate deploy` succeeded; `prisma migrate status` reports up to date; drift check shows only `features/interactive-map`'s coordinate columns. Local API against Neon: public GETs and 401 checks passed as listed above.
 - Tooling note: `pnpm` is only available via `corepack pnpm` on this machine; `turbo` needs a `pnpm` binary on PATH (run `corepack enable` once, or prefix commands with `corepack`).
+- Module 2 Step 1 on 2026-12-12: merged `origin/features/interactive-map` (`79c1f10`) into `maisha/search-filters-favourites`. 9 conflicts resolved (`.env.example`, `app.ts`, `listings/routes.ts`, `listings/validation.ts`, `auth-status.tsx`, `listings/page.tsx`, `listings/[id]/page.tsx`, `lib/api.ts`, this tracker). Both trackers were kept in full. Their route-test fixture gained `extraCharges: []`, and the owner-coordinate assertions now expect numbers. The seed's demo short-term rows now set `category`/`pricingUnit`, and the stay's `maximumDuration` is 2, matching the migration backfill. The mobile `Listing.price` type is now `number`. Checks: `pnpm install` OK; `prisma validate` and `generate` OK; `pnpm typecheck` passed for API, web and mobile; `pnpm --filter @rent-nest/api test` passed 44/44; `pnpm lint` 0 errors (the same 6 `<img>` warnings as before); seed script type-checks; `pnpm build` passed for API and web. `prisma migrate status` is up to date, and `migrate diff` against Neon is empty. Not run: browser or live API checks of the merged state, and the seed itself (nothing was written to Neon).
 
 ## Git Progress
 - Auth, web foundation and dashboard work is committed (`c4f6e2b`, `b771e7c`).
 - Module 1 is committed on `maisha/short-term-venue-listings` (`18cf674 feat: add short-term venue and stay listings`) and pushed to `origin` (2026-12-12); not merged to `main`.
 - Module 2 branch `maisha/search-filters-favourites` created from `18cf674` (2026-12-12); no Module 2 code yet.
+- `maisha/search-filters-favourites`: tracker note commit, then a merge commit of `origin/features/interactive-map` (2026-12-12); not pushed.
 
 ## Feature Finalization
 - Authentication: backend implementation is complete for its scope; finalization remains pending API test coverage and review.
-- Module 1: code complete, migration applied and browser-verified (create/edit/archive), but NOT finalized — pending reconciliation with `features/interactive-map`, API tests and review.
+- Module 1: code complete, migration applied and browser-verified (create/edit/archive), but NOT finalized — pending reconciliation with `features/interactive-map`, API tests and review. (Reconciliation done on `maisha/search-filters-favourites`, 2026-12-12.)
+
+## Team Progress merged from `features/interactive-map` (2026-12-12)
+
+> Kept verbatim from that branch's tracker when it was merged into `maisha/search-filters-favourites` (headings demoted one level). It describes that branch's state as of 2026-12-10.
+
+Long-term listings (feature 06) and photo/video upload (feature 07) are implemented. A cross-app bug-fix and hardening pass was merged on top on 2026-12-10.
+
+### Current Goal
+Live end-to-end verification (real R2 bucket, database and Clerk sessions), then the nearby-facility map layer and the next marketplace features.
+
+### Feature status
+| Feature | Status |
+|---|---|
+| Clerk auth (API, web, mobile) | Implemented; real-session flows not exercised end-to-end |
+| Public listing discovery (web, mobile) | Implemented |
+| Interactive web map (spec 05) | Implemented except the nearby-facility layer UI |
+| Long-term listings, provider CRUD (spec 06) | Complete against its Definition of Done (mocked tests) |
+| Photo & video upload via R2 (spec 07) | Implemented; not verified against a real R2 bucket, database or Clerk session |
+| Availability, bookings, payments, reviews, notifications, moderation, AI | Not started |
+
+### Completed
+
+#### Backend (`apps/api`)
+- Express 5 API with Helmet, CORS allow-list, JSON limit, Clerk `clerkMiddleware()`, public `/health` and `/health/ready`.
+- Clerk auth: protected `POST /api/v1/auth/bootstrap` and `GET /api/v1/auth/me`. New users get `CUSTOMER` only; inactive users are rejected, duplicate emails return 409, and concurrent bootstraps recover. Bootstrap requires a **verified** email (the unverified-primary fallback was removed on 2026-12-10).
+- Listings module (`src/listings/`: `routes.ts`, `service.ts`, `validation.ts`, `r2-storage.ts`):
+  - Public `GET /api/v1/listings` with filters `q` (title/description/area/city), `type`, `propertyType` (one value or a comma list such as `VENUE,HALL`), `city`, `minPrice`/`maxPrice`, `bedrooms` and validated map bounds (north > south, east > west).
+  - Public `GET /api/v1/listings/:id`: malformed IDs return 404 without a database query.
+  - Provider CRUD: `GET /me`, `POST /`, `PATCH /:id` require an active, verified provider. Creation is DRAFT-only, and only DRAFT/REJECTED listings can be edited. The server generates randomized public coordinates; exact coordinates go only to the owner.
+  - Media: `POST /:id/media/presign`, `POST /:id/media`, `PATCH /:id/media/reorder` and `DELETE /:id/media/:mediaId`.
+    - Limits: 15 items, 2 videos, 10 MB per image, 50 MB per video.
+    - Confirm checks the object in R2, then writes in a transaction that row-locks the listing.
+    - Exactly one image cover is kept, and `storageKey` is never returned to clients.
+    - Without `R2_*` variables, media endpoints return 503 `MEDIA_STORAGE_NOT_CONFIGURED`.
+- Location services (`src/locations/`): `GET /api/v1/locations/search` (Nominatim) and `GET /api/v1/map/facilities` (Overpass, 7 categories, each result labelled with its real category). Both are per-IP rate-limited (30 and 20 requests/min) and use size-capped TTL caches. Outbound Nominatim calls are spaced to ≤1 request/s.
+- Prisma schema with 27 models, 3 migrations and a demo seed (`pnpm --filter @rent-nest/api db:seed`).
+- Tests: `pnpm --filter @rent-nest/api test` runs Node's test runner over the listings validation, routes and media tests (mocked Prisma, Clerk and R2).
+- Dockerfile and `docker-compose.yml` for the API.
+
+#### Web (`apps/web`)
+- Clerk Core 3. Pages: landing, `/listings`, `/listings/[id]` (with photo/video gallery), `/dashboard`, `/dashboard/listings` (provider create/edit form plus `MediaManager` uploads with progress, cover, reorder and delete), `/map`, `/profile`, `/sign-in`, `/sign-up`.
+- Shared `ListingCard` with cover image (`ListingCover`) and correct price units (`/ month` for long-term; `/ night`, `/ day` or `/ hour` for short-term).
+- Dashboard categories: Homes → `LONG_TERM`, Stays → `SHORT_TERM`, Venues → `propertyType=VENUE,HALL`. Activities, Sports and Games are shown disabled as "Coming soon".
+- `/map`: list/map toggle, cover thumbnails and popups, marker↔card selection, "Search this area". Location search is debounced and abortable. Choosing a result or granting geolocation moves the map and searches that area.
+- ESLint 9 flat config (`eslint-config-next`); `pnpm lint` passes with 0 errors.
+
+#### Mobile (`apps/mobile`, package `@rent-nest/mobile`)
+- Clerk Expo auth (email/password, email-code sign-up, Google SSO, secure token cache, protected route groups).
+- Explore tab with API search, category filters (same mapping as web) and loading/empty/error/refresh states. Saved, Bookings, Inbox and Profile tabs are placeholders.
+- Fixed on 2026-12-10: listing images (`media[].fileUrl`), category filters, Clerk error display, and non-JSON responses. Removed Expo starter files and added a `typecheck` script.
+
+### In Progress / Remaining
+- **Live verification of feature 07:** needs a real R2 bucket whose CORS policy allows `PUT` with `Content-Type` from the web origin, plus a database and a Clerk provider session.
+- **Feature 07 follow-ups:**
+  - Orphaned R2 objects (presigned but never confirmed, or failed deletes) have no cleanup job.
+  - Public images use plain `<img>` (6 lint warnings); there is no `next/image` remote pattern for the R2 domain.
+- The nearby-facility layer UI (spec 05) is not built; the API endpoint exists.
+- Public-coordinate backfill for older listings is pending. Marker clustering is not built.
+- No tests for web or mobile, and no API tests for the auth or location endpoints yet.
+- `packages/types`, `packages/api-client` and `packages/validation` are empty, so the web and mobile `Listing` types are duplicated.
+- Web pages are protected client-side only; the API enforces auth.
+- Mobile and API have no lint setup.
+- Real Clerk flows (Google OAuth, email verification, sign-out, mobile on a device) have not been exercised end-to-end.
+
+### Up Next
+1. Live R2 + database + Clerk verification of provider listing and media flows.
+2. API tests for auth bootstrap and location endpoints.
+3. Shared contracts in `packages/types`.
+4. Nearby-facility map layer.
+
+### Architecture Decisions
+- Clerk is the only authentication provider; the backend maps the verified Clerk subject to the application `User`.
+- Client-supplied IDs, roles and file URLs are never trusted. New users receive only `CUSTOMER`, and the server derives media `fileUrl`.
+- Only public (approximate) coordinates leave the API for non-owners.
+- Uploads go directly from the browser to R2 via presigned `PUT`; the API confirms and records them.
+- Discovery categories without data-model support are shown disabled as "Coming soon" (decided 2026-12-10).
+- Rate limiting and caching are in-process (single API instance). Set `TRUST_PROXY` behind a proxy.
+- ESLint is pinned to v9 because the Next ESLint plugins do not support v10 yet.
+
+### Open Questions
+- `docs/features/authentication-and-login.md` is referenced by a feature spec but does not exist.
+- `docs/feature-spec/06-shport.md` is an empty, untracked local file (the real spec is `06-longtermlisting.md`). Delete it?
+
+### Session Notes
+- **2026-12-10, merge of the bug-fix pass with features 06/07.**
+  - My fixes were rebased onto the teammate's feature commits. Conflicts were resolved so both sets of work are kept: the listing fixes moved into `service.ts`, and the cards, map and detail page keep the cover images and gallery.
+  - Fixed 3 lint errors in the new feature code: `set-state-in-effect` twice in `/dashboard/listings`, plus an `<a>` used instead of `Link`, and `Math.random` during render in `media-manager.tsx`.
+  - Results: `pnpm typecheck` passed (API, web, mobile); `pnpm lint` reported 0 errors and 6 `<img>` warnings; `pnpm --filter @rent-nest/api test` passed 44/44 (41 existing plus 3 new: malformed-ID 404, comma `propertyType`, invalid filter/bounds); `pnpm build` passed (API, web).
+  - Not run: live database, R2, Nominatim/Overpass, browser/device, or real Clerk sessions.
+- 2026-12-10 (earlier): bug-fix pass. A smoke test against a dummy database confirmed the validation and rate-limit responses.
+- 2026-12-10 (teammate): features 06 and 07. API tests 41/41, typecheck and builds passed.
+- 2026-12-09: interactive map. 2026-12-08: Clerk Core 3 upgrade, web foundation and dashboard.
+
+### Git Progress
+- Branch `features/interactive-map`: the teammate's feature 06/07 commits, followed by the bug-fix commit, pushed to GitHub on 2026-12-10.

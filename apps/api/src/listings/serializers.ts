@@ -1,7 +1,8 @@
-import type { Prisma } from "@prisma/client";
+import type { ListingMedia, Prisma } from "@prisma/client";
 
 export const listingInclude = {
-  media: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+  // Providers set the order explicitly; exactly one image is flagged isPrimary as the cover.
+  media: { orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }] },
   longTermDetails: true,
   shortTermDetails: true,
   extraCharges: { orderBy: [{ isMandatory: "desc" }, { name: "asc" }] },
@@ -26,7 +27,25 @@ export function formatTime(value: Date | null): string | null {
   return value.toISOString().slice(11, 16);
 }
 
-export function serializeListing(listing: ListingWithDetails) {
+/** storageKey is an internal R2 object key and is never exposed. */
+export function serializeMedia(media: ListingMedia) {
+  return {
+    id: media.id,
+    listingId: media.listingId,
+    fileUrl: media.fileUrl,
+    mediaType: media.mediaType,
+    isPrimary: media.isPrimary,
+    displayOrder: media.displayOrder,
+    createdAt: media.createdAt,
+  };
+}
+
+/**
+ * The single listing serializer for public and provider responses.
+ * Public responses expose only the approximate `publicLatitude/publicLongitude`; the exact
+ * `latitude/longitude` and `providerId` are included only when `owner` is true.
+ */
+export function serializeListing(listing: ListingWithDetails, owner = false) {
   const { longTermDetails: longTerm, shortTermDetails: shortTerm } = listing;
 
   return {
@@ -39,8 +58,11 @@ export function serializeListing(listing: ListingWithDetails) {
     address: listing.address,
     city: listing.city,
     area: listing.area,
-    latitude: toNumber(listing.latitude),
-    longitude: toNumber(listing.longitude),
+    ...(owner
+      ? { providerId: listing.providerId, latitude: toNumber(listing.latitude), longitude: toNumber(listing.longitude) }
+      : {}),
+    publicLatitude: toNumber(listing.publicLatitude),
+    publicLongitude: toNumber(listing.publicLongitude),
     price: toNumber(listing.price),
     currency: listing.currency,
     publishedAt: listing.publishedAt,
@@ -82,14 +104,7 @@ export function serializeListing(listing: ListingWithDetails) {
       chargeType: charge.chargeType,
       isMandatory: charge.isMandatory,
     })),
-    // storageKey is an internal R2 object key and is never exposed.
-    media: listing.media.map((media) => ({
-      id: media.id,
-      fileUrl: media.fileUrl,
-      mediaType: media.mediaType,
-      isPrimary: media.isPrimary,
-      displayOrder: media.displayOrder,
-    })),
+    media: listing.media.map(serializeMedia),
     amenities: listing.amenities
       .map(({ amenity }) => ({ id: amenity.id, name: amenity.name, icon: amenity.icon }))
       .sort((a, b) => a.name.localeCompare(b.name)),

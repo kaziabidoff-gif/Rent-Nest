@@ -8,7 +8,8 @@ import {
   type ProviderEditableStatus,
   type ShortTermListingInput,
   type UpdateShortTermRequest,
-} from "./validation";
+} from "./short-term-validation";
+import { publicCoordinatesFor } from "./coordinates";
 
 const STAY_CATEGORIES: ShortTermCategory[] = [ShortTermCategory.RESORT, ShortTermCategory.SHORT_STAY_FLAT];
 
@@ -157,6 +158,7 @@ export async function createShortTermListing(
   const listing = await prisma.listing.create({
     data: {
       ...listingColumns(input),
+      ...publicCoordinatesFor(input),
       providerId: profile.id,
       listingType: ListingType.SHORT_TERM,
       status,
@@ -166,7 +168,7 @@ export async function createShortTermListing(
     },
     include: listingInclude,
   });
-  return serializeListing(listing);
+  return serializeListing(listing, true);
 }
 
 export async function listProviderListings(clerkUserId: string): Promise<SerializedListing[]> {
@@ -178,7 +180,7 @@ export async function listProviderListings(clerkUserId: string): Promise<Seriali
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
-  return listings.map(serializeListing);
+  return listings.map((listing) => serializeListing(listing, true));
 }
 
 async function findOwnedListing(clerkUserId: string, listingId: string): Promise<ListingWithDetails> {
@@ -192,7 +194,7 @@ async function findOwnedListing(clerkUserId: string, listingId: string): Promise
 }
 
 export async function getProviderListing(clerkUserId: string, listingId: string): Promise<SerializedListing> {
-  return serializeListing(await findOwnedListing(clerkUserId, listingId));
+  return serializeListing(await findOwnedListing(clerkUserId, listingId), true);
 }
 
 export async function updateShortTermListing(
@@ -214,7 +216,7 @@ export async function updateShortTermListing(
 
   if (!hasContentChanges) {
     const listing = await prisma.listing.update({ where: { id: listingId }, data: statusColumns, include: listingInclude });
-    return serializeListing(listing);
+    return serializeListing(listing, true);
   }
 
   const input = parseShortTermListing({ ...toEditableFields(existing), ...request.changes });
@@ -226,6 +228,7 @@ export async function updateShortTermListing(
       where: { id: listingId },
       data: {
         ...listingColumns(input),
+        ...publicCoordinatesFor(input, existing),
         ...statusColumns,
         shortTermDetails: { upsert: { create: details, update: details } },
       },
@@ -236,5 +239,5 @@ export async function updateShortTermListing(
     await transaction.listingAmenity.createMany({ data: input.amenityIds.map((amenityId) => ({ listingId, amenityId })) });
     return transaction.listing.findUniqueOrThrow({ where: { id: listingId }, include: listingInclude });
   });
-  return serializeListing(listing);
+  return serializeListing(listing, true);
 }

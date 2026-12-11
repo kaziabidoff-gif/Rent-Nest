@@ -1,5 +1,7 @@
+import "dotenv/config";
+
 import express, { type ErrorRequestHandler } from "express";
-import cors from "cors";
+import cors, { type CorsOptions } from "cors";
 import helmet from "helmet";
 import { clerkMiddleware } from "@clerk/express";
 import { prisma } from "./db";
@@ -7,22 +9,38 @@ import authRoutes from "./auth/routes";
 import listingRoutes from "./listings/routes";
 import providerListingRoutes from "./listings/provider-routes";
 import amenityRoutes from "./listings/amenity-routes";
+import locationRoutes from "./locations/routes";
 
 const app = express();
 
-const allowedOrigins = process.env.CORS_ORIGINS
-  ?.split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Set TRUST_PROXY (e.g. "1") when running behind a reverse proxy so rate limiting sees client IPs.
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS ?? "http://localhost:3000")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+
+const corsOptions: CorsOptions = {
+  origin(origin, callback) {
+    // Allow requests without an Origin header (e.g. curl/server-to-server).
+    if (!origin || allowedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
 
 app.use(helmet());
 
-app.use(
-  cors({
-    origin: allowedOrigins?.length ? allowedOrigins : false,
-    credentials: true,
-  }),
-);
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 
 app.use(express.json({ limit: "1mb" }));
 app.use(clerkMiddleware());
@@ -54,6 +72,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/provider/listings", providerListingRoutes);
 app.use("/api/v1/amenities", amenityRoutes);
+app.use("/api/v1", locationRoutes);
 
 // Returns JSON (not Express's default HTML page) for malformed bodies and unhandled errors.
 const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
