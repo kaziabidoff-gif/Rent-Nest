@@ -4,12 +4,16 @@
 
 ## Current Phase
 Module 1 — Short-Term Venue & Stay Listings (branch `maisha/short-term-venue-listings`)
-Now: Module 2 — Unified Search, Filters & Favourites (branch `maisha/search-filters-favourites`, started 2026-12-12). Step 1 (merge of `features/interactive-map`) is done; Steps 2–6 are pending.
+Now: Module 2 — Unified Search, Filters & Favourites (branch `maisha/search-filters-favourites`, started 2026-12-12). Step 1 (merge of `features/interactive-map`) is done; Steps 2–6 are pending. **Update 2026-12-12:** Steps 2–6 are done (search API, favourites API, filter/favourites UI, checks and `docs/MAISHA_MODULE2_WALKTHROUGH.md`); browser testing of signed-in favourites is still pending.
 
 ## Current Goal
 Let providers create, edit, submit for review and archive short-term venue/stay listings, and show full short-term details on the public listing page. Booking, payments, availability slots and admin approval are explicitly out of scope.
 
 ## Completed
+- **Module 2 (2026-12-12):** unified search on `GET /api/v1/listings` (`apps/api/src/listings/search.ts`): `q`, `city`, `area`, `type`, `category` (list), `propertyType`, `minPrice`/`maxPrice`, `minCapacity`, `bedrooms`, `amenities` (all must match, max 10), `sort` (`newest`/`price_asc`/`price_desc`, allow-listed, `id` tie-breaker), `page`/`limit` (default 20, max 50), map bounds. Response `{ success, data, pagination: { page, limit, total, totalPages } }`; invalid filters → 400 `VALIDATION_ERROR` with field details. Only PUBLISHED listings.
+- **Module 2:** favourites API at `/api/v1/favourites` (`apps/api/src/favourites/`): `GET` (published only, newest first, max 200), `POST /:listingId` (201 new / 200 already saved; 404 for unpublished, unknown or malformed IDs), `DELETE /:listingId` (idempotent). `requireClerkSession` + `bootstrapUser`; the user ID always comes from the session. Uses the existing `Favorite` model; no migration.
+- **Module 2:** web `/listings` filter bar + "More filters" drawer (URL-synced GET form, active-filter badge, result count, Previous/Next, Clear all, validation message); `/dashboard` search sends Location/Type/Category, and all six category tiles map to real filters; shared `ListingCard` with a heart button; labelled heart on the detail page; `FavouritesProvider` (one load, optimistic toggle with rollback and message); `/favourites` page; "Saved" nav link. `getMapListings` requests `limit=50` to keep the map's previous result count.
+- **Module 2:** tests: `search.test.ts` (15), 4 new search route tests in `routes.test.ts`, `favourites/routes.test.ts` (7). `isUuid` moved to `apps/api/src/lib/uuid.ts` (no DB import, so pure modules stay unit-testable).
 - Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
 - Registered Clerk `clerkMiddleware()` while preserving `/health` and `/health/ready` as public endpoints.
 - Added protected `POST /api/v1/auth/bootstrap` and `GET /api/v1/auth/me` routes.
@@ -32,6 +36,8 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - **Module 1, docs:** `docs/MAISHA_WALKTHROUGH.md` added.
 
 ## In Progress
+- **Module 2 — browser verification pending:** the signed-out heart → sign-in redirect and signed-in save/un-save, `/favourites` and two-account privacy (walkthrough steps 5–9) were not run with a real Clerk session. API checks (read-only, against Neon) and server-rendered page checks were run.
+- **Module 2 — known limits:** price range compares stored prices across units (UI warns); keyword search uses `contains` (no trigram index); favourites list has no pagination (max 200); the mobile app's categories and Saved tab are unchanged; search history is not recorded.
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
 - Web authentication UI is wired to Clerk components but requires the environment keys to exercise sign-in/sign-up locally.
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
@@ -44,6 +50,7 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Availability, favourites, inquiries, bookings and payments remain out of scope.
 
 ## Up Next
+- Module 2: run walkthrough steps 5–9 (`docs/MAISHA_MODULE2_WALKTHROUGH.md`) with a real Clerk session, then push `maisha/search-filters-favourites` and open a PR.
 - **Module 2 — Unified Search, Filters & Favourites (planning, 2026-12-12):** plan proposed, awaiting approval. Findings: the `Favorite` model and `favorites` table already exist (baseline migration), so no migration is needed for favourites; `origin/features/interactive-map` already adds a `buildPublishedWhere` filter builder (q, city, type, propertyType, min/max price, bedrooms, map bounds) and a shared `ListingCard`, and merging it into this branch conflicts in 9 files (API routes, validation, app.ts, web api.ts, listings pages, auth-status, .env.example, this tracker). Recommended: merge that branch first, then extend its filter builder. **Approved 2026-12-12** (all four points: merge first; any signed-in user may save favourites; numeric prices in the unified serializer; page route `/favourites`).
 - Reconcile `maisha/short-term-venue-listings` with `features/interactive-map` (coordinate columns + seed.ts) before merging to `main`. — done on `maisha/search-filters-favourites` (2026-12-12); merge that branch rather than Module 1 alone.
 - Admin listing moderation endpoints (approve/reject → `PUBLISHED`/`REJECTED` with `ModerationRecord`) — needed before any provider listing can go live without manual DB edits.
@@ -92,14 +99,18 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Module 1 migration on 2026-12-12: first `prisma migrate deploy` FAILED (see In Progress); recovery via `prisma db execute` (DROP TYPE ×3) and `prisma migrate resolve --rolled-back`; rewritten migration dry-run on Neon in a rolled-back transaction succeeded; second `prisma migrate deploy` succeeded; `prisma migrate status` reports up to date; drift check shows only `features/interactive-map`'s coordinate columns. Local API against Neon: public GETs and 401 checks passed as listed above.
 - Tooling note: `pnpm` is only available via `corepack pnpm` on this machine; `turbo` needs a `pnpm` binary on PATH (run `corepack enable` once, or prefix commands with `corepack`).
 - Module 2 Step 1 on 2026-12-12: merged `origin/features/interactive-map` (`79c1f10`) into `maisha/search-filters-favourites`. 9 conflicts resolved (`.env.example`, `app.ts`, `listings/routes.ts`, `listings/validation.ts`, `auth-status.tsx`, `listings/page.tsx`, `listings/[id]/page.tsx`, `lib/api.ts`, this tracker). Both trackers were kept in full. Their route-test fixture gained `extraCharges: []`, and the owner-coordinate assertions now expect numbers. The seed's demo short-term rows now set `category`/`pricingUnit`, and the stay's `maximumDuration` is 2, matching the migration backfill. The mobile `Listing.price` type is now `number`. Checks: `pnpm install` OK; `prisma validate` and `generate` OK; `pnpm typecheck` passed for API, web and mobile; `pnpm --filter @rent-nest/api test` passed 44/44; `pnpm lint` 0 errors (the same 6 `<img>` warnings as before); seed script type-checks; `pnpm build` passed for API and web. `prisma migrate status` is up to date, and `migrate diff` against Neon is empty. Not run: browser or live API checks of the merged state, and the seed itself (nothing was written to Neon).
+- Module 2 Steps 2–6 on 2026-12-12: `pnpm typecheck` passed (API, web, mobile); `pnpm --filter @rent-nest/api test` passed 70/70 (44 existing + 15 search unit + 4 search route + 7 favourites); `pnpm lint` 0 errors (same 6 `<img>` warnings); `pnpm build` passed (API + web, includes `/favourites`). Live read-only checks with the built API against Neon: default search 8 results/`total` 8; `limit=2&page=2` → page 2 of 4; `sort=price_desc` 45000 first; `category=PARTY_HALL&minCapacity=50` → 1, `minCapacity=100` → 0; `q=banani` → 1; `type=LONG_TERM&bedrooms=3&maxPrice=40000` → 1; invalid filters → 400 with details; bounds + `limit=50` OK; no exact coordinates in public results; favourites routes 401 without a token. The local dev servers (already running) rendered `/listings` with filters ("1 space found", drawer badge 2, heart buttons), the invalid-filter message, `/favourites`, `/dashboard` and the detail page heart (all 200). No data was written to Neon.
+- Module 2 fix on 2026-12-12: in the `/listings` "More filters" drawer, the Price (BDT) column overflowed into the Size column. The cause was browser defaults: fieldsets have `min-inline-size: min-content`, and number inputs have an intrinsic width. Fixed in `apps/web/app/listings/listings.css`: fieldsets, labels and inputs get `min-width: 0`, inputs are `width: 100%`, the price row uses `minmax(0, 1fr)` columns and the grid uses `minmax(min(100%, 220px), 1fr)`. `pnpm --filter @rent-nest/web typecheck` and `build` passed. Not checked visually in a browser by Claude.
 
 ## Git Progress
 - Auth, web foundation and dashboard work is committed (`c4f6e2b`, `b771e7c`).
 - Module 1 is committed on `maisha/short-term-venue-listings` (`18cf674 feat: add short-term venue and stay listings`) and pushed to `origin` (2026-12-12); not merged to `main`.
 - Module 2 branch `maisha/search-filters-favourites` created from `18cf674` (2026-12-12); no Module 2 code yet.
 - `maisha/search-filters-favourites`: tracker note commit, then a merge commit of `origin/features/interactive-map` (2026-12-12); not pushed.
+- `maisha/search-filters-favourites`: Module 2 Steps 2–6 committed on top of the merge commit `1746031` (`feat: add unified search, filters and favourites`) and pushed to `origin` with the branch (2026-12-12); not merged to `main`.
 
 ## Feature Finalization
+- Module 2 (search, filters, favourites): code complete with API tests; NOT finalized — pending signed-in browser verification (walkthrough steps 5–9) and review.
 - Authentication: backend implementation is complete for its scope; finalization remains pending API test coverage and review.
 - Module 1: code complete, migration applied and browser-verified (create/edit/archive), but NOT finalized — pending reconciliation with `features/interactive-map`, API tests and review. (Reconciliation done on `maisha/search-filters-favourites`, 2026-12-12.)
 

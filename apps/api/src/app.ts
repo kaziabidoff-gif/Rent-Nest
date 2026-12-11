@@ -10,6 +10,7 @@ import listingRoutes from "./listings/routes";
 import providerListingRoutes from "./listings/provider-routes";
 import amenityRoutes from "./listings/amenity-routes";
 import locationRoutes from "./locations/routes";
+import favouriteRoutes from "./favourites/routes";
 
 const app = express();
 
@@ -72,6 +73,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/provider/listings", providerListingRoutes);
 app.use("/api/v1/amenities", amenityRoutes);
+app.use("/api/v1/favourites", favouriteRoutes);
 app.use("/api/v1", locationRoutes);
 
 // Returns JSON (not Express's default HTML page) for malformed bodies and unhandled errors.

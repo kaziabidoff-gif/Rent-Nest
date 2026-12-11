@@ -29,5 +29,5 @@ export function AuthStatus() {
   const status: BootstrapState = isSignedIn ? bootstrapState : "idle";
   if (!isSignedIn || !user) return <><Link href="/sign-in">Sign in</Link><Link className="nav-cta" href="/sign-up">Get started</Link></>;
   const displayName = user.firstName || user.emailAddresses[0]?.emailAddress || "Account";
-  return <div className="auth-menu"><span className="auth-greeting">Hi, {displayName}</span><Link href="/provider/venues">My venues</Link><Link href="/profile">Account</Link>{status === "loading" && <span className="auth-status">Setting up…</span>}{status === "error" && <span className="auth-error">{bootstrapError}</span>}<button className="sign-out" type="button" onClick={() => void signOut({ redirectUrl: "/" })}>Sign out</button></div>;
+  return <div className="auth-menu"><span className="auth-greeting">Hi, {displayName}</span><Link href="/favourites">Saved</Link><Link href="/provider/venues">My venues</Link><Link href="/profile">Account</Link>{status === "loading" && <span className="auth-status">Setting up…</span>}{status === "error" && <span className="auth-error">{bootstrapError}</span>}<button className="sign-out" type="button" onClick={() => void signOut({ redirectUrl: "/" })}>Sign out</button></div>;
 }

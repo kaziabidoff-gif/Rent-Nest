@@ -1,5 +1,6 @@
 import { DurationUnit, ExtraChargeType, ListingStatus, PricingUnit, ShortTermCategory } from "@prisma/client";
 import { ValidationError, type FieldIssue } from "./errors";
+import { isUuid } from "../lib/uuid";
 
 export type ExtraChargeInput = {
   name: string;
@@ -68,13 +69,10 @@ export const SHORT_TERM_LISTING_FIELDS = [
   "amenityIds",
 ] as const;
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONEY_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_PATTERN.test(value);
-}
+export { isUuid };
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { ListingStatus, ListingType, MediaType, Prisma, PropertyType, UserRole } from "@prisma/client";
+import { ListingStatus, ListingType, MediaType, Prisma, UserRole } from "@prisma/client";
 import type { ListingMedia, PrismaClient } from "@prisma/client";
 import { prisma } from "../db";
 import { validateLongTermListingInput } from "./validation";
 import { ListingServiceError } from "./errors";
 import { approximateCoordinates } from "./coordinates";
 import { listingInclude, serializeListing, serializeMedia } from "./serializers";
+import { ListingSearchError, parseListingSearch } from "./search";
 import {
   MAX_MEDIA_PER_LISTING, MAX_VIDEOS_PER_LISTING, PRESIGNED_UPLOAD_TTL_SECONDS, MediaStorageNotConfiguredError,
   mediaRuleFor, r2Storage, sanitizeFileName, validateMediaUpload, type MediaStorage,
@@ -13,58 +14,6 @@ import {
 
 // Re-exported so existing imports from "./service" keep working; the classes live in shared modules.
 export { ListingServiceError, serializeListing, serializeMedia };
-
-function queryValue(query: Record<string, unknown>, key: string): string | undefined {
-  const value = query[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-function parseNumber(value: unknown, min: number, max: number): number | undefined {
-  if (typeof value !== "string" || value.trim() === "") return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : undefined;
-}
-
-function buildPublishedWhere(query: Record<string, unknown>): Prisma.ListingWhereInput {
-  const q = queryValue(query, "q")?.trim() ?? "";
-  const city = queryValue(query, "city")?.trim() ?? "";
-  const typeValue = query.type;
-  const type = typeValue === ListingType.LONG_TERM || typeValue === ListingType.SHORT_TERM ? typeValue : undefined;
-  const propertyValue = query.propertyType;
-  // Accepts one value or a comma list (e.g. "VENUE,HALL" for the Venues category).
-  const propertyTypeValues = typeof propertyValue === "string" ? propertyValue.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean) : [];
-  const propertyTypes = propertyTypeValues.length && propertyTypeValues.every((item) => Object.values(PropertyType).includes(item as PropertyType)) ? propertyTypeValues as PropertyType[] : undefined;
-  const minPrice = query.minPrice === undefined ? undefined : parseNumber(query.minPrice, 0, Number.MAX_SAFE_INTEGER);
-  const maxPrice = query.maxPrice === undefined ? undefined : parseNumber(query.maxPrice, 0, Number.MAX_SAFE_INTEGER);
-  const bedrooms = query.bedrooms === undefined ? undefined : parseNumber(query.bedrooms, 0, 1000);
-
-  if ((query.minPrice !== undefined && minPrice === undefined) || (query.maxPrice !== undefined && maxPrice === undefined) || (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) || (query.bedrooms !== undefined && (bedrooms === undefined || !Number.isInteger(bedrooms)))) {
-    throw new ListingServiceError(400, "VALIDATION_ERROR", "One or more filters are invalid.");
-  }
-  if (typeValue !== undefined && !type) throw new ListingServiceError(400, "VALIDATION_ERROR", "Listing type is invalid.");
-  if (propertyValue !== undefined && !propertyTypes) throw new ListingServiceError(400, "VALIDATION_ERROR", "Property type is invalid.");
-
-  const boundKeys = ["north", "south", "east", "west"] as const;
-  const hasBounds = boundKeys.some((key) => query[key] !== undefined);
-  const north = parseNumber(query.north, -90, 90);
-  const south = parseNumber(query.south, -90, 90);
-  const east = parseNumber(query.east, -180, 180);
-  const west = parseNumber(query.west, -180, 180);
-  if (hasBounds && (boundKeys.some((key) => query[key] === undefined) || north === undefined || south === undefined || east === undefined || west === undefined || north <= south || east <= west)) {
-    throw new ListingServiceError(400, "INVALID_BOUNDS", "Map bounds are invalid.");
-  }
-
-  return {
-    status: ListingStatus.PUBLISHED,
-    ...(type ? { listingType: type } : {}),
-    ...(propertyTypes ? { propertyType: propertyTypes.length === 1 ? propertyTypes[0] : { in: propertyTypes } } : {}),
-    ...(city ? { city: { contains: city, mode: "insensitive" } } : {}),
-    ...(minPrice !== undefined || maxPrice !== undefined ? { price: { ...(minPrice !== undefined ? { gte: minPrice } : {}), ...(maxPrice !== undefined ? { lte: maxPrice } : {}) } } : {}),
-    ...(bedrooms !== undefined ? { longTermDetails: { bedrooms: { gte: bedrooms } } } : {}),
-    ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }, { area: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }] } : {}),
-    ...(hasBounds ? { publicLatitude: { gte: south, lte: north }, publicLongitude: { gte: west, lte: east } } : {}),
-  };
-}
 
 async function providerFor(database: PrismaClient, clerkUserId: string) {
   const user = await database.user.findUnique({ where: { clerkUserId }, include: { roles: true, providerProfile: true } });
@@ -121,10 +70,24 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
   }
 
   return {
+    /** Unified search (Module 2): filters, allow-listed sorting and page/limit pagination. */
     async listPublishedListings(query: Record<string, unknown>) {
-      const where = buildPublishedWhere(query);
-      const listings = await database.listing.findMany({ where, include: listingInclude, orderBy: { publishedAt: "desc" }, take: 50 });
-      return listings.map((listing) => serializeListing(listing));
+      let search;
+      try {
+        search = parseListingSearch(query);
+      } catch (error) {
+        if (error instanceof ListingSearchError) throw new ListingServiceError(400, error.code, error.message, error.details);
+        throw error;
+      }
+      const { where, orderBy, skip, limit, page } = search;
+      const [total, listings] = await Promise.all([
+        database.listing.count({ where }),
+        database.listing.findMany({ where, include: listingInclude, orderBy, skip, take: limit }),
+      ]);
+      return {
+        data: listings.map((listing) => serializeListing(listing)),
+        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      };
     },
 
     async getMyListings(clerkUserId: string) {

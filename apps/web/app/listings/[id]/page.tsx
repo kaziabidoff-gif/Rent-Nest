@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../lib/api";
 import { ListingGallery } from "../../../components/listings/listing-gallery";
+import { FavouriteButton } from "../../components/favourites/favourite-button";
 import {
   CATEGORY_LABELS,
   chargeSuffix,
@@ -100,6 +101,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
         <aside className="panel">
           <div className="eyebrow">Starting from</div>
           <h2>{formatMoney(listing.price)} <span className="muted">{priceSuffix(listing)}</span></h2>
+          <FavouriteButton listing={listing} variant="labelled" />
           {isShortTerm && listing.extraCharges.length > 0 && (
             <div className="extra-charges">
               <h3>Extra charges</h3>

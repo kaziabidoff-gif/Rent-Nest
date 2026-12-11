@@ -25,8 +25,8 @@ export function createListingsRouter(database: PrismaClient = prisma, authentica
 
   router.get("/", async (req, res) => {
     try {
-      const data = await service.listPublishedListings(req.query as Record<string, unknown>);
-      return res.json({ success: true, data });
+      const { data, pagination } = await service.listPublishedListings(req.query as Record<string, unknown>);
+      return res.json({ success: true, data, pagination });
     } catch (error) {
       return sendError(res, error, { status: 503, code: "LISTINGS_UNAVAILABLE", message: "Listings are temporarily unavailable." });
     }

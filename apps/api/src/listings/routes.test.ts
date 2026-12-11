@@ -18,6 +18,7 @@ function listing(overrides: Record<string, unknown> = {}) {
 async function setup(overrides: Record<string, unknown> = {}) {
   const { createListingsRouter } = await import("./routes");
   let query: Record<string, unknown> | undefined;
+  let findManyArgs: Record<string, unknown> | undefined;
   let createdData: Record<string, unknown> | undefined;
   let updatedData: Record<string, unknown> | undefined;
   let removedShortTermDetails = false;
@@ -33,7 +34,8 @@ async function setup(overrides: Record<string, unknown> = {}) {
   const fakeDatabase = {
     user: { findUnique: async () => ({ id: "user-1", isActive: true, roles: [{ role: "PROVIDER" }], providerProfile: provider }) },
     listing: {
-      findMany: async (args: { where: Record<string, unknown> }) => { query = args.where; return [defaultListing]; },
+      findMany: async (args: { where: Record<string, unknown> }) => { query = args.where; findManyArgs = args; return [defaultListing]; },
+      count: async () => 41,
       findFirst: async () => defaultListing,
       findUnique: async () => ({ ...defaultListing, status: "DRAFT" }),
     },
@@ -41,7 +43,7 @@ async function setup(overrides: Record<string, unknown> = {}) {
     ...overrides,
   } as unknown as PrismaClient;
   const authenticate: RequestHandler = (_req, res, next) => { res.locals.clerkUserId = "clerk-user-1"; next(); };
-  return { router: createListingsRouter(fakeDatabase, authenticate), getQuery: () => query, getCreatedData: () => createdData, getUpdatedData: () => updatedData, didRemoveShortTermDetails: () => removedShortTermDetails };
+  return { router: createListingsRouter(fakeDatabase, authenticate), getQuery: () => query, getFindManyArgs: () => findManyArgs, getCreatedData: () => createdData, getUpdatedData: () => updatedData, didRemoveShortTermDetails: () => removedShortTermDetails };
 }
 
 async function request(router: Awaited<ReturnType<typeof setup>>["router"], method: string, url: string, body?: unknown) {
@@ -185,3 +187,53 @@ test("customer accounts cannot access provider listings", async () => {
   assert.equal(result.status, 403);
   assert.equal((result.body as { error: { code: string } }).error.code, "FORBIDDEN");
 });
+
+// ---- Module 2: unified search, sorting and pagination ----
+
+test("public listings return a pagination envelope with defaults (page 1, 20 per page, newest first)", async () => {
+  const { router, getFindManyArgs } = await setup();
+  const result = await request(router, "GET", "/");
+  assert.equal(result.status, 200);
+  const body = result.body as { success: boolean; data: unknown[]; pagination: Record<string, number> };
+  assert.equal(body.success, true);
+  assert.equal(body.data.length, 1);
+  assert.deepEqual(body.pagination, { page: 1, limit: 20, total: 41, totalPages: 3 });
+  const args = getFindManyArgs() as { skip: number; take: number; orderBy: unknown[] };
+  assert.equal(args.skip, 0);
+  assert.equal(args.take, 20);
+  assert.deepEqual(args.orderBy[0], { publishedAt: "desc" });
+});
+
+test("public listings apply page, limit and price sort", async () => {
+  const { router, getFindManyArgs } = await setup();
+  const result = await request(router, "GET", "/?page=3&limit=10&sort=price_asc");
+  assert.equal(result.status, 200);
+  assert.deepEqual((result.body as { pagination: unknown }).pagination, { page: 3, limit: 10, total: 41, totalPages: 5 });
+  const args = getFindManyArgs() as { skip: number; take: number; orderBy: unknown[] };
+  assert.equal(args.skip, 20);
+  assert.equal(args.take, 10);
+  assert.deepEqual(args.orderBy[0], { price: "asc" });
+});
+
+test("public listings combine short-term category, capacity and facility filters", async () => {
+  const { router, getQuery } = await setup();
+  const amenity = "a2000000-0000-4000-8000-000000000001";
+  const result = await request(router, "GET", `/?type=SHORT_TERM&category=PARTY_HALL,SPORTS_TURF&minCapacity=50&amenities=${amenity}`);
+  assert.equal(result.status, 200);
+  const where = getQuery() as Record<string, unknown>;
+  assert.equal(where.status, "PUBLISHED");
+  assert.equal(where.listingType, "SHORT_TERM");
+  assert.deepEqual(where.shortTermDetails, { is: { category: { in: ["PARTY_HALL", "SPORTS_TURF"] }, capacity: { gte: 50 } } });
+  assert.deepEqual(where.AND, [{ amenities: { some: { amenityId: amenity } } }]);
+});
+
+test("public listings reject invalid filters with field-level details and no query", async () => {
+  const { router, getQuery } = await setup();
+  const result = await request(router, "GET", "/?sort=rating&limit=500&minCapacity=0&category=CASINO&minPrice=500&maxPrice=100");
+  assert.equal(result.status, 400);
+  const error = (result.body as { error: { code: string; details: Array<{ field: string }> } }).error;
+  assert.equal(error.code, "VALIDATION_ERROR");
+  assert.deepEqual(error.details.map((issue) => issue.field).sort(), ["category", "limit", "maxPrice", "minCapacity", "sort"]);
+  assert.equal(getQuery(), undefined);
+});
+

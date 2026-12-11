@@ -124,6 +124,13 @@ export type LongTermListingPayload = {
   securityDeposit: string | null;
 };
 
+/** `pagination` block of GET /api/v1/listings (Module 2). */
+export type Pagination = { page: number; limit: number; total: number; totalPages: number };
+export type ListingPage = { data: Listing[]; pagination: Pagination };
+
+/** One saved listing from GET /api/v1/favourites. */
+export type FavouriteItem = { listingId: string; savedAt: string; listing: Listing };
+
 export type MediaPresignResult = { uploadUrl: string; storageKey: string; fileUrl: string; mediaType: MediaKind; expiresInSeconds: number };
 
 export type LocationResult = { id: string; label: string; latitude: number; longitude: number };
@@ -167,6 +174,20 @@ export async function getListings(query = ""): Promise<Listing[]> {
   return body.data;
 }
 
+/** Unified search: forwards the filter query string and returns one page of results with totals. */
+export async function searchListings(query = ""): Promise<ListingPage> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { next: { revalidate: 30 } });
+  const body = (await response.json().catch(() => null)) as
+    | { success: true; data: Listing[]; pagination: Pagination }
+    | { success: false; error?: { code?: string; message?: string; details?: FieldIssue[] } }
+    | null;
+  if (!response.ok || !body || body.success !== true) {
+    const error = body && body.success === false ? body.error : undefined;
+    throw new ApiError(response.status, error?.code ?? "LISTINGS_UNAVAILABLE", error?.message ?? "Listings are temporarily unavailable.", error?.details ?? []);
+  }
+  return { data: body.data, pagination: body.pagination };
+}
+
 export async function getListing(id: string): Promise<Listing | null> {
   const response = await fetch(`${API_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`, { next: { revalidate: 30 } });
   if (response.status === 404) return null;
@@ -175,8 +196,11 @@ export async function getListing(id: string): Promise<Listing | null> {
   return body.data;
 }
 
+/** Map search: the API pages results (20 by default), so the map asks for the 50-result maximum it used before. */
 export async function getMapListings(query = ""): Promise<Listing[]> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { cache: "no-store" });
+  const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
+  if (!params.has("limit")) params.set("limit", "50");
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings?${params}`, { cache: "no-store" });
   if (!response.ok) throw new Error("LISTINGS_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing[] };
   return body.data;
@@ -223,6 +247,20 @@ function jsonBody(data: unknown): RequestInit["body"] {
 
 export function getAmenities(): Promise<Amenity[]> {
   return apiRequest<Amenity[]>("/api/v1/amenities", null);
+}
+
+// Favourites (Module 2): any signed-in user
+
+export function getFavourites(token: string): Promise<FavouriteItem[]> {
+  return apiRequest<FavouriteItem[]>("/api/v1/favourites", token);
+}
+
+export function saveFavourite(token: string, listingId: string): Promise<{ listingId: string; savedAt: string; saved: true }> {
+  return apiRequest(`/api/v1/favourites/${encodeURIComponent(listingId)}`, token, { method: "POST" });
+}
+
+export function removeFavourite(token: string, listingId: string): Promise<{ listingId: string; saved: false }> {
+  return apiRequest(`/api/v1/favourites/${encodeURIComponent(listingId)}`, token, { method: "DELETE" });
 }
 
 // Short-term venues and stays (Module 1)

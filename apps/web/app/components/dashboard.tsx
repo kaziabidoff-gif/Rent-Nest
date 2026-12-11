@@ -6,6 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import { getListings, type Listing } from "../../lib/api";
 import { CATEGORIES } from "../../lib/categories";
 import { ListingCard } from "./listing-card";
+import { CATEGORY_LABELS } from "../../lib/listing-format";
+import type { ShortTermCategory } from "../../lib/api";
+
+const SHORT_TERM_CATEGORIES = Object.entries(CATEGORY_LABELS) as Array<[ShortTermCategory, string]>;
 import "../dashboard/dashboard.css";
 
 
@@ -31,7 +35,7 @@ export function Dashboard() {
 
   return <main className="dashboard">
     <div className="dashboard-header"><div><div className="eyebrow">Explore Rent & Nest</div><h1>Find your next experience.</h1><p>Discover places to stay, spaces to play and things to do.</p></div><div className="dashboard-user"><span>Hi, {firstName}</span><Link href="/profile">Profile</Link></div></div>
-    <form className="dashboard-search" action="/listings"><label><span>Location</span><input name="q" placeholder="Search a city or neighbourhood" /></label><label><span>Category</span><select name="type" defaultValue=""><option value="">All spaces</option><option value="LONG_TERM">Homes</option><option value="SHORT_TERM">Stays</option></select></label><button className="button" type="submit">Search</button></form>
+    <form className="dashboard-search" action="/listings" method="get" role="search" aria-label="Search listings"><label><span>Location</span><input name="q" placeholder="Search a city or neighbourhood" maxLength={100} /></label><label><span>Type</span><select name="type" defaultValue=""><option value="">All spaces</option><option value="LONG_TERM">Long-term homes</option><option value="SHORT_TERM">Short-term stays &amp; venues</option></select></label><label><span>Category</span><select name="category" defaultValue=""><option value="">Any category</option>{SHORT_TERM_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><button className="button" type="submit">Search</button></form>
     <section className="dashboard-section"><div className="section-head"><div><div className="eyebrow">Browse by interest</div><h2>What are you looking for?</h2></div></div><div className="category-grid">{CATEGORIES.map((category) => category.query !== null
       ? <Link className="category-card" href={`/listings${category.query}`} key={category.label}><span className="category-icon" aria-hidden="true">{category.icon}</span><span>{category.label}</span></Link>
       : <div className="category-card disabled" aria-disabled="true" key={category.label}><span className="category-icon" aria-hidden="true">{category.icon}</span><span>{category.label}</span><span className="category-soon">Coming soon</span></div>)}</div></section>
