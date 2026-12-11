@@ -43,6 +43,7 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Availability, favourites, inquiries, bookings and payments remain out of scope.
 
 ## Up Next
+- **Module 2 — Unified Search, Filters & Favourites (planning, 2026-12-12):** plan proposed, awaiting approval. Findings: the `Favorite` model and `favorites` table already exist (baseline migration), so no migration is needed for favourites; `origin/features/interactive-map` already adds a `buildPublishedWhere` filter builder (q, city, type, propertyType, min/max price, bedrooms, map bounds) and a shared `ListingCard`, and merging it into this branch conflicts in 9 files (API routes, validation, app.ts, web api.ts, listings pages, auth-status, .env.example, this tracker). Recommended: merge that branch first, then extend its filter builder.
 - Reconcile `maisha/short-term-venue-listings` with `features/interactive-map` (coordinate columns + seed.ts) before merging to `main`.
 - Admin listing moderation endpoints (approve/reject → `PUBLISHED`/`REJECTED` with `ModerationRecord`) — needed before any provider listing can go live without manual DB edits.
 - R2 media upload for listings.
@@ -86,7 +87,8 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 
 ## Git Progress
 - Auth, web foundation and dashboard work is committed (`c4f6e2b`, `b771e7c`).
-- Module 1 is committed on `maisha/short-term-venue-listings` (`feat: add short-term venue and stay listings`); not pushed or merged.
+- Module 1 is committed on `maisha/short-term-venue-listings` (`18cf674 feat: add short-term venue and stay listings`) and pushed to `origin` (2026-12-12); not merged to `main`.
+- Module 2 branch `maisha/search-filters-favourites` created from `18cf674` (2026-12-12); no Module 2 code yet.
 
 ## Feature Finalization
 - Authentication: backend implementation is complete for its scope; finalization remains pending API test coverage and review.
