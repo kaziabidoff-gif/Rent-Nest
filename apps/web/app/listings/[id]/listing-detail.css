@@ -1,0 +1,22 @@
+/* Listing detail extras. Uses only the approved brand variables from globals.css. */
+.detail-title{margin:22px 0 16px}
+.detail-title h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.05em;margin:8px 0}
+.gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-auto-rows:170px;gap:10px;border-radius:28px;overflow:hidden}
+.gallery img{width:100%;height:100%;object-fit:cover;background:var(--soft)}
+.gallery-cover{grid-row:span 2}
+.gallery.single{grid-template-columns:1fr;grid-auto-rows:360px}
+.gallery.single .gallery-cover{grid-row:auto}
+.fact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:0}
+.fact-grid dt{color:var(--muted);font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.fact-grid dd{margin:4px 0 0;font-weight:700}
+.chip-list{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.chip-list li{background:var(--soft);border-radius:999px;padding:7px 14px;font-size:.9rem}
+.rule-list{margin:0;padding-left:20px;line-height:1.7}
+.preserve-lines{white-space:pre-line}
+.extra-charges{border-top:1px solid var(--soft);margin:14px 0;padding-top:12px}
+.extra-charges h3{margin:0 0 8px;font-size:1rem}
+.extra-charges ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.extra-charges li{display:flex;justify-content:space-between;gap:12px;font-size:.92rem}
+.extra-charges em{font-style:normal;font-size:.8rem}
+.mandatory{color:var(--forest);font-weight:700}
+@media(max-width:750px){.gallery{grid-template-columns:1fr 1fr;grid-auto-rows:130px}.gallery-cover{grid-column:span 2;grid-row:auto}}

@@ -59,6 +59,28 @@ enum DurationUnit {
   NIGHT
 }
 
+enum ShortTermCategory {
+  RESORT
+  SPORTS_TURF
+  SHORT_STAY_FLAT
+  MOVIE_THEATER
+  GAMING_ZONE
+  PARTY_HALL
+  PRIVATE_DINING
+}
+
+enum PricingUnit {
+  HOUR
+  SESSION
+  DAY
+}
+
+enum ExtraChargeType {
+  FLAT
+  PER_HOUR
+  PER_PERSON
+}
+
 enum BookingStatus {
   PENDING_PROVIDER
   AWAITING_PAYMENT
@@ -241,9 +263,10 @@ model Listing {
   updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   archivedAt   DateTime?     @map("archived_at") @db.Timestamptz(6)
 
-  provider          ProviderProfile    @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  provider          ProviderProfile      @relation(fields: [providerId], references: [id], onDelete: Restrict)
   longTermDetails   LongTermDetails?
   shortTermDetails  ShortTermDetails?
+  extraCharges      ListingExtraCharge[]
   media             ListingMedia[]
   amenities         ListingAmenity[]
   favorites         Favorite[]
@@ -283,21 +306,43 @@ model LongTermDetails {
 }
 
 model ShortTermDetails {
-  id              String       @id @default(uuid()) @db.Uuid
-  listingId       String       @unique @map("listing_id") @db.Uuid
-  capacity        Int?
-  checkInTime     DateTime?    @map("check_in_time") @db.Time(6)
-  checkOutTime    DateTime?    @map("check_out_time") @db.Time(6)
-  minimumDuration Int?         @map("minimum_duration")
-  maximumDuration Int?         @map("maximum_duration")
-  durationUnit    DurationUnit @map("duration_unit")
-  instantBooking  Boolean      @default(false) @map("instant_booking")
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                     String            @id @default(uuid()) @db.Uuid
+  listingId              String            @unique @map("listing_id") @db.Uuid
+  category               ShortTermCategory
+  pricingUnit            PricingUnit       @map("pricing_unit")
+  sessionDurationMinutes Int?              @map("session_duration_minutes")
+  capacity               Int
+  checkInTime            DateTime?         @map("check_in_time") @db.Time(6)
+  checkOutTime           DateTime?         @map("check_out_time") @db.Time(6)
+  minimumDuration        Int?              @map("minimum_duration")
+  maximumDuration        Int?              @map("maximum_duration")
+  durationUnit           DurationUnit      @map("duration_unit")
+  instantBooking         Boolean           @default(false) @map("instant_booking")
+  rules                  String[]          @default([])
+  cancellationPolicy     String?           @map("cancellation_policy") @db.Text
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
+  @@index([category])
   @@map("short_term_details")
+}
+
+model ListingExtraCharge {
+  id          String          @id @default(uuid()) @db.Uuid
+  listingId   String          @map("listing_id") @db.Uuid
+  name        String          @db.VarChar(100)
+  amount      Decimal         @db.Decimal(12, 2)
+  chargeType  ExtraChargeType @map("charge_type")
+  isMandatory Boolean         @default(false) @map("is_mandatory")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@map("listing_extra_charges")
 }
 
 model ListingMedia {

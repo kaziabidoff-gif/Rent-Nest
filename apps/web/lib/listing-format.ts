@@ -1,0 +1,61 @@
+import type { DurationUnit, ExtraChargeType, Listing, ListingStatus, PricingUnit, ShortTermCategory } from "./api";
+
+export const CATEGORY_LABELS: Record<ShortTermCategory, string> = {
+  RESORT: "Resort",
+  SPORTS_TURF: "Sports field / turf",
+  SHORT_STAY_FLAT: "Short-stay flat",
+  MOVIE_THEATER: "Movie theater",
+  GAMING_ZONE: "Gaming zone",
+  PARTY_HALL: "Party hall",
+  PRIVATE_DINING: "Private dining space",
+};
+
+export const PRICING_UNIT_LABELS: Record<PricingUnit, string> = { HOUR: "Per hour", SESSION: "Per session", DAY: "Per day" };
+export const DURATION_UNIT_LABELS: Record<DurationUnit, string> = { HOUR: "Hours", DAY: "Days", NIGHT: "Nights" };
+export const CHARGE_TYPE_LABELS: Record<ExtraChargeType, string> = { FLAT: "Flat fee", PER_HOUR: "Per hour", PER_PERSON: "Per person" };
+/** Mirrors the API rule: bookings may last at most 2 days. */
+export const MAX_DURATION_BY_UNIT: Record<DurationUnit, number> = { HOUR: 48, DAY: 2, NIGHT: 2 };
+
+export const STATUS_LABELS: Record<ListingStatus, string> = {
+  DRAFT: "Draft",
+  PENDING_REVIEW: "Pending review",
+  PUBLISHED: "Published",
+  REJECTED: "Rejected",
+  ARCHIVED: "Archived",
+};
+
+const PRICE_SUFFIX: Record<PricingUnit, string> = { HOUR: "/ hour", SESSION: "/ session", DAY: "/ day" };
+const CHARGE_SUFFIX: Record<ExtraChargeType, string> = { FLAT: "", PER_HOUR: "/ hour", PER_PERSON: "/ person" };
+
+export function formatMoney(amount: number): string {
+  return `৳${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+}
+
+/** "/ month" for long-term rentals, otherwise the short-term pricing unit. */
+export function priceSuffix(listing: Pick<Listing, "listingType" | "shortTermDetails">): string {
+  if (listing.listingType === "SHORT_TERM" && listing.shortTermDetails) return PRICE_SUFFIX[listing.shortTermDetails.pricingUnit];
+  return "/ month";
+}
+
+export function chargeSuffix(type: ExtraChargeType): string {
+  return CHARGE_SUFFIX[type];
+}
+
+function plural(count: number, unit: DurationUnit): string {
+  const word = unit.toLowerCase();
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+export function durationRange(unit: DurationUnit, minimum: number | null, maximum: number | null): string {
+  if (minimum && maximum) return minimum === maximum ? plural(maximum, unit) : `${minimum}–${plural(maximum, unit)}`;
+  if (maximum) return `Up to ${plural(maximum, unit)}`;
+  if (minimum) return `At least ${plural(minimum, unit)}`;
+  return "Flexible";
+}
+
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+}

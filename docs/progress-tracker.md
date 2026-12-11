@@ -3,10 +3,10 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-Customer Explore Dashboard implementation
+Module 1 — Short-Term Venue & Stay Listings (branch `maisha/short-term-venue-listings`)
 
 ## Current Goal
-Deliver the authenticated customer Explore Dashboard on top of the existing Clerk and listings foundations.
+Let providers create, edit, submit for review and archive short-term venue/stay listings, and show full short-term details on the public listing page. Booking, payments, availability slots and admin approval are explicitly out of scope.
 
 ## Completed
 - Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
@@ -24,6 +24,11 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - Added `/profile`, Core 3 fallback redirects for sign-in/sign-up, and preserved the Express `getAuth()` verification plus `User.clerkUserId` bootstrap/role mapping without schema or production-data changes.
 - Added authenticated `/dashboard` Explore UI with welcome content, responsive search, six category links, backend-backed featured/popular listing sections, and loading, empty and API-error states.
 - Changed Clerk sign-in and sign-up fallback redirects to `/dashboard` after successful authentication.
+- **Module 1 (2026-12-11), schema:** added `ShortTermCategory`, `PricingUnit` and `ExtraChargeType` enums; added `category`, `pricingUnit`, `sessionDurationMinutes`, `rules`, `cancellationPolicy` to `ShortTermDetails` and made `capacity` required; added `ListingExtraCharge` model. Prisma client regenerated.
+- **Module 1, migration APPLIED to Neon (2026-12-12):** `apps/api/prisma/migrations/20261211000000_short_term_venue_listings/migration.sql` (approved by team lead). Runs in one explicit transaction; adds `category`/`pricing_unit` as nullable, backfills existing rows, then adds NOT NULL, CHECK constraints (capacity > 0, duration ≤ 2 days, min ≤ max, charge amount ≥ 0), the `listing_extra_charges` table and 18 idempotent facility rows.
+- **Module 1, API:** added `apps/api/src/listings/{errors,validation,serializers,provider-service,provider-routes,amenity-routes}.ts`. New routes: `GET/POST /api/v1/provider/listings[/short-term]`, `GET/PATCH /api/v1/provider/listings/:id`, public `GET /api/v1/amenities`. Public listing routes now return `shortTermDetails`, `extraCharges`, sorted `amenities` and all `media` (no `storageKey`); Decimal fields are JSON numbers. Added a JSON error handler in `app.ts` for malformed bodies.
+- **Module 1, web:** `/provider/venues`, `/provider/venues/new`, `/provider/venues/[id]/edit` (create, draft, submit for review, edit, archive with confirmation); `/listings/[id]` shows category, dynamic price unit, capacity, duration limits, session length, extra charges, facilities, rules, cancellation policy and image gallery; listing cards show the correct price unit; header has a "My venues" link. `lib/api.ts` rewritten with full types and provider client functions; labels/formatting in `lib/listing-format.ts`.
+- **Module 1, docs:** `docs/MAISHA_WALKTHROUGH.md` added.
 
 ## In Progress
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
@@ -31,21 +36,38 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
 - Google OAuth completion, refresh persistence, new-user registration and authenticated API bootstrap need end-to-end verification with a real Clerk session; the implementation now exposes failures instead of silently treating a redirect as success.
 - API integration tests for Clerk token scenarios remain to be added.
-- Provider listing CRUD, media, availability, favourites, inquiries, bookings and payments remain outside this initial web foundation.
+- **Module 1 — migration history (2026-12-12):** the first deploy failed (P3018, `23502`) because `short_term_details` already held 2 published demo rows from `apps/api/prisma/seed.ts` on `origin/features/interactive-map`; it left 3 orphan enum types and a failed `_prisma_migrations` record that blocked all deploys. Recovered: dropped the 3 unused enum types, ran `prisma migrate resolve --rolled-back`, rewrote the migration with backfill, dry-ran it on Neon inside a rolled-back transaction, then deployed successfully. Backfill: `b1000000-…-0007` → `PARTY_HALL` + `HOUR`; `b1000000-…-0008` → `SHORT_STAY_FLAT` + `DAY`, `maximum_duration` 30 → 2 (approved). `features/interactive-map`'s `seed.ts` must set `category`, `pricingUnit` and a `maximumDuration` ≤ 2 days before it can run again.
+- **Schema drift to reconcile before merge:** Neon also has `20261209000000_public_listing_coordinates` (from `origin/features/interactive-map`: nullable `listings.public_latitude/public_longitude` + index), which this branch lacks. `prisma migrate diff` (DB → this branch's schema) shows only those two columns and index. **Do not run `prisma migrate dev`, `migrate reset` or `db push` from this branch against Neon** — they would try to drop them. Merge or rebase onto that branch first.
+- **Module 1 — browser verification (2026-12-12):** Maisha verified creating, editing and archiving venues end to end in the browser with a real Clerk session. Also verified against Neon: `/health/ready` connected, `GET /api/v1/amenities` returns 18, public short-term listings return the backfilled `shortTermDetails`, `extraCharges` and numeric prices; provider routes return 401 without a token.
+- Listing media upload (R2) is not implemented; the detail page displays images only if `listing_media` rows exist.
+- Availability, favourites, inquiries, bookings and payments remain out of scope.
 
 ## Up Next
+- Reconcile `maisha/short-term-venue-listings` with `features/interactive-map` (coordinate columns + seed.ts) before merging to `main`.
+- Admin listing moderation endpoints (approve/reject → `PUBLISHED`/`REJECTED` with `ModerationRecord`) — needed before any provider listing can go live without manual DB edits.
+- R2 media upload for listings.
+- API tests for provider listing validation, ownership (404 for other providers' listings) and status transitions.
 - Configure `apps/web/.env` from the safe placeholders and run the API plus web dev servers together.
 - Add listing API tests and seeded development records without touching production Neon data.
 - Add isolated API tests with mocked Clerk and Prisma dependencies for missing/invalid/valid tokens, bootstrap concurrency, conflicts, inactive users, and role-escalation attempts.
 
 ## Architecture Decisions
 - Clerk remains the only authentication provider; the backend maps the verified Clerk subject to the application `User`.
-- No Prisma schema or migration change was required: the existing schema already provides unique Clerk IDs/emails, `isActive`, and unique user-role assignments.
+- (Auth module) No Prisma schema or migration change was required for authentication: the existing schema already provides unique Clerk IDs/emails, `isActive`, and unique user-role assignments.
+- (Module 1) Short-term categories live in `ShortTermDetails.category`; `Listing.propertyType` is derived on the server (`RESORT`, `SHORT_STAY_FLAT` → `STAY`; all others → `VENUE`).
+- (Module 1) Pricing unit (`HOUR`/`SESSION`/`DAY`) is separate from the booking duration unit (`HOUR`/`DAY`/`NIGHT`). Max booking duration is 2 days (48 hours or 2 days/nights), enforced in the API and by DB CHECK constraints.
+- (Module 1) Providers may set only `DRAFT`, `PENDING_REVIEW` or `ARCHIVED`. Editing a `PUBLISHED` listing moves it back to `PENDING_REVIEW`; `ARCHIVED` is read-only; published listings cannot return to `DRAFT`.
+- (Module 1) `POST /provider/listings/short-term` auto-creates a `PENDING`-verification `ProviderProfile` for the signed-in user. No `PROVIDER` role is granted. GET routes never create records.
+- (Module 1) Decimal values are returned as JSON numbers, as requested for this module. This deviates from the proposed string convention in `docs/api-conventions.md` §12; clients must not do authoritative money arithmetic with them.
+- (Module 1) No validation library was added (still OPEN in api-conventions); validation is hand-written in `apps/api/src/listings/validation.ts`.
 - Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
 - The API package currently has no test script or test files.
+- Provider onboarding: should auto-creating a `ProviderProfile` also assign the `PROVIDER` role, and should verification status gate listing submission? (`docs/roles-and-permissions.md` §6–7 OPEN.)
+- The brand palette has no error/danger colour; form errors use Warm Sand accents. Needs a design decision.
+- Web uses plain CSS, not shadcn/ui as `docs/ui-context.md` specifies; shadcn/ui is not installed.
 
 ## Session Notes
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
@@ -58,9 +80,14 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - Dashboard verification run on 2026-12-08: `pnpm --filter @rent-nest/web typecheck` passed and `pnpm --filter @rent-nest/web build` passed; the build included `/dashboard`. No real Clerk browser session or live API/database data was used, so end-to-end sign-in redirect and populated dashboard rendering remain unclaimed.
 - No relevant tests were available to run. Health endpoint runtime checks were not run because no API server/database test environment was started.
 - Existing Neon data, Clerk settings, Prisma schema, migrations, Docker configuration and health handlers were not changed.
+- Module 1 verification on 2026-12-11: `pnpm install` completed; `prisma validate` passed; `prisma generate` passed; `pnpm typecheck` passed (api + web); `pnpm build` passed (api + web, all 3 new provider routes compiled). Scripted validator checks passed for capacity, 48h/2-day max, session length, min ≤ max, money format, status restrictions, unknown fields and duplicate charges. Local API smoke test (offline DB): `/health` 200, provider routes 401 without/with invalid token, bad listing ID 404, malformed JSON 400 JSON, DB-down 503 JSON. Built web app served `/listings/[id]` (API offline → "temporarily unavailable") and all `/provider/venues*` pages with HTTP 200. No migration was run and no Neon data was read or changed.
+- Module 1 migration on 2026-12-12: first `prisma migrate deploy` FAILED (see In Progress); recovery via `prisma db execute` (DROP TYPE ×3) and `prisma migrate resolve --rolled-back`; rewritten migration dry-run on Neon in a rolled-back transaction succeeded; second `prisma migrate deploy` succeeded; `prisma migrate status` reports up to date; drift check shows only `features/interactive-map`'s coordinate columns. Local API against Neon: public GETs and 401 checks passed as listed above.
+- Tooling note: `pnpm` is only available via `corepack pnpm` on this machine; `turbo` needs a `pnpm` binary on PATH (run `corepack enable` once, or prefix commands with `corepack`).
 
 ## Git Progress
-- Changes are uncommitted in the working tree; no commit was created.
+- Auth, web foundation and dashboard work is committed (`c4f6e2b`, `b771e7c`).
+- Module 1 is committed on `maisha/short-term-venue-listings` (`feat: add short-term venue and stay listings`); not pushed or merged.
 
 ## Feature Finalization
-- Backend implementation is complete for this scope; finalization remains pending API test coverage and review.
+- Authentication: backend implementation is complete for its scope; finalization remains pending API test coverage and review.
+- Module 1: code complete, migration applied and browser-verified (create/edit/archive), but NOT finalized — pending reconciliation with `features/interactive-map`, API tests and review.

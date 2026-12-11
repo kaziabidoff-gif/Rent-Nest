@@ -1,0 +1,99 @@
+import type { Prisma } from "@prisma/client";
+
+export const listingInclude = {
+  media: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+  longTermDetails: true,
+  shortTermDetails: true,
+  extraCharges: { orderBy: [{ isMandatory: "desc" }, { name: "asc" }] },
+  amenities: { include: { amenity: true } },
+} satisfies Prisma.ListingInclude;
+
+export type ListingWithDetails = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
+
+/**
+ * Decimal columns are returned as JSON numbers. Values are Decimal(12,2) or Decimal(10,7), so they
+ * round-trip exactly through a double; clients must not use them for authoritative money arithmetic.
+ */
+function toNumber(value: Prisma.Decimal): number;
+function toNumber(value: Prisma.Decimal | null): number | null;
+function toNumber(value: Prisma.Decimal | null): number | null {
+  return value === null ? null : Number(value.toString());
+}
+
+/** Prisma represents TIME columns as a Date on 1970-01-01 UTC; expose them as "HH:MM". */
+export function formatTime(value: Date | null): string | null {
+  if (!value) return null;
+  return value.toISOString().slice(11, 16);
+}
+
+export function serializeListing(listing: ListingWithDetails) {
+  const { longTermDetails: longTerm, shortTermDetails: shortTerm } = listing;
+
+  return {
+    id: listing.id,
+    title: listing.title,
+    description: listing.description,
+    listingType: listing.listingType,
+    propertyType: listing.propertyType,
+    status: listing.status,
+    address: listing.address,
+    city: listing.city,
+    area: listing.area,
+    latitude: toNumber(listing.latitude),
+    longitude: toNumber(listing.longitude),
+    price: toNumber(listing.price),
+    currency: listing.currency,
+    publishedAt: listing.publishedAt,
+    archivedAt: listing.archivedAt,
+    createdAt: listing.createdAt,
+    updatedAt: listing.updatedAt,
+    longTermDetails: longTerm
+      ? {
+          bedrooms: longTerm.bedrooms,
+          bathrooms: longTerm.bathrooms,
+          floorAreaSqft: toNumber(longTerm.floorAreaSqft),
+          floorNumber: longTerm.floorNumber,
+          furnished: longTerm.furnished,
+          availableFrom: longTerm.availableFrom,
+          minimumLeaseMonths: longTerm.minimumLeaseMonths,
+          securityDeposit: toNumber(longTerm.securityDeposit),
+        }
+      : null,
+    shortTermDetails: shortTerm
+      ? {
+          category: shortTerm.category,
+          pricingUnit: shortTerm.pricingUnit,
+          sessionDurationMinutes: shortTerm.sessionDurationMinutes,
+          capacity: shortTerm.capacity,
+          durationUnit: shortTerm.durationUnit,
+          minimumDuration: shortTerm.minimumDuration,
+          maximumDuration: shortTerm.maximumDuration,
+          checkInTime: formatTime(shortTerm.checkInTime),
+          checkOutTime: formatTime(shortTerm.checkOutTime),
+          instantBooking: shortTerm.instantBooking,
+          rules: shortTerm.rules,
+          cancellationPolicy: shortTerm.cancellationPolicy,
+        }
+      : null,
+    extraCharges: listing.extraCharges.map((charge) => ({
+      id: charge.id,
+      name: charge.name,
+      amount: toNumber(charge.amount),
+      chargeType: charge.chargeType,
+      isMandatory: charge.isMandatory,
+    })),
+    // storageKey is an internal R2 object key and is never exposed.
+    media: listing.media.map((media) => ({
+      id: media.id,
+      fileUrl: media.fileUrl,
+      mediaType: media.mediaType,
+      isPrimary: media.isPrimary,
+      displayOrder: media.displayOrder,
+    })),
+    amenities: listing.amenities
+      .map(({ amenity }) => ({ id: amenity.id, name: amenity.name, icon: amenity.icon }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
+export type SerializedListing = ReturnType<typeof serializeListing>;
