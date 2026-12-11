@@ -7,9 +7,11 @@ import { ApiError, getFavourites, removeFavourite, saveFavourite, type Favourite
 type LoadState = "signed-out" | "loading" | "ready" | "error";
 
 type FavouritesContextValue = {
-  /** Saved listings, newest first (only published listings are returned by the API). */
+  /** Saved listings of the current user, newest first (only published listings are returned by the API). */
   items: FavouriteItem[];
   state: LoadState;
+  /** True once Clerk has finished loading the session (before that, sign-in state is unknown). */
+  authLoaded: boolean;
   isSignedIn: boolean;
   isSaved: (listingId: string) => boolean;
   isPending: (listingId: string) => boolean;
@@ -18,6 +20,13 @@ type FavouritesContextValue = {
   reload: () => void;
 };
 
+/**
+ * Favourites loaded for one specific Clerk user. Tagging the list with its owner means a list can
+ * never be shown for anyone else: after sign-out, or when a different user signs in, the old list
+ * no longer matches and every heart reads as unsaved until the new user's list has loaded.
+ */
+type OwnedFavourites = { ownerId: string; status: "ready" | "error"; items: FavouriteItem[] };
+
 const FavouritesContext = createContext<FavouritesContextValue | null>(null);
 
 /**
@@ -25,29 +34,31 @@ const FavouritesContext = createContext<FavouritesContextValue | null>(null);
  * /favourites page, so public listing pages stay cacheable and never depend on who is signed in.
  */
 export function FavouritesProvider({ children }: { children: React.ReactNode }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth();
-  const [items, setItems] = useState<FavouriteItem[]>([]);
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const [owned, setOwned] = useState<OwnedFavourites | null>(null);
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const messageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // The only identity favourites are ever shown for: a loaded, signed-in Clerk user.
+  const currentUserId = isLoaded && isSignedIn && userId ? userId : null;
+
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) return;
+    if (!currentUserId) return;
     let cancelled = false;
     (async () => {
       try {
         const token = await getToken();
         if (!token) throw new ApiError(401, "UNAUTHENTICATED", "Your session has expired.");
         const saved = await getFavourites(token);
-        if (!cancelled) { setItems(saved); setLoadState("ready"); }
+        if (!cancelled) setOwned({ ownerId: currentUserId, status: "ready", items: saved });
       } catch {
-        if (!cancelled) setLoadState("error");
+        if (!cancelled) setOwned({ ownerId: currentUserId, status: "error", items: [] });
       }
     })();
     return () => { cancelled = true; };
-  }, [isLoaded, isSignedIn, getToken, reloadKey]);
+  }, [currentUserId, getToken, reloadKey]);
 
   useEffect(() => () => { if (messageTimer.current) clearTimeout(messageTimer.current); }, []);
 
@@ -57,19 +68,24 @@ export function FavouritesProvider({ children }: { children: React.ReactNode }) 
     messageTimer.current = setTimeout(() => setMessage(null), 5000);
   }, []);
 
+  // Favourites count only if they were loaded for the user who is signed in right now.
+  const mine = currentUserId && owned?.ownerId === currentUserId ? owned : null;
+  const items = useMemo(() => (mine?.status === "ready" ? mine.items : []), [mine]);
   const savedIds = useMemo(() => new Set(items.map((item) => item.listingId)), [items]);
-  const signedIn = Boolean(isLoaded && isSignedIn);
-  // Signed-out state is derived rather than stored, so signing out never leaves stale hearts behind.
-  const state: LoadState = !isLoaded ? "loading" : !isSignedIn ? "signed-out" : loadState;
-  const visibleItems = useMemo(() => (signedIn ? items : []), [signedIn, items]);
+  const state: LoadState = !isLoaded ? "loading" : !currentUserId ? "signed-out" : mine ? mine.status : "loading";
 
   const toggle = useCallback(async (listing: Listing) => {
-    if (!signedIn || pending.has(listing.id)) return;
+    if (!currentUserId || state !== "ready" || pending.has(listing.id)) return;
+    const ownerId = currentUserId;
     const wasSaved = savedIds.has(listing.id);
     const previous = items;
+    // Only ever modify the list that belongs to the user who clicked.
+    const update = (next: FavouriteItem[]) =>
+      setOwned((current) => (current && current.ownerId === ownerId ? { ...current, items: next } : current));
+
     setPending((current) => new Set(current).add(listing.id));
     // Optimistic update: the heart changes immediately.
-    setItems(wasSaved
+    update(wasSaved
       ? items.filter((item) => item.listingId !== listing.id)
       : [{ listingId: listing.id, savedAt: new Date().toISOString(), listing }, ...items]);
     try {
@@ -78,24 +94,26 @@ export function FavouritesProvider({ children }: { children: React.ReactNode }) 
       if (wasSaved) await removeFavourite(token, listing.id);
       else await saveFavourite(token, listing.id);
     } catch (error) {
-      setItems(previous);
+      update(previous);
       showMessage(error instanceof ApiError && error.status === 404
         ? "This listing is no longer available to save."
         : `We could not ${wasSaved ? "remove" : "save"} “${listing.title}”. Please try again.`);
     } finally {
       setPending((current) => { const next = new Set(current); next.delete(listing.id); return next; });
     }
-  }, [signedIn, pending, savedIds, items, getToken, showMessage]);
+  }, [currentUserId, state, pending, savedIds, items, getToken, showMessage]);
 
   const value = useMemo<FavouritesContextValue>(() => ({
-    items: visibleItems,
+    items,
     state,
-    isSignedIn: signedIn,
-    isSaved: (listingId) => signedIn && savedIds.has(listingId),
+    authLoaded: isLoaded,
+    isSignedIn: Boolean(currentUserId),
+    // Signed out, still loading, failed to load, or a list from another user: always unsaved.
+    isSaved: (listingId) => state === "ready" && savedIds.has(listingId),
     isPending: (listingId) => pending.has(listingId),
     toggle,
-    reload: () => { setLoadState("loading"); setReloadKey((key) => key + 1); },
-  }), [visibleItems, state, signedIn, savedIds, pending, toggle]);
+    reload: () => { setOwned(null); setReloadKey((key) => key + 1); },
+  }), [items, state, isLoaded, currentUserId, savedIds, pending, toggle]);
 
   return (
     <FavouritesContext.Provider value={value}>

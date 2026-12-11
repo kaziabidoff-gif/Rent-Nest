@@ -9,16 +9,19 @@ import { useFavourites } from "./favourites-provider";
  * the detail page. Signed-out visitors are sent to sign in and returned to the current page.
  */
 export function FavouriteButton({ listing, variant = "icon" }: { listing: Listing; variant?: "icon" | "labelled" }) {
-  const { isSignedIn, isSaved, isPending, toggle, state } = useFavourites();
+  const { authLoaded, isSignedIn, isSaved, isPending, toggle, state } = useFavourites();
   const router = useRouter();
   const pathname = usePathname();
-  const saved = isSaved(listing.id);
-  const busy = isPending(listing.id) || state === "loading";
+  // Signed-out visitors always see the unsaved "Save" state; only the signed-in owner's loaded list can mark it saved.
+  const saved = isSignedIn && isSaved(listing.id);
+  // Disabled while Clerk is still loading (sign-in state unknown) and, when signed in, while favourites load or a change is in flight.
+  const busy = !authLoaded || (isSignedIn && (state !== "ready" || isPending(listing.id)));
   const label = saved ? `Remove “${listing.title}” from favourites` : `Save “${listing.title}” to favourites`;
 
   function onClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.stopPropagation();
+    if (!authLoaded) return;
     if (!isSignedIn) {
       router.push(`/sign-in?redirect_url=${encodeURIComponent(pathname || "/listings")}`);
       return;
@@ -33,7 +36,7 @@ export function FavouriteButton({ listing, variant = "icon" }: { listing: Listin
       aria-pressed={saved}
       aria-label={variant === "icon" ? label : undefined}
       title={label}
-      disabled={busy && isSignedIn}
+      disabled={busy}
       onClick={onClick}
     >
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">

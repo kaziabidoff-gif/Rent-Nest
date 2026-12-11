@@ -251,6 +251,7 @@ All three need a Clerk session (`Authorization: Bearer <token>`); without one th
 - **Mixed price units.** A price range across all types compares monthly rents with hourly or daily prices. The UI warns about this.
 - **Keyword search** uses case-insensitive `contains`, which is fine for current data volumes. Faster text search (PostgreSQL trigram indexes) can be added later without changing the API.
 - **Favourites list** returns at most 200 items and has no pagination yet.
+- **"Sign in to enquire"** on the detail page of long-term listings is a static button from before Module 2. It shows even when you are signed in, so use the header (Sign in vs. your name) to tell whether you are signed in.
 - **Mobile app:** its category list wasn't changed and still shows the old "Coming soon" tiles. It has no hearts yet; its Saved tab is still a placeholder.
 - **Roles:** favourites aren't limited to customers yet (see §4.3), and the provider-verification rule for photos differs between listing types (see §2).
 - **Search history** is not recorded.
@@ -322,6 +323,7 @@ corepack pnpm --filter @rent-nest/web dev     # website on http://localhost:3000
 - **What is optimistic UI, and what happens on failure?** The heart changes before the server answers. On failure it is rolled back and a message is shown.
 - **Why is exact location hidden?** Safety: public responses only carry approximate coordinates (up to about 200 m away). Exact coordinates go only to the listing's owner.
 - **How does pagination stay consistent?** Sorting always ends with `id`, so the order is fully determined. `total` comes from `count` with the same `where`.
+- **Can a signed-out visitor (or a different user) see someone's saved hearts?** No. The favourites list in the browser is tagged with the Clerk user ID that loaded it. A heart only shows "Saved" when that ID matches the user signed in right now and the list has finished loading. Signed out, it is always the outlined "Save" button, and clicking it goes to sign-in (fixed 2026-12-12 after browser testing).
 - **Why didn't Module 2 need a migration?** The `favorites` table already existed in the baseline schema, and search only reads existing columns.
 
 ---
