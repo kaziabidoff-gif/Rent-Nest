@@ -9,6 +9,7 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "start": "node dist/server.js",
     "storage:verify": "tsx scripts/verify-storage-upload.ts",
+    "admin:grant": "tsx scripts/grant-admin.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed"

@@ -216,7 +216,12 @@ export async function searchLocations(query: string, signal?: AbortSignal): Prom
 // ---- Authenticated requests ----
 
 /** Sends a JSON request to the API (with a Bearer token when given) and unwraps the `{ success, data | error }` envelope. */
-async function apiRequest<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {
+  return (await apiEnvelope<T>(path, token, init)).data;
+}
+
+/** Like apiRequest but returns the whole success body, for list endpoints that add `pagination`. */
+export async function apiEnvelope<T, Extra extends object = object>(path: string, token: string | null, init: RequestInit = {}): Promise<{ data: T } & Extra> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -238,7 +243,8 @@ async function apiRequest<T>(path: string, token: string | null, init: RequestIn
     const error = body && body.success === false ? body.error : undefined;
     throw new ApiError(response.status, error?.code ?? "REQUEST_FAILED", error?.message ?? `Request failed (${response.status}).`, error?.details ?? []);
   }
-  return body.data;
+  // The success body is `{ success, data, ...extra }`; Extra names the endpoint-specific fields (e.g. pagination).
+  return body as unknown as { data: T } & Extra;
 }
 
 function jsonBody(data: unknown): RequestInit["body"] {
