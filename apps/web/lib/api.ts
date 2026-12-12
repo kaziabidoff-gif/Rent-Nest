@@ -29,7 +29,11 @@ export async function deleteListingMedia(token:string,listingId:string,mediaId:s
 export function uploadFileToStorage(uploadUrl:string,file:File,onProgress:(percent:number)=>void):Promise<void>{
   return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("PUT",uploadUrl);xhr.setRequestHeader("Content-Type",file.type);
     xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(Math.round(event.loaded/event.total*100));};
-    xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(new ApiError(`Cloud storage rejected the upload (${xhr.status}).`,[],"STORAGE_UPLOAD_FAILED"));
+    xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)return resolve();
+      // S3-compatible stores (R2, Tigris) explain rejections in an XML body: <Code>SignatureDoesNotMatch</Code><Message>…</Message>.
+      const tag=(name:string)=>xhr.responseText.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1];
+      const code=tag("Code"),detail=tag("Message");
+      reject(new ApiError(`Cloud storage rejected the upload (${xhr.status}${code?` ${code}`:""})${detail?`: ${detail}`:"."}`,[],"STORAGE_UPLOAD_FAILED"));};
     xhr.onerror=()=>reject(new ApiError("The file could not reach cloud storage. Check the R2 bucket CORS policy and your connection.",[],"STORAGE_UPLOAD_FAILED"));
     xhr.send(file);});
 }

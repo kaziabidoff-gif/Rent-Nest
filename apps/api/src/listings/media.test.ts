@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import type { PrismaClient } from "@prisma/client";
-import { validateMediaUpload, sanitizeFileName, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, type MediaStorage } from "./r2-storage";
+import { validateMediaUpload, sanitizeFileName, createR2Storage, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, type MediaStorage } from "./r2-storage";
 
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/rentnest_test";
 
@@ -11,7 +11,7 @@ const PUBLIC_BASE = "https://pub-test.r2.dev";
 const provider = { id: "provider-1", verificationStatus: "VERIFIED" };
 
 type MediaRow = { id: string; listingId: string; storageKey: string; fileUrl: string | null; mediaType: "IMAGE" | "VIDEO"; isPrimary: boolean; displayOrder: number; createdAt: Date };
-type Options = { status?: string; providerId?: string; roles?: string[]; media?: MediaRow[]; configured?: boolean; stored?: { contentType: string; sizeBytes: number } | null };
+type Options = { status?: string; providerId?: string; roles?: string[]; media?: MediaRow[]; configured?: boolean; privateBucket?: boolean; stored?: { contentType: string; sizeBytes: number } | null };
 
 let counter = 0;
 function mediaId(n: number) { return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`; }
@@ -25,7 +25,8 @@ function setup(options: Options = {}) {
   const presigned: Array<{ key: string; contentType: string; size: number }> = [];
   const storage: MediaStorage = {
     isConfigured: () => options.configured ?? true,
-    publicUrlFor: (key) => `${PUBLIC_BASE}/${key}`,
+    publicUrlFor: (key) => options.privateBucket ? null : `${PUBLIC_BASE}/${key}`,
+    createPresignedDownloadUrl: async (key, expires = 3600) => `https://private.test/${key}?signed-get=${expires}`,
     createPresignedPutUrl: async (key, contentType, size) => { presigned.push({ key, contentType, size }); return `https://r2.test/upload/${key}?signed`; },
     headObject: async () => options.stored === undefined ? { contentType: "image/jpeg", sizeBytes: 1024 } : options.stored,
     deleteObject: async (key) => { deletedObjects.push(key); },
@@ -271,4 +272,48 @@ test("deleting unknown media returns 404 MEDIA_NOT_FOUND", async () => {
   const result = await call({ method: "DELETE", url: `/${LISTING_ID}/media/${mediaId(42)}`, media: [row(0)] });
   assert.equal(result.status, 404);
   assert.equal(result.body.error?.code, "MEDIA_NOT_FOUND");
+});
+
+// ---------- Private bucket (no public base URL) ----------
+
+test("storage config honours S3_ENDPOINT and treats an empty public base URL as a private bucket", async () => {
+  const base = { R2_ACCESS_KEY_ID: "id", R2_SECRET_ACCESS_KEY: "secret", R2_BUCKET_NAME: "bucket" };
+  const tigris = createR2Storage({ ...base, S3_ENDPOINT: "https://t3.storage.dev", R2_PUBLIC_BASE_URL: "" });
+  assert.equal(tigris.isConfigured(), true);
+  assert.equal(tigris.publicUrlFor("listings/x/a.jpg"), null);
+  const signed = new URL(await tigris.createPresignedDownloadUrl("listings/x/a.jpg", 600));
+  assert.match(signed.hostname, /t3\.storage\.dev$/);
+  assert.equal(signed.searchParams.get("X-Amz-Expires"), "600");
+  const put = new URL(await tigris.createPresignedPutUrl("listings/x/a.jpg", "image/jpeg", 2048, 900));
+  assert.equal(put.hostname, "t3.storage.dev");
+  assert.equal(put.pathname, "/bucket/listings/x/a.jpg");
+  assert.equal(put.searchParams.get("X-Amz-SignedHeaders"), "host");
+  assert.equal([...put.searchParams.keys()].some((key) => key.toLowerCase().includes("checksum")), false);
+  assert.equal(createR2Storage(base).isConfigured(), false);
+  const r2 = createR2Storage({ ...base, R2_ACCOUNT_ID: "acct", R2_PUBLIC_BASE_URL: "https://pub.r2.dev/" });
+  assert.equal(r2.isConfigured(), true);
+  assert.equal(r2.publicUrlFor("k.jpg"), "https://pub.r2.dev/k.jpg");
+});
+
+test("private bucket: presign returns a signed preview URL and confirm stores a null fileUrl", async () => {
+  const presign = await call({ method: "POST", url: `/${LISTING_ID}/media/presign`, body: presignBody, privateBucket: true });
+  assert.equal(presign.status, 200);
+  const { storageKey, fileUrl } = presign.body.data as { storageKey: string; fileUrl: string };
+  assert.equal(fileUrl, `https://private.test/${storageKey}?signed-get=3600`);
+
+  const env = setup({ privateBucket: true });
+  const key = newKey();
+  const confirm = await call({ method: "POST", url: `/${LISTING_ID}/media`, body: { storageKey: key, fileUrl: "https://anything.test/preview", mediaType: "IMAGE" }, privateBucket: true }, env);
+  assert.equal(confirm.status, 201);
+  assert.equal(env.media[0]?.fileUrl, null);
+  assert.equal((confirm.body.data as { fileUrl: string }).fileUrl, `https://private.test/${key}?signed-get=3600`);
+});
+
+test("private bucket: returned media items carry fresh signed GET URLs", async () => {
+  const media = [row(0, { fileUrl: null, isPrimary: true }), row(1, { fileUrl: null })];
+  const result = await call({ method: "DELETE", url: `/${LISTING_ID}/media/${mediaId(1)}`, media, privateBucket: true });
+  assert.equal(result.status, 200);
+  const items = (result.body.data as { media: Array<{ fileUrl: string; storageKey?: string }> }).media;
+  assert.deepEqual(items.map((item) => item.fileUrl), [`https://private.test/listings/${LISTING_ID}/key-0?signed-get=3600`]);
+  assert.equal(items[0]?.storageKey, undefined);
 });

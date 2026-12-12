@@ -158,23 +158,42 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
     return listing;
   }
 
+  /**
+   * Private buckets (no R2_PUBLIC_BASE_URL) store fileUrl as null; each response gets a fresh signed GET URL
+   * instead. Signing is local (no network call). A signing failure keeps the stored URL rather than failing the read.
+   */
+  async function presentMedia(media: ListingMedia) {
+    const serialized = serializeMedia(media);
+    if (storage.publicUrlFor(media.storageKey) !== null || !storage.isConfigured()) return serialized;
+    try {
+      return { ...serialized, fileUrl: await storage.createPresignedDownloadUrl(media.storageKey) };
+    } catch (error) {
+      console.error(`[LISTINGS] MEDIA_URL_SIGN_FAILED for media ${media.id}:`, error instanceof Error ? error.message : error);
+      return serialized;
+    }
+  }
+
+  async function presentListing(listing: ListingWithDetails, owner = false) {
+    return { ...serializeListing(listing, owner), media: await Promise.all(listing.media.map(presentMedia)) };
+  }
+
   return {
     async listPublishedListings(query: Record<string, unknown>) {
       const where = buildPublishedWhere(query);
       const listings = await database.listing.findMany({ where, include: listingInclude, orderBy: { publishedAt: "desc" }, take: 50 });
-      return listings.map((listing) => serializeListing(listing));
+      return Promise.all(listings.map((listing) => presentListing(listing)));
     },
 
     async getMyListings(clerkUserId: string) {
       const provider = await requireProvider(database, clerkUserId);
       const listings = await database.listing.findMany({ where: { providerId: provider.id, listingType: ListingType.LONG_TERM, archivedAt: null }, include: listingInclude, orderBy: { updatedAt: "desc" } });
-      return listings.map((listing) => serializeListing(listing, true));
+      return Promise.all(listings.map((listing) => presentListing(listing, true)));
     },
 
     async getPublishedListing(id: string) {
       const listing = await database.listing.findFirst({ where: { id, status: ListingStatus.PUBLISHED }, include: listingInclude });
       if (!listing) throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
-      return serializeListing(listing);
+      return presentListing(listing);
     },
 
     async createLongTermListing(clerkUserId: string, body: unknown) {
@@ -192,7 +211,7 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
           longTermDetails: { create: { bedrooms: input.bedrooms, bathrooms: input.bathrooms, floorAreaSqft: input.floorAreaSqft, furnished: input.furnished, availableFrom: input.availableFrom, floorNumber: input.floorNumber, minimumLeaseMonths: input.minimumLeaseMonths, securityDeposit: input.securityDeposit } },
         }, include: listingInclude,
       }));
-      return serializeListing(listing, true);
+      return presentListing(listing, true);
     },
 
     async updateLongTermListing(clerkUserId: string, id: string, body: unknown) {
@@ -216,7 +235,7 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
         await tx.shortTermDetails.deleteMany({ where: { listingId: id } });
         return tx.listing.findUniqueOrThrow({ where: { id }, include: listingInclude });
       });
-      return serializeListing(listing, true);
+      return presentListing(listing, true);
     },
 
     async createMediaPresignedUpload(clerkUserId: string, listingId: string, body: unknown) {
@@ -229,7 +248,9 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
       const storageKey = `listings/${listing.id}/${randomUUID()}-${sanitizeFileName(input.fileName, input.extension)}`;
       try {
         const uploadUrl = await storage.createPresignedPutUrl(storageKey, input.contentType, input.sizeBytes, PRESIGNED_UPLOAD_TTL_SECONDS);
-        return { uploadUrl, storageKey, fileUrl: storage.publicUrlFor(storageKey), mediaType: input.mediaType, expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS };
+        // For a private bucket the returned fileUrl is a signed preview URL; it is not what gets stored.
+        const fileUrl = storage.publicUrlFor(storageKey) ?? await storage.createPresignedDownloadUrl(storageKey);
+        return { uploadUrl, storageKey, fileUrl, mediaType: input.mediaType, expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS };
       } catch (error) {
         if (error instanceof MediaStorageNotConfiguredError) storageUnavailable();
         throw error;
@@ -250,9 +271,10 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
       if (errors.length || !mediaType) throw new ListingServiceError(400, "VALIDATION_ERROR", "The uploaded file could not be attached.", errors);
       if (!storage.isConfigured()) storageUnavailable();
 
-      // The URL is derived on the server; a client-supplied URL must match it exactly.
+      // The URL is derived on the server. With a public bucket a client-supplied URL must match it exactly;
+      // with a private bucket the client's (signed preview) URL is ignored and fileUrl is stored as null.
       const fileUrl = storage.publicUrlFor(storageKey);
-      if (input.fileUrl !== fileUrl) throw new ListingServiceError(400, "VALIDATION_ERROR", "The uploaded file could not be attached.", [{ field: "fileUrl", message: "The file URL does not match the upload key." }]);
+      if (fileUrl !== null && input.fileUrl !== fileUrl) throw new ListingServiceError(400, "VALIDATION_ERROR", "The uploaded file could not be attached.", [{ field: "fileUrl", message: "The file URL does not match the upload key." }]);
 
       // Confirm the object really exists in R2 and matches the declared type and limits.
       const stored = await storage.headObject(storageKey);
@@ -274,7 +296,7 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
           const displayOrder = existing.reduce((max, item) => Math.max(max, item.displayOrder), -1) + 1;
           return tx.listingMedia.create({ data: { listingId: listing.id, storageKey, fileUrl, mediaType, isPrimary, displayOrder } });
         });
-        return serializeMedia(created);
+        return presentMedia(created);
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new ListingServiceError(409, "MEDIA_ALREADY_CONFIRMED", "This upload has already been attached.");
         throw error;
@@ -305,7 +327,7 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
         await normalizeMedia(tx, ordered, primaryRequest?.id ?? currentCover?.id ?? null);
         return tx.listingMedia.findMany({ where: { listingId: listing.id }, ...mediaOrder });
       });
-      return media.map(serializeMedia);
+      return Promise.all(media.map(presentMedia));
     },
 
     async deleteListingMedia(clerkUserId: string, listingId: string, mediaId: string) {
@@ -327,7 +349,7 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
       } catch (error) {
         console.error(`[LISTINGS] MEDIA_OBJECT_DELETE_FAILED for ${deleted.storageKey}:`, error instanceof MediaStorageNotConfiguredError ? error.message : error);
       }
-      return media.map(serializeMedia);
+      return Promise.all(media.map(presentMedia));
     },
   };
 }
