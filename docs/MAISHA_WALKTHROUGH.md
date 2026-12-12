@@ -214,3 +214,57 @@ Sign in as a different user and open `http://localhost:3000/provider/venues/<fir
 - The built website served `/listings/[id]` and all `/provider/venues*` pages.
 - The migration was applied to Neon (2026-12-12); the local API then returned the 18 facilities and both demo short-term listings with their new fields.
 - A real signed-in browser run (2026-12-12): creating, editing and archiving a venue all worked end to end.
+
+---
+
+## 6. Listing photos (added 2026-12-13)
+
+Listings now show a real cover photo. **`schema.prisma` was not changed:** everything uses the existing `ListingMedia` table (`id`, `listingId`, `storageKey`, `fileUrl`, `mediaType`, `isPrimary`, `displayOrder`).
+
+### 6.1 Which photo is the "cover"?
+The cover is the media row with `isPrimary = true` and `mediaType = IMAGE`; if none is marked primary, the first image is used. Videos are never used as a cover. In the code this is `coverImageUrl(media)` in `apps/web/lib/api.ts`. When a listing has no image, cards and the detail page show the green gradient placeholder as before.
+
+The API returns `media` already sorted: primary first, then by `displayOrder`, then oldest first (`apps/api/src/listings/serializers.ts`).
+
+### 6.2 Where photos come from: the `storageKey` prefixes
+`storageKey` is unique, so its prefix tells you where a photo came from:
+
+| Prefix | Created by | Notes |
+|---|---|---|
+| `seed/<listingId>/cover.jpg` | the seed script | Demo photos for the 8 seeded listings |
+| `external/<listingId>/cover-<uuid>` | the "Cover photo URL" form field | A link to an image hosted elsewhere |
+| `listings/<listingId>/…` | R2 upload (teammate's `features/interactive-map`) | Uploaded files |
+
+### 6.3 Seed script (`apps/api/prisma/seed.ts`, `seed-media.ts`)
+- Adds one cover photo to each seeded listing (`b1000000-…-0001` to `0008`): 6 apartments/rooms, the Gulshan event space and the Banani short stay. Each photo is a high-resolution Unsplash image that was checked to load (HTTP 200, JPEG).
+- **Idempotent:** it upserts by `storageKey`, so running it twice changes nothing. If a listing already has another primary photo (for example an upload), the seed photo goes after it instead of replacing it.
+- Missing listings are skipped, not created.
+- Run with `pnpm --filter @rent-nest/api db:seed`. **Careful:** `apps/api/.env` points at the shared Neon database, so this writes to the team's database.
+
+### 6.4 Cover photo URL on the venue form
+- `/provider/venues/new` and `/provider/venues/[id]/edit` have an optional **Cover photo URL** field in Basics, with a live preview.
+- The API accepts `coverPhotoUrl` on create and edit. Rules: `https://` only, at most 2048 characters, no spaces, no username/password in the link. Sending an empty value or `null` removes the URL cover.
+- The logic is in `apps/api/src/listings/cover-photo.ts`, a small pure function that decides what to do:
+  - **No cover yet:** add the URL as the primary photo.
+  - **There is already a URL cover:** update its link.
+  - **There is an uploaded or seeded cover:** add the URL as the new primary at position 0, un-mark the old one and move the other photos down one. Uploaded files are never overwritten or deleted.
+  - **Clearing:** delete only `external/` rows and promote the next photo to primary.
+- Changing the cover is a content edit: a published listing goes back to **Pending review**.
+- **Design note for the viva:** the teammate's upload design says the server should derive `fileUrl` and never trust client URLs. URL covers are an exception, accepted because the server never downloads the link (only browsers display it), listings are reviewed before publishing, and URL rows are kept separate by their prefix. The team still has to confirm this.
+
+### 6.5 Where photos are shown
+- `/listings` and `/dashboard` cards: `ListingPhoto` (`apps/web/app/components/listing-photo.tsx`).
+- `/listings/[id]`: the cover is the big hero image, followed by the other images.
+
+### 6.6 Test it
+1. (Only with team approval, since it writes to Neon) run `pnpm --filter @rent-nest/api db:seed`. It prints how many photos were seeded and skipped.
+2. Open `/listings` and `/dashboard`: the seeded listings show photos.
+3. Open `/listings/b1000000-0000-4000-8000-000000000007`: the banquet hall photo is the hero.
+4. Edit one of your venues, paste an `https://images.unsplash.com/...` link into **Cover photo URL**, check the preview and save. Its status becomes Pending review (if it was published).
+5. Clear the field and save: the placeholder gradient comes back.
+6. Try `http://example.com/a.jpg`: the API rejects it with a field error.
+
+### 6.7 Checks run
+- `pnpm --filter @rent-nest/api test`: 11/11 passed (new `cover-photo.test.ts`).
+- `pnpm typecheck` and `pnpm build`: passed for API and web.
+- A read-only check of Neon confirmed the 8 seeded listings exist and have no photos yet.

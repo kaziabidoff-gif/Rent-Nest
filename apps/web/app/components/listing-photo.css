@@ -1,0 +1,5 @@
+/* Listing card cover photo. Uses only the approved brand variables from globals.css. */
+.listing-photo{position:relative;overflow:hidden}
+.listing-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.listing-photo span{position:relative}
+.listing-photo.has-photo span{background:var(--white);color:var(--forest);border-radius:999px;padding:5px 11px;font-size:.78rem}

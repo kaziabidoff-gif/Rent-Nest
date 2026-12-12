@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ApiError,
+  coverImageUrl,
   createShortTermListing,
   getAmenities,
   updateShortTermListing,
@@ -44,6 +45,8 @@ type FormState = {
   checkOutTime: string;
   rulesText: string;
   cancellationPolicy: string;
+  /** Optional https link; saved as the listing's primary ListingMedia image. */
+  coverPhotoUrl: string;
   amenityIds: string[];
   extraCharges: ChargeRow[];
 };
@@ -64,7 +67,7 @@ function emptyState(): FormState {
     title: "", description: "", category: "SPORTS_TURF", address: "", city: "", area: "",
     price: "", pricingUnit: "HOUR", sessionDurationMinutes: "", capacity: "",
     durationUnit: "HOUR", minimumDuration: "1", maximumDuration: "", checkInTime: "", checkOutTime: "",
-    rulesText: "", cancellationPolicy: "", amenityIds: [], extraCharges: [],
+    rulesText: "", cancellationPolicy: "", coverPhotoUrl: "", amenityIds: [], extraCharges: [],
   };
 }
 
@@ -88,6 +91,7 @@ function stateFromListing(listing: Listing): FormState {
     checkOutTime: details?.checkOutTime ?? "",
     rulesText: details?.rules.join("\n") ?? "",
     cancellationPolicy: details?.cancellationPolicy ?? "",
+    coverPhotoUrl: coverImageUrl(listing.media) ?? "",
     amenityIds: listing.amenities.map((amenity) => amenity.id),
     extraCharges: listing.extraCharges.map((charge, index) => ({
       key: index,
@@ -119,6 +123,7 @@ function toPayload(state: FormState): ShortTermListingPayload {
     checkOutTime: optional(state.checkOutTime),
     rules: state.rulesText.split("\n").map((rule) => rule.trim()).filter(Boolean),
     cancellationPolicy: optional(state.cancellationPolicy),
+    coverPhotoUrl: optional(state.coverPhotoUrl),
     amenityIds: state.amenityIds,
     extraCharges: state.extraCharges.map(({ name, amount, chargeType, isMandatory }) => ({ name, amount, chargeType, isMandatory })),
   };
@@ -231,6 +236,25 @@ export function VenueForm(props: VenueFormProps) {
         <label htmlFor="description">Description</label>
         <textarea id="description" required minLength={20} maxLength={5000} rows={5} value={state.description} onChange={(e) => update("description", e.target.value)} placeholder="What makes this space great? (at least 20 characters)" />
         <FieldError issues={issues} field="description" />
+
+        <label htmlFor="coverPhotoUrl">Cover photo URL (optional)</label>
+        <input
+          id="coverPhotoUrl"
+          type="url"
+          inputMode="url"
+          maxLength={2048}
+          pattern="https://.+"
+          value={state.coverPhotoUrl}
+          onChange={(e) => update("coverPhotoUrl", e.target.value)}
+          placeholder="https://images.unsplash.com/photo-…"
+          aria-describedby="coverPhotoUrl-hint"
+        />
+        <p className="hint" id="coverPhotoUrl-hint">A link to a photo starting with https://. It is shown on listing cards and at the top of your listing. Leave it empty to remove it; uploaded photos are not affected.</p>
+        <FieldError issues={issues} field="coverPhotoUrl" />
+        {/^https:\/\/\S+$/.test(state.coverPhotoUrl.trim()) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="cover-preview" src={state.coverPhotoUrl.trim()} alt="Cover photo preview" />
+        )}
       </fieldset>
 
       <fieldset className="panel">

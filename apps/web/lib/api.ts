@@ -70,6 +70,8 @@ export type ShortTermListingPayload = {
   cancellationPolicy: string | null;
   extraCharges: Array<{ name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean }>;
   amenityIds: string[];
+  /** Optional https link to a cover photo, stored as the listing's primary ListingMedia image; null removes it. */
+  coverPhotoUrl: string | null;
 };
 
 export type FieldIssue = { field: string; message: string };
@@ -86,6 +88,12 @@ export class ApiError extends Error {
 }
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+/** Cover image for cards, the dashboard and the detail page: the flagged primary image, else the first image. */
+export function coverImageUrl(media: ListingMedia[] | undefined): string | null {
+  const list = media ?? [];
+  return list.find((m) => m.isPrimary && m.mediaType === "IMAGE")?.fileUrl ?? list.find((m) => m.mediaType === "IMAGE")?.fileUrl ?? null;
+}
 
 export async function getListings(query = ""): Promise<Listing[]> {
   const response = await fetch(`${baseUrl}/api/v1/listings${query}`, { next: { revalidate: 30 } });

@@ -37,3 +37,4 @@
 .link-button{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;color:var(--forest);cursor:pointer;text-decoration:underline}
 .link-button.danger{color:var(--charcoal);text-decoration-color:var(--sand)}
 @media(max-width:750px){.provider-page{padding:35px 6vw}.provider-head,.venue-row{flex-direction:column;align-items:stretch}.charge-row{grid-template-columns:1fr 1fr}.form-actions .button{flex:1;text-align:center}}
+.cover-preview{display:block;width:100%;max-width:360px;aspect-ratio:16/10;object-fit:cover;border-radius:14px;margin-top:10px;background:var(--soft)}

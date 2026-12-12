@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getListing, type Listing } from "../../../lib/api";
+import { coverImageUrl, getListing, type Listing } from "../../../lib/api";
 import {
   CATEGORY_LABELS,
   chargeSuffix,
@@ -11,8 +11,11 @@ import {
 import "./listing-detail.css";
 
 function Gallery({ listing }: { listing: Listing }) {
-  const images = listing.media.filter((media) => media.mediaType === "IMAGE" && media.fileUrl);
-  if (images.length === 0) {
+  // Cover = the primary image (else the first image); the other images follow it.
+  const coverUrl = coverImageUrl(listing.media);
+  const cover = listing.media.find((media) => media.mediaType === "IMAGE" && media.fileUrl === coverUrl);
+  const rest = listing.media.filter((media) => media.mediaType === "IMAGE" && media.fileUrl && media !== cover);
+  if (!cover) {
     return (
       <div className="detail-hero">
         <div>
@@ -23,7 +26,6 @@ function Gallery({ listing }: { listing: Listing }) {
       </div>
     );
   }
-  const [cover, ...rest] = images;
   return (
     <>
       <div className="detail-title">

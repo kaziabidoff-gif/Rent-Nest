@@ -29,6 +29,11 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - **Module 1, API:** added `apps/api/src/listings/{errors,validation,serializers,provider-service,provider-routes,amenity-routes}.ts`. New routes: `GET/POST /api/v1/provider/listings[/short-term]`, `GET/PATCH /api/v1/provider/listings/:id`, public `GET /api/v1/amenities`. Public listing routes now return `shortTermDetails`, `extraCharges`, sorted `amenities` and all `media` (no `storageKey`); Decimal fields are JSON numbers. Added a JSON error handler in `app.ts` for malformed bodies.
 - **Module 1, web:** `/provider/venues`, `/provider/venues/new`, `/provider/venues/[id]/edit` (create, draft, submit for review, edit, archive with confirmation); `/listings/[id]` shows category, dynamic price unit, capacity, duration limits, session length, extra charges, facilities, rules, cancellation policy and image gallery; listing cards show the correct price unit; header has a "My venues" link. `lib/api.ts` rewritten with full types and provider client functions; labels/formatting in `lib/listing-format.ts`.
 - **Module 1, docs:** `docs/MAISHA_WALKTHROUGH.md` added.
+- **Module 1, listing photos (2026-12-13):** no schema change; uses the existing `ListingMedia` model.
+  - Seed: `apps/api/prisma/seed-media.ts` + `apps/api/prisma/seed.ts` add one idempotent cover per seeded listing (`b1000000-…-0001`…`0008`): `mediaType IMAGE`, `isPrimary true`, `displayOrder 0`, `storageKey seed/<listingId>/cover.jpg`, verified Unsplash `fileUrl` (HTTP 200 image/jpeg). Upserts by `storageKey`; if a listing already has another primary photo, the seed photo is added after it instead of replacing it. New scripts: `pnpm --filter @rent-nest/api db:seed` and `test` (same lines as `features/interactive-map`).
+  - API: optional `coverPhotoUrl` on `POST /provider/listings/short-term` and `PATCH /provider/listings/:id` (https only, ≤ 2048 chars, no credentials/whitespace; `null` or empty clears it). Logic in `apps/api/src/listings/cover-photo.ts`. URL covers are stored as `external/<listingId>/cover-<uuid>`; a new URL never overwrites an uploaded (R2) cover: it becomes the primary at `displayOrder 0` and the other rows move down one. Clearing removes only `external/` rows. A cover change counts as a content edit (published → `PENDING_REVIEW`). Public and provider reads order media `isPrimary` first, then `displayOrder`, then `createdAt`.
+  - Web: "Cover photo URL" field with live preview on the venue create/edit form; `ListingPhoto` (`apps/web/app/components/listing-photo.tsx`) shows the cover on `/listings` and `/dashboard` cards, and the detail page hero uses it; all fall back to the green gradient when there is no image. Cover = primary IMAGE, else first IMAGE (`coverImageUrl` in `lib/api.ts`; videos are never used as a cover).
+  - Tests: `apps/api/src/listings/cover-photo.test.ts` (11 tests: URL parsing, plan cases, request parsing).
 
 ## In Progress
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
@@ -61,6 +66,7 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - (Module 1) Decimal values are returned as JSON numbers, as requested for this module. This deviates from the proposed string convention in `docs/api-conventions.md` §12; clients must not do authoritative money arithmetic with them.
 - (Module 1) No validation library was added (still OPEN in api-conventions); validation is hand-written in `apps/api/src/listings/validation.ts`.
 - Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
+- (Module 1, photos) Cover photos may be given as an external https URL. This differs from the R2 media decision on `features/interactive-map` ("the server derives `fileUrl`; client-supplied file URLs are never trusted"). Accepted here because the URL is only rendered by browsers (the server never fetches it), listings are reviewed before publishing, and URL rows are kept apart by the `external/` storageKey prefix. Team to confirm.
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
@@ -68,6 +74,8 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Provider onboarding: should auto-creating a `ProviderProfile` also assign the `PROVIDER` role, and should verification status gate listing submission? (`docs/roles-and-permissions.md` §6–7 OPEN.)
 - The brand palette has no error/danger colour; form errors use Warm Sand accents. Needs a design decision.
 - Web uses plain CSS, not shadcn/ui as `docs/ui-context.md` specifies; shadcn/ui is not installed.
+- Should external cover photo URLs stay once R2 upload is available to short-term providers, or be replaced by uploads only? (See the photos architecture decision.)
+- `pnpm lint` cannot run on `maisha/short-term-venue-listings`: Next 16 removed `next lint` and this branch has no ESLint config (the Module 2 branch has it from `features/interactive-map`).
 
 ## Session Notes
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
@@ -83,10 +91,12 @@ Let providers create, edit, submit for review and archive short-term venue/stay 
 - Module 1 verification on 2026-12-11: `pnpm install` completed; `prisma validate` passed; `prisma generate` passed; `pnpm typecheck` passed (api + web); `pnpm build` passed (api + web, all 3 new provider routes compiled). Scripted validator checks passed for capacity, 48h/2-day max, session length, min ≤ max, money format, status restrictions, unknown fields and duplicate charges. Local API smoke test (offline DB): `/health` 200, provider routes 401 without/with invalid token, bad listing ID 404, malformed JSON 400 JSON, DB-down 503 JSON. Built web app served `/listings/[id]` (API offline → "temporarily unavailable") and all `/provider/venues*` pages with HTTP 200. No migration was run and no Neon data was read or changed.
 - Module 1 migration on 2026-12-12: first `prisma migrate deploy` FAILED (see In Progress); recovery via `prisma db execute` (DROP TYPE ×3) and `prisma migrate resolve --rolled-back`; rewritten migration dry-run on Neon in a rolled-back transaction succeeded; second `prisma migrate deploy` succeeded; `prisma migrate status` reports up to date; drift check shows only `features/interactive-map`'s coordinate columns. Local API against Neon: public GETs and 401 checks passed as listed above.
 - Tooling note: `pnpm` is only available via `corepack pnpm` on this machine; `turbo` needs a `pnpm` binary on PATH (run `corepack enable` once, or prefix commands with `corepack`).
+- Module 1 photos verification on 2026-12-13: `pnpm --filter @rent-nest/api test` 11/11 passed; `pnpm typecheck` passed (api + web; the first run failed only on stale `.next/types` left by a Module 2 build and passed after `pnpm build` regenerated them); `pnpm build` passed (api + web). Read-only Neon check: all 8 seeded listings exist with 0 media and no `seed/`/`external/` rows, so the seed would insert exactly 8 rows. **The seed has NOT been run yet:** there is no local database, `apps/api/.env` points at the shared Neon database, so it waits for explicit approval. Photo rendering has not been checked in a browser yet.
 
 ## Git Progress
 - Auth, web foundation and dashboard work is committed (`c4f6e2b`, `b771e7c`).
 - Module 1 is committed on `maisha/short-term-venue-listings` (`feat: add short-term venue and stay listings`); not pushed or merged.
+- Update: `18cf674` was pushed to `origin/maisha/short-term-venue-listings`. Listing photo support is committed on top of it on the same branch and merged into `maisha/search-filters-favourites`; nothing is merged into `main`.
 
 ## Feature Finalization
 - Authentication: backend implementation is complete for its scope; finalization remains pending API test coverage and review.

@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 
 export const listingInclude = {
-  media: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+  // Cover (isPrimary) first, then the provider's order; createdAt breaks ties so the order is stable.
+  media: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }, { createdAt: "asc" }] },
   longTermDetails: true,
   shortTermDetails: true,
   extraCharges: { orderBy: [{ isMandatory: "desc" }, { name: "asc" }] },
