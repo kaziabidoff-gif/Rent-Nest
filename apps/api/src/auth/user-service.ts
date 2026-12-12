@@ -4,15 +4,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import type { ApplicationUser } from "./types";
 
-export class AuthServiceError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    public readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { AuthServiceError } from "./errors";
+
+export { AuthServiceError };
 
 function toApplicationUser(user: {
   id: string;

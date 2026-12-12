@@ -299,6 +299,20 @@ export function updateLongTermListing(token: string, id: string, data: LongTermL
   return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(data) });
 }
 
+export type DescriptionTone = "professional" | "family" | "student";
+export type DescriptionLanguage = "en" | "bn";
+/** Listing context sent to the AI description generator; blank fields are simply left out of the prompt. */
+export type GenerateDescriptionPayload = {
+  title?: string; propertyType?: string; city?: string; area?: string; streetAddress?: string;
+  monthlyRent?: number; bedrooms?: number; bathrooms?: number; floorAreaSqFt?: number; floorNumber?: number;
+  minimumLeaseMonths?: number; securityDeposit?: number; furnished?: boolean; availableFrom?: string;
+  tone: DescriptionTone; outputLanguage: DescriptionLanguage; highlights?: string;
+};
+
+export function generateListingDescription(token: string, data: GenerateDescriptionPayload): Promise<{ description: string }> {
+  return apiRequest<{ description: string }>("/api/v1/listings/generate-description", token, { method: "POST", body: jsonBody(data) });
+}
+
 const mediaPath = (id: string) => `/api/v1/listings/${encodeURIComponent(id)}/media`;
 
 export function presignListingMedia(token: string, listingId: string, file: { fileName: string; contentType: string; sizeBytes: number }): Promise<MediaPresignResult> {
@@ -326,8 +340,13 @@ export function uploadFileToStorage(uploadUrl: string, file: File, onProgress: (
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, "STORAGE_UPLOAD_FAILED", `Cloud storage rejected the upload (${xhr.status}).`));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      // S3-compatible stores (R2, Tigris) explain rejections in an XML body: <Code>SignatureDoesNotMatch</Code><Message>…</Message>.
+      const tag = (name: string) => xhr.responseText.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1];
+      const code = tag("Code"), detail = tag("Message");
+      reject(new ApiError(xhr.status, "STORAGE_UPLOAD_FAILED", `Cloud storage rejected the upload (${xhr.status}${code ? ` ${code}` : ""})${detail ? `: ${detail}` : "."}`));
+    };
     xhr.onerror = () =>
       reject(new ApiError(0, "STORAGE_UPLOAD_FAILED", "The file could not reach cloud storage. Check the R2 bucket CORS policy and your connection."));
     xhr.send(file);

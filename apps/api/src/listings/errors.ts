@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { AuthServiceError } from "../auth/user-service";
+import { AuthServiceError } from "../auth/errors";
 
 export type FieldIssue = { field: string; message: string };
 

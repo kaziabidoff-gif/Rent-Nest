@@ -61,6 +61,15 @@ export function createListingsRouter(database: PrismaClient = prisma, authentica
     }
   });
 
+  router.post("/generate-description", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.generateListingDescription(res.locals.clerkUserId as string, req.body);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 502, code: "AI_GENERATION_FAILED", message: "The description could not be generated. Please try again." });
+    }
+  });
+
   router.patch("/:id", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
