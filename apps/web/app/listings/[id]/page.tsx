@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../lib/api";
 import { ListingGallery } from "../../../components/listings/listing-gallery";
@@ -10,6 +11,7 @@ import {
   formatMoney,
   priceSuffix,
 } from "../../../lib/listing-format";
+import { NeighbourhoodCard, NeighbourhoodSkeleton } from "../../../components/neighbourhood/neighbourhood-card";
 import "./listing-detail.css";
 
 /** Title block plus the shared photo/video gallery (which opens on the provider-chosen cover). */
@@ -85,6 +87,9 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <p className="muted">Details from the provider are coming soon.</p>
             )}
           </div>
+          <Suspense fallback={<NeighbourhoodSkeleton />}>
+            <NeighbourhoodCard listingId={listing.id} />
+          </Suspense>
           {details && details.rules.length > 0 && (
             <div className="panel" style={{ marginTop: 20 }}>
               <h2>House rules</h2>
