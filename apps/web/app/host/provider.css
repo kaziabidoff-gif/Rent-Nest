@@ -38,3 +38,11 @@
 .link-button.danger{color:var(--charcoal);text-decoration-color:var(--sand)}
 @media(max-width:750px){.provider-page{padding:35px 6vw}.provider-head,.venue-row{flex-direction:column;align-items:stretch}.charge-row{grid-template-columns:1fr 1fr}.form-actions .button{flex:1;text-align:center}}
 .cover-preview{display:block;width:100%;max-width:360px;aspect-ratio:16/10;object-fit:cover;border-radius:14px;margin-top:10px;background:var(--soft)}
+/* Set-on-map picker (long-term listing form) */
+.location-picker{grid-column:1/-1;margin:-4px 0 8px}
+.picker-panel{display:grid;gap:10px}
+.picker-hint,.picker-coords{margin:0;font-size:.9rem}
+.picker-map{position:relative;height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--soft)}
+.picker-leaflet{height:100%;width:100%}
+.picker-pin{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-22px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--forest);border:3px solid var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:1000;pointer-events:none}
+.picker-loading{display:grid;place-items:center}
