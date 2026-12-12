@@ -1,0 +1,18 @@
+/* Favourites (Module 2). Uses only the approved brand variables from globals.css. */
+.card-shell{position:relative;display:flex}
+.card-shell>.card{flex:1;color:inherit;text-decoration:none}
+.favourite-button{display:inline-flex;align-items:center;gap:8px;border:1px solid #d4ddd0;background:var(--white);color:var(--forest);cursor:pointer;font:inherit;font-weight:700}
+.favourite-button svg{fill:none;stroke:var(--forest);stroke-width:2;transition:fill .15s ease}
+.favourite-button.saved svg{fill:var(--forest)}
+.favourite-button:hover svg{fill:var(--soft)}
+.favourite-button.saved:hover svg{fill:var(--forest)}
+.favourite-button:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.favourite-button:disabled{cursor:progress;opacity:.7}
+.favourite-button.icon{position:absolute;top:12px;right:12px;width:40px;height:40px;justify-content:center;border-radius:50%;box-shadow:0 2px 8px rgba(37,42,39,.12)}
+.favourite-button.labelled{border-radius:999px;padding:11px 18px;margin:6px 0 14px}
+.favourite-toast:empty{display:none}
+.favourite-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--charcoal);color:var(--white);padding:12px 18px;border-radius:12px;font-size:.92rem;z-index:50;max-width:90vw}
+.favourites-page{padding:55px 8vw}
+.favourites-page h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.05em;margin:8px 0 6px}
+.favourites-page .panel{margin-top:25px}
+.favourites-count{margin:0 0 25px}

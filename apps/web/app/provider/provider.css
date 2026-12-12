@@ -1,0 +1,39 @@
+/* Provider venue management. Uses only the approved brand variables from globals.css. */
+.provider-page{padding:45px 8vw;max-width:1100px;margin:0 auto}
+.provider-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px}
+.provider-head h1{font-size:2.2rem;letter-spacing:-.05em;margin:8px 0}
+.provider-head a{color:var(--forest)}
+.form-banner{background:var(--soft);border-left:4px solid var(--sage);padding:14px 18px;border-radius:12px;margin-bottom:18px}
+.form-banner.success{border-left-color:var(--forest)}
+.form-banner.error{background:var(--white);border-left-color:var(--sand);font-weight:700}
+.venue-list{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.venue-row{display:flex;justify-content:space-between;gap:20px;align-items:center}
+.venue-row h2{margin:8px 0 4px;font-size:1.25rem}
+.venue-row p{margin:4px 0}
+.venue-actions{display:flex;gap:16px;align-items:center;white-space:nowrap}
+.venue-actions a{color:var(--forest);font-weight:700}
+.status-badge{display:inline-block;border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:800;letter-spacing:.04em;background:var(--soft);color:var(--charcoal)}
+.status-published{background:var(--forest);color:var(--white)}
+.status-pending_review{background:var(--sage);color:var(--charcoal)}
+.status-rejected{background:var(--sand);color:var(--charcoal)}
+.status-archived{background:var(--white);color:var(--muted);border:1px solid var(--soft)}
+.venue-form{display:grid;gap:18px}
+.venue-form fieldset{border:1px solid #e0e5dc;margin:0;display:grid;gap:6px}
+.venue-form legend{font-weight:800;font-size:1.1rem;color:var(--forest);padding:0 6px}
+.venue-form label{font-weight:700;font-size:.9rem;margin-top:10px}
+.venue-form input:not([type=checkbox]),.venue-form select,.venue-form textarea{width:100%;border:1px solid #d8e0d5;border-radius:10px;padding:11px 12px;background:var(--ivory);font:inherit;color:var(--charcoal)}
+.venue-form input:focus-visible,.venue-form select:focus-visible,.venue-form textarea:focus-visible,.link-button:focus-visible,.button:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.hint{margin:4px 0 0;color:var(--muted);font-size:.82rem}
+.field-error{margin:4px 0 0;color:var(--charcoal);font-size:.85rem;font-weight:700;border-left:3px solid var(--sand);padding-left:8px}
+.subsection-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.subsection-head h3{margin:0;font-size:1rem}
+.charge-row{display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:12px;align-items:end;padding:12px 0;border-top:1px solid var(--soft)}
+.checkbox{display:flex!important;gap:8px;align-items:center;font-weight:400!important;margin-top:0!important}
+.amenity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.form-actions{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.button.small{padding:8px 14px;font-size:.85rem}
+.button:disabled,.link-button:disabled{opacity:.6;cursor:not-allowed}
+.link-button{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;color:var(--forest);cursor:pointer;text-decoration:underline}
+.link-button.danger{color:var(--charcoal);text-decoration-color:var(--sand)}
+@media(max-width:750px){.provider-page{padding:35px 6vw}.provider-head,.venue-row{flex-direction:column;align-items:stretch}.charge-row{grid-template-columns:1fr 1fr}.form-actions .button{flex:1;text-align:center}}

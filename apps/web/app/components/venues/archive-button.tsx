@@ -1,0 +1,37 @@
+"use client";
+import { useAuth } from "@clerk/nextjs";
+import { useState } from "react";
+import { ApiError, updateShortTermListing, type Listing } from "../../../lib/api";
+
+type ArchiveButtonProps = {
+  listing: Pick<Listing, "id" | "title">;
+  onArchived: (listing: Listing) => void;
+  onError: (message: string) => void;
+};
+
+/** Archives a listing after explicit confirmation. Archived listings are read-only. */
+export function ArchiveButton({ listing, onArchived, onError }: ArchiveButtonProps) {
+  const { getToken } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  async function archive() {
+    const confirmed = window.confirm(`Archive "${listing.title}"? It will be removed from search and can no longer be edited.`);
+    if (!confirmed) return;
+    setBusy(true);
+    try {
+      const token = await getToken();
+      if (!token) throw new ApiError(401, "UNAUTHENTICATED", "Your session has expired. Please sign in again.");
+      onArchived(await updateShortTermListing(token, listing.id, { status: "ARCHIVED" }));
+    } catch (error) {
+      onError(error instanceof ApiError ? error.message : "The listing could not be archived.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" className="link-button danger" onClick={() => void archive()} disabled={busy}>
+      {busy ? "Archiving…" : "Archive"}
+    </button>
+  );
+}

@@ -3,5 +3,7 @@ packages:
   - "packages/*"
 allowBuilds:
   "@prisma/engines": false
+  browser-tabs-lock: false
+  core-js: false
   esbuild: true
   prisma: false

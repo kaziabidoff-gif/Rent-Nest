@@ -1,26 +1,47 @@
-import express from "express";
-import cors from "cors";
+import "dotenv/config";
+
+import express, { type ErrorRequestHandler } from "express";
+import cors, { type CorsOptions } from "cors";
 import helmet from "helmet";
 import { clerkMiddleware } from "@clerk/express";
 import { prisma } from "./db";
 import authRoutes from "./auth/routes";
 import listingRoutes from "./listings/routes";
+import providerListingRoutes from "./listings/provider-routes";
+import amenityRoutes from "./listings/amenity-routes";
+import locationRoutes from "./locations/routes";
+import favouriteRoutes from "./favourites/routes";
 
 const app = express();
 
-const allowedOrigins = process.env.CORS_ORIGINS
-  ?.split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Set TRUST_PROXY (e.g. "1") when running behind a reverse proxy so rate limiting sees client IPs.
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS ?? "http://localhost:3000")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+
+const corsOptions: CorsOptions = {
+  origin(origin, callback) {
+    // Allow requests without an Origin header (e.g. curl/server-to-server).
+    if (!origin || allowedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
 
 app.use(helmet());
 
-app.use(
-  cors({
-    origin: allowedOrigins?.length ? allowedOrigins : false,
-    credentials: true,
-  }),
-);
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 
 app.use(express.json({ limit: "1mb" }));
 app.use(clerkMiddleware());
@@ -50,5 +71,29 @@ app.get("/health/ready", async (_req, res) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/listings", listingRoutes);
+app.use("/api/v1/provider/listings", providerListingRoutes);
+app.use("/api/v1/amenities", amenityRoutes);
+app.use("/api/v1/favourites", favouriteRoutes);
+app.use("/api/v1", locationRoutes);
+
+// Returns JSON (not Express's default HTML page) for malformed bodies and unhandled errors.
+const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  const status = typeof error?.status === "number" ? error.status : 500;
+  if (error?.type === "entity.parse.failed") {
+    res.status(400).json({ success: false, error: { code: "INVALID_JSON", message: "The request body is not valid JSON." } });
+    return;
+  }
+  if (error?.type === "entity.too.large") {
+    res.status(413).json({ success: false, error: { code: "PAYLOAD_TOO_LARGE", message: "The request body is too large." } });
+    return;
+  }
+  if (status >= 500) console.error("[api] Unhandled error", error);
+  res.status(status >= 400 && status < 600 ? status : 500).json({
+    success: false,
+    error: { code: status >= 500 ? "INTERNAL_ERROR" : "BAD_REQUEST", message: status >= 500 ? "An unexpected error occurred." : "The request could not be processed." },
+  });
+};
+
+app.use(jsonErrorHandler);
 
 export default app;
