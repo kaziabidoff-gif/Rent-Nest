@@ -22,6 +22,6 @@ export type Listing = {
   // The API serializes money as a JSON number (unified serializer, 2026-12-12).
   price: number;
   currency: string;
-  media: Array<{ id: string; fileUrl: string | null; altText: string | null }>;
+  media: Array<{ id: string; fileUrl: string | null; mediaType: 'IMAGE' | 'VIDEO'; isPrimary: boolean; displayOrder: number }>;
   shortTermDetails: { durationUnit: 'HOUR' | 'DAY' | 'NIGHT' } | null;
 };

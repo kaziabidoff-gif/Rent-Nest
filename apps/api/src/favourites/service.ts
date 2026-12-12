@@ -2,7 +2,9 @@ import { ListingStatus, Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "../db";
 import { isUuid } from "../lib/uuid";
 import { ListingServiceError } from "../listings/errors";
-import { listingInclude, serializeListing } from "../listings/serializers";
+import { listingInclude } from "../listings/serializers";
+import { createMediaPresenter } from "../listings/media-presenter";
+import { r2Storage, type MediaStorage } from "../listings/r2-storage";
 
 /** Maximum favourites returned by GET /favourites (no pagination yet). */
 export const MAX_FAVOURITES_RETURNED = 200;
@@ -16,7 +18,9 @@ export const MAX_FAVOURITES_RETURNED = 200;
  * - Only PUBLISHED listings can be saved, and only PUBLISHED listings are returned. A saved row is
  *   kept if its listing is later unpublished, so it reappears when the listing is republished.
  */
-export function createFavouritesService(database: PrismaClient = prisma) {
+export function createFavouritesService(database: PrismaClient = prisma, storage: MediaStorage = r2Storage) {
+  const { presentListing } = createMediaPresenter(storage);
+
   function notFound(): never {
     throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
   }
@@ -29,11 +33,11 @@ export function createFavouritesService(database: PrismaClient = prisma) {
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: MAX_FAVOURITES_RETURNED,
       });
-      return favourites.map((favourite) => ({
+      return Promise.all(favourites.map(async (favourite) => ({
         listingId: favourite.listingId,
         savedAt: favourite.createdAt,
-        listing: serializeListing(favourite.listing),
-      }));
+        listing: await presentListing(favourite.listing),
+      })));
     },
 
     /** Idempotent: `created` is false when the listing was already saved. */

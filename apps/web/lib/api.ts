@@ -331,7 +331,7 @@ export async function deleteListingMedia(token: string, listingId: string, media
   return (await apiRequest<{ media: ListingMediaItem[] }>(`${mediaPath(listingId)}/${encodeURIComponent(mediaId)}`, token, { method: "DELETE" })).media;
 }
 
-/** Direct browser-to-R2 PUT using the presigned URL; XHR is used because fetch cannot report upload progress. */
+/** Direct browser-to-storage (Tigris or R2) PUT using the presigned URL; XHR is used because fetch cannot report upload progress. */
 export function uploadFileToStorage(uploadUrl: string, file: File, onProgress: (percent: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -348,7 +348,7 @@ export function uploadFileToStorage(uploadUrl: string, file: File, onProgress: (
       reject(new ApiError(xhr.status, "STORAGE_UPLOAD_FAILED", `Cloud storage rejected the upload (${xhr.status}${code ? ` ${code}` : ""})${detail ? `: ${detail}` : "."}`));
     };
     xhr.onerror = () =>
-      reject(new ApiError(0, "STORAGE_UPLOAD_FAILED", "The file could not reach cloud storage. Check the R2 bucket CORS policy and your connection."));
+      reject(new ApiError(0, "STORAGE_UPLOAD_FAILED", "The file could not reach cloud storage. Check the storage bucket's CORS policy and your connection."));
     xhr.send(file);
   });
 }

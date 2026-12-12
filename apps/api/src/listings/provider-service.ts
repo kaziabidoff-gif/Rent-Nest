@@ -2,7 +2,11 @@ import { ListingStatus, ListingType, Prisma, PropertyType, ShortTermCategory } f
 import { prisma } from "../db";
 import { bootstrapUser, getMappedUser } from "../auth/user-service";
 import { ListingServiceError } from "./errors";
-import { formatTime, listingInclude, serializeListing, type ListingWithDetails, type SerializedListing } from "./serializers";
+import { formatTime, listingInclude, type ListingWithDetails, type SerializedListing } from "./serializers";
+import { createMediaPresenter } from "./media-presenter";
+import { r2Storage } from "./r2-storage";
+
+const { presentListing } = createMediaPresenter(r2Storage);
 import {
   parseShortTermListing,
   type ProviderEditableStatus,
@@ -168,7 +172,7 @@ export async function createShortTermListing(
     },
     include: listingInclude,
   });
-  return serializeListing(listing, true);
+  return presentListing(listing, true);
 }
 
 export async function listProviderListings(clerkUserId: string): Promise<SerializedListing[]> {
@@ -180,7 +184,7 @@ export async function listProviderListings(clerkUserId: string): Promise<Seriali
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
-  return listings.map((listing) => serializeListing(listing, true));
+  return Promise.all(listings.map((listing) => presentListing(listing, true)));
 }
 
 async function findOwnedListing(clerkUserId: string, listingId: string): Promise<ListingWithDetails> {
@@ -194,7 +198,7 @@ async function findOwnedListing(clerkUserId: string, listingId: string): Promise
 }
 
 export async function getProviderListing(clerkUserId: string, listingId: string): Promise<SerializedListing> {
-  return serializeListing(await findOwnedListing(clerkUserId, listingId), true);
+  return presentListing(await findOwnedListing(clerkUserId, listingId), true);
 }
 
 export async function updateShortTermListing(
@@ -216,7 +220,7 @@ export async function updateShortTermListing(
 
   if (!hasContentChanges) {
     const listing = await prisma.listing.update({ where: { id: listingId }, data: statusColumns, include: listingInclude });
-    return serializeListing(listing, true);
+    return presentListing(listing, true);
   }
 
   const input = parseShortTermListing({ ...toEditableFields(existing), ...request.changes });
@@ -239,5 +243,5 @@ export async function updateShortTermListing(
     await transaction.listingAmenity.createMany({ data: input.amenityIds.map((amenityId) => ({ listingId, amenityId })) });
     return transaction.listing.findUniqueOrThrow({ where: { id: listingId }, include: listingInclude });
   });
-  return serializeListing(listing, true);
+  return presentListing(listing, true);
 }

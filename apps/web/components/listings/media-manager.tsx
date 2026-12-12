@@ -36,7 +36,7 @@ const stageLabel: Record<UploadStage, string> = {
 
 function describeError(error: unknown, fallback: string) {
   if (error instanceof ApiError && error.code === "MEDIA_STORAGE_NOT_CONFIGURED") {
-    return "Uploads are unavailable: Cloudflare R2 credentials are not configured on the API server (set the R2_* variables in apps/api/.env).";
+    return "Uploads are unavailable: media storage (Tigris or Cloudflare R2) is not configured on the API server (set S3_ENDPOINT and the R2_* variables in apps/api/.env).";
   }
   return error instanceof Error ? error.message : fallback;
 }

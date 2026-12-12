@@ -5,6 +5,7 @@ import { requireClerkSession } from "../auth/middleware";
 import type { AuthenticatedRequest } from "../auth/types";
 import { createListingsService, ListingServiceError } from "./service";
 import { r2Storage, type MediaStorage } from "./r2-storage";
+import { rateLimit } from "../lib/rate-limit";
 
 function sendError(res: Response, error: unknown, fallback: { status: number; code: string; message: string }) {
   const status = error instanceof ListingServiceError ? error.statusCode : fallback.status;
@@ -22,6 +23,8 @@ function param(value: string | string[] | undefined) {
 export function createListingsRouter(database: PrismaClient = prisma, authenticate: RequestHandler = requireClerkSession, storage: MediaStorage = r2Storage) {
   const router = Router();
   const service = createListingsService(database, storage);
+  // Each generation spends Gemini quota; checked after auth so signed-out callers still get 401.
+  const generationLimit = rateLimit({ windowMs: 60_000, max: 10 });
 
   router.get("/", async (req, res) => {
     try {
@@ -61,7 +64,7 @@ export function createListingsRouter(database: PrismaClient = prisma, authentica
     }
   });
 
-  router.post("/generate-description", authenticate, async (req: AuthenticatedRequest, res) => {
+  router.post("/generate-description", authenticate, generationLimit, async (req: AuthenticatedRequest, res) => {
     try {
       const data = await service.generateListingDescription(res.locals.clerkUserId as string, req.body);
       return res.json({ success: true, data });

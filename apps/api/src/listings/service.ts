@@ -5,7 +5,8 @@ import { prisma } from "../db";
 import { validateLongTermListingInput } from "./validation";
 import { ListingServiceError } from "./errors";
 import { approximateCoordinates } from "./coordinates";
-import { listingInclude, serializeListing, serializeMedia, type ListingWithDetails } from "./serializers";
+import { listingInclude, serializeListing, serializeMedia } from "./serializers";
+import { createMediaPresenter } from "./media-presenter";
 import { ListingSearchError, parseListingSearch } from "./search";
 import { generateListingDescription, validateDescriptionRequest } from "./description-generator";
 import {
@@ -32,7 +33,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const mediaOrder = { orderBy: [{ displayOrder: "asc" as const }, { createdAt: "asc" as const }] };
 
 function storageUnavailable(): never {
-  throw new ListingServiceError(503, "MEDIA_STORAGE_NOT_CONFIGURED", "Media uploads are unavailable because Cloudflare R2 is not configured on the API server.");
+  throw new ListingServiceError(503, "MEDIA_STORAGE_NOT_CONFIGURED", "Media uploads are unavailable because media storage is not configured on the API server.");
 }
 
 /** Serializes concurrent media changes for one listing so quotas, ordering and the cover stay consistent. */
@@ -70,24 +71,7 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
     return listing;
   }
 
-  /**
-   * Private buckets (no R2_PUBLIC_BASE_URL) store fileUrl as null; each response gets a fresh signed GET URL
-   * instead. Signing is local (no network call). A signing failure keeps the stored URL rather than failing the read.
-   */
-  async function presentMedia(media: ListingMedia) {
-    const serialized = serializeMedia(media);
-    if (storage.publicUrlFor(media.storageKey) !== null || !storage.isConfigured()) return serialized;
-    try {
-      return { ...serialized, fileUrl: await storage.createPresignedDownloadUrl(media.storageKey) };
-    } catch (error) {
-      console.error(`[LISTINGS] MEDIA_URL_SIGN_FAILED for media ${media.id}:`, error instanceof Error ? error.message : error);
-      return serialized;
-    }
-  }
-
-  async function presentListing(listing: ListingWithDetails, owner = false) {
-    return { ...serializeListing(listing, owner), media: await Promise.all(listing.media.map(presentMedia)) };
-  }
+  const { presentMedia, presentListing } = createMediaPresenter(storage);
 
   return {
     /** Unified search (Module 2): filters, allow-listed sorting and page/limit pagination. */

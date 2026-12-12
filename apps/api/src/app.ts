@@ -76,6 +76,11 @@ app.use("/api/v1/amenities", amenityRoutes);
 app.use("/api/v1/favourites", favouriteRoutes);
 app.use("/api/v1", locationRoutes);
 
+// Unknown routes get the same JSON error envelope as every other response, not Express's HTML page.
+app.use((_req, res) => {
+  res.status(404).json({ success: false, error: { code: "ROUTE_NOT_FOUND", message: "This API route does not exist." } });
+});
+
 // Returns JSON (not Express's default HTML page) for malformed bodies and unhandled errors.
 const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const status = typeof error?.status === "number" ? error.status : 500;
