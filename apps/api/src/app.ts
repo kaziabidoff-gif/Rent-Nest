@@ -10,6 +10,7 @@ import listingRoutes from "./listings/routes";
 import providerListingRoutes from "./listings/provider-routes";
 import amenityRoutes from "./listings/amenity-routes";
 import locationRoutes from "./locations/routes";
+import neighbourhoodRoutes from "./neighbourhood/routes";
 import favouriteRoutes from "./favourites/routes";
 import adminRoutes from "./admin/routes";
 import notificationRoutes from "./notifications/routes";
@@ -79,6 +80,7 @@ app.use("/api/v1/favourites", favouriteRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1", locationRoutes);
+app.use("/api/v1", neighbourhoodRoutes);
 
 // Unknown routes get the same JSON error envelope as every other response, not Express's HTML page.
 app.use((_req, res) => {

@@ -2,10 +2,16 @@
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import Link from "next/link";
-import { coverImageUrl, formatLocation, getMapListings, searchLocations, type Listing, type LocationResult } from "../../lib/api";
+import { coverImageUrl, formatLocation, getListing, getMapListings, searchLocations, type Listing, type LocationResult } from "../../lib/api";
+import { getNeighbourhoodCategories, type CategoryInfo } from "../../lib/neighbourhood";
+import { FALLBACK_CATEGORIES } from "./facilities/category-icons";
+import { FacilityControls } from "./facilities/facility-controls";
+import { FacilityLayer } from "./facilities/facility-layer";
+import { NeighbourhoodSummary } from "./facilities/neighbourhood-summary";
+import { useFacilities } from "./facilities/use-facilities";
 import "../../components/listings/media.css";
 
 const DHAKA: [number, number] = [23.8103, 90.4125];
@@ -14,8 +20,11 @@ const LOCATION_SEARCH_MIN_LENGTH = 3;
 
 type FlyTarget = { center: [number, number]; zoom: number };
 
-function Viewport({ onChange }: { onChange: (bounds: L.LatLngBounds) => void }) {
-  useMapEvents({ moveend: (event) => onChange(event.target.getBounds()) });
+function Viewport({ onChange }: { onChange: (bounds: L.LatLngBounds, zoom: number) => void }) {
+  const map = useMap();
+  useMapEvents({ moveend: (event) => onChange(event.target.getBounds(), event.target.getZoom()) });
+  // Report the starting view too, so nearby places can load without the user moving the map first.
+  useEffect(() => onChange(map.getBounds(), map.getZoom()), [map, onChange]);
   return null;
 }
 
@@ -48,6 +57,9 @@ export default function MapSearch() {
   const [locationResults, setLocationResults] = useState<LocationResult[]>([]);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<FlyTarget | null>(null);
+  const [zoom, setZoom] = useState(12);
+  const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
+  const [enabled, setEnabled] = useState<Set<string>>(() => new Set(FALLBACK_CATEGORIES.map((category) => category.id)));
   const cardRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const pendingAreaSearch = useRef(false);
 
@@ -67,8 +79,9 @@ export default function MapSearch() {
   }, []);
 
   const handleBoundsChange = useCallback(
-    (nextBounds: L.LatLngBounds) => {
+    (nextBounds: L.LatLngBounds, nextZoom: number) => {
       setBounds(nextBounds);
+      setZoom(nextZoom);
       if (pendingAreaSearch.current) {
         pendingAreaSearch.current = false;
         void load(nextBounds);
@@ -84,16 +97,42 @@ export default function MapSearch() {
 
   useEffect(() => {
     // Initial load sets state only from async callbacks (loading already starts as true).
+    const deepLinkId = new URLSearchParams(window.location.search).get("listing");
     getMapListings()
       .then(setListings)
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-    navigator.geolocation?.getCurrentPosition(
-      (position) => flyAndSearch([position.coords.latitude, position.coords.longitude], 13),
-      () => undefined,
-      { timeout: 5000 },
-    );
+    if (deepLinkId) {
+      // /map?listing=<id>: select that listing, fly to it and open its 1 km area.
+      getListing(deepLinkId)
+        .then((found) => {
+          if (!found) return;
+          setListings((current) => (current.some((item) => item.id === found.id) ? current : [found, ...current]));
+          setSelectedId(found.id);
+          setView("map");
+          if (hasCoordinates(found)) setFlyTarget({ center: [Number(found.publicLatitude), Number(found.publicLongitude)], zoom: 15 });
+        })
+        .catch(() => undefined);
+    } else {
+      navigator.geolocation?.getCurrentPosition(
+        (position) => flyAndSearch([position.coords.latitude, position.coords.longitude], 13),
+        () => undefined,
+        { timeout: 5000 },
+      );
+    }
   }, [load, flyAndSearch]);
+
+  // The category list comes from the API so new categories need no web release; the static list covers first paint.
+  useEffect(() => {
+    const controller = new AbortController();
+    getNeighbourhoodCategories(controller.signal)
+      .then((list) => {
+        setCategories(list);
+        setEnabled((current) => new Set(list.filter((category) => category.defaultEnabled && (current.has(category.id) || !FALLBACK_CATEGORIES.some((f) => f.id === category.id))).map((category) => category.id)));
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   // Debounced, abortable location lookup so typing does not flood the geocoding provider.
   useEffect(() => {
@@ -117,6 +156,19 @@ export default function MapSearch() {
       controller.abort();
     };
   }, [lookupQuery]);
+
+  const selectedListing = listings.find((listing) => listing.id === selectedId) ?? null;
+  const origin = selectedListing && hasCoordinates(selectedListing) ? { latitude: Number(selectedListing.publicLatitude), longitude: Number(selectedListing.publicLongitude) } : null;
+  const viewBounds = bounds ? { north: bounds.getNorth(), south: bounds.getSouth(), east: bounds.getEast(), west: bounds.getWest() } : null;
+  const facilities = useFacilities({ bounds: viewBounds, zoom, enabled, origin });
+
+  function toggleCategory(id: string) {
+    setEnabled((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
 
   const visibleLocationResults = lookupQuery.trim().length >= LOCATION_SEARCH_MIN_LENGTH ? locationResults : [];
 
@@ -203,6 +255,20 @@ export default function MapSearch() {
           ))}
         </aside>
         <div className={`map-panel ${view === "list" ? "hidden-mobile" : ""}`}>
+          <FacilityControls
+            categories={categories}
+            enabled={enabled}
+            onToggle={toggleCategory}
+            onSetAll={(on) => setEnabled(on ? new Set(categories.map((category) => category.id)) : new Set())}
+            zoom={zoom}
+            loading={facilities.loading}
+            message={facilities.message}
+            stale={facilities.stale}
+            truncated={facilities.truncated}
+            loaded={facilities.loaded}
+            count={facilities.items.length}
+            onRetry={facilities.retry}
+          />
           <button className="search-area" type="button" onClick={() => void load(bounds ?? undefined)}>
             Search this area
           </button>
@@ -210,6 +276,8 @@ export default function MapSearch() {
             <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <Viewport onChange={handleBoundsChange} />
             <FlyTo target={flyTarget} />
+            {origin && <Circle center={[origin.latitude, origin.longitude]} radius={1000} pathOptions={{ color: "#234B40", weight: 2, fillColor: "#A8B9A0", fillOpacity: 0.15 }} />}
+            <FacilityLayer items={facilities.items} categories={categories} listingId={selectedId} />
             {listings.filter(hasCoordinates).map((listing) => (
               <Marker
                 key={listing.id}
@@ -226,6 +294,8 @@ export default function MapSearch() {
                   {coverImageUrl(listing.media) && <img className="map-popup-cover" src={coverImageUrl(listing.media) ?? undefined} alt={`Cover photo of ${listing.title}`} />}
                   <strong>{listing.title}</strong>
                   <br />৳{listing.price}
+                  <br />
+                  <NeighbourhoodSummary listingId={listing.id} />
                   <br />
                   <Link href={`/listings/${listing.id}`}>View listing</Link>
                 </Popup>
