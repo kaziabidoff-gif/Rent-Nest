@@ -376,7 +376,7 @@ Module 1 gained listing photos on `maisha/short-term-venue-listings` (commit `39
 
 ### 10.3 Test it
 1. (Only with team approval, since it writes to Neon) run `pnpm --filter @rent-nest/api db:seed`.
-2. `/listings`: the seeded listings show photos. Filter to **Stays** or **Venues**: the Banani stay and Gulshan event space show their photos.
+2. `/listings`: the two seeded short-term listings show photos. Filter to **Stays** or **Venues**: the Banani stay and Gulshan event space show their photos. Long-term listings keep the green gradient unless they have their own uploaded photos.
 3. Save a listing with the heart, then open `/favourites`: the saved card shows the same photo.
 4. On `/provider/venues/[id]/edit`, set a **Cover photo URL** and save; after review/publish the new photo appears on the cards.
 
@@ -386,3 +386,9 @@ Module 1 gained listing photos on `maisha/short-term-venue-listings` (commit `39
 - `pnpm lint`: 0 errors, the same 6 `<img>` warnings as before.
 - `pnpm build`: passed (API and web).
 - Not done yet: running the seed (waits for approval) and looking at the photos in a browser.
+
+### 10.5 Scope: short-term listings only (2026-12-13)
+- Photo seeding and the cover photo URL are **Module 1 (short-term) only**. Long-term rental listings belong to Labiba's long-term listings module.
+- The seed covers only `b1000000-…-0007` (Event Space in Gulshan) and `…-0008` (Furnished Short Stay in Banani), and skips any listing that is not `SHORT_TERM`. The 6 seed photos that had been added to long-term listings were deleted from Neon; Labiba's uploaded photos were not touched.
+- The cover photo URL field is only on the short-term venue form (`/provider/venues/...`). The long-term form on `/dashboard/listings` is unchanged and keeps its own upload manager. The API accepts `coverPhotoUrl` only on the short-term create and edit routes.
+- Cards stay generic: `ListingCard` → `ListingCover` shows a cover for any listing that has `media`, so long-term listings get photos automatically once Labiba's uploads exist.

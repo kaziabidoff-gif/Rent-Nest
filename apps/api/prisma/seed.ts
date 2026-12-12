@@ -338,9 +338,10 @@ async function main() {
 
   console.log(`\nDemo seed complete: ${listings.length} listings.`);
 
-  // One idempotent cover photo per seeded listing (ListingMedia, storageKey seed/<listingId>/cover.jpg).
+  // Module 1: one idempotent cover photo per seeded SHORT-TERM listing only (ListingMedia,
+  // storageKey seed/<listingId>/cover.jpg). Long-term listings are never given seed photos.
   const photos = await seedListingMedia(prisma);
-  console.log(`Listing photos: ${photos.seeded} seeded, ${photos.skipped} skipped.`);
+  console.log(`Short-term listing photos: ${photos.seeded} seeded, ${photos.skipped} skipped.`);
 }
 
 main()
