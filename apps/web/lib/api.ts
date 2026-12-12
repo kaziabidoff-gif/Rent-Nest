@@ -20,6 +20,11 @@ async function providerRequest<T>(path:string, token:string, method="GET", data?
 export function getMyListings(token:string):Promise<Listing[]>{return providerRequest<Listing[]>("/me",token);}
 export function createLongTermListing(token:string,data:LongTermListingPayload):Promise<Listing>{return providerRequest<Listing>("",token,"POST",data);}
 export function updateLongTermListing(token:string,id:string,data:LongTermListingPayload):Promise<Listing>{return providerRequest<Listing>(`/${encodeURIComponent(id)}`,token,"PATCH",data);}
+export type DescriptionTone="professional"|"family"|"student";
+export type DescriptionLanguage="en"|"bn";
+/** Listing context sent to the AI description generator; blank fields are simply left out of the prompt. */
+export type GenerateDescriptionPayload={title?:string;propertyType?:string;city?:string;area?:string;streetAddress?:string;monthlyRent?:number;bedrooms?:number;bathrooms?:number;floorAreaSqFt?:number;floorNumber?:number;minimumLeaseMonths?:number;securityDeposit?:number;furnished?:boolean;availableFrom?:string;tone:DescriptionTone;outputLanguage:DescriptionLanguage;highlights?:string};
+export function generateListingDescription(token:string,data:GenerateDescriptionPayload):Promise<{description:string}>{return providerRequest<{description:string}>("/generate-description",token,"POST",data);}
 const mediaPath=(id:string)=>`/${encodeURIComponent(id)}/media`;
 export function presignListingMedia(token:string,listingId:string,file:{fileName:string;contentType:string;sizeBytes:number}):Promise<MediaPresignResult>{return providerRequest<MediaPresignResult>(`${mediaPath(listingId)}/presign`,token,"POST",file);}
 export function confirmListingMedia(token:string,listingId:string,data:{storageKey:string;fileUrl:string;mediaType:MediaKind;isPrimary?:boolean}):Promise<ListingMediaItem>{return providerRequest<ListingMediaItem>(mediaPath(listingId),token,"POST",data);}

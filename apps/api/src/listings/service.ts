@@ -3,6 +3,8 @@ import { ListingStatus, ListingType, MediaType, Prisma, PropertyType, UserRole }
 import type { ListingMedia, PrismaClient } from "@prisma/client";
 import { prisma } from "../db";
 import { validateLongTermListingInput } from "./validation";
+import { ListingServiceError } from "./errors";
+import { generateListingDescription, validateDescriptionRequest } from "./description-generator";
 import {
   MAX_MEDIA_PER_LISTING, MAX_VIDEOS_PER_LISTING, PRESIGNED_UPLOAD_TTL_SECONDS, MediaStorageNotConfiguredError,
   mediaRuleFor, r2Storage, sanitizeFileName, validateMediaUpload, type MediaStorage,
@@ -16,11 +18,7 @@ const listingInclude = {
 };
 type ListingWithDetails = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
 
-export class ListingServiceError extends Error {
-  constructor(public readonly statusCode: number, public readonly code: string, message: string, public readonly details?: unknown) {
-    super(message);
-  }
-}
+export { ListingServiceError };
 
 /** Storage keys stay server-side; clients only receive the public file URL. */
 export function serializeMedia({ storageKey: _storageKey, ...media }: ListingMedia) {
@@ -236,6 +234,14 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
         return tx.listing.findUniqueOrThrow({ where: { id }, include: listingInclude });
       });
       return presentListing(listing, true);
+    },
+
+    /** Drafts a listing description with Gemini for the provider to review; nothing is saved. */
+    async generateListingDescription(clerkUserId: string, body: unknown) {
+      await requireProvider(database, clerkUserId);
+      const result = validateDescriptionRequest(body);
+      if (!result.data) throw new ListingServiceError(400, "VALIDATION_ERROR", "Please add the listing details needed to write a description.", result.errors);
+      return { description: await generateListingDescription(result.data) };
     },
 
     async createMediaPresignedUpload(clerkUserId: string, listingId: string, body: unknown) {
