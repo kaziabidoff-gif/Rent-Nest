@@ -2,7 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import Link from "next/link";
 import { coverImageUrl, formatLocation, getListing, getMapListings, searchLocations, type Listing, type LocationResult } from "../../lib/api";
@@ -13,8 +13,10 @@ import { FacilityLayer } from "./facilities/facility-layer";
 import { NeighbourhoodSummary } from "./facilities/neighbourhood-summary";
 import { useFacilities } from "./facilities/use-facilities";
 import "../../components/listings/media.css";
+import { RadiusCircle } from "../../components/map/base-map";
+import { DHAKA, NEARBY_RADIUS_M } from "../../components/map/geo";
+import { pinLabel, pricePinIcon } from "../../components/map/price-pin";
 
-const DHAKA: [number, number] = [23.8103, 90.4125];
 const LOCATION_SEARCH_DEBOUNCE_MS = 400;
 const LOCATION_SEARCH_MIN_LENGTH = 3;
 
@@ -37,8 +39,6 @@ function FlyTo({ target }: { target: FlyTarget | null }) {
   return null;
 }
 
-const markerIcon = (selected: boolean) =>
-  L.divIcon({ className: `price-marker ${selected ? "selected" : ""}`, html: `<span>৳</span>`, iconSize: [38, 38], iconAnchor: [19, 38] });
 
 function hasCoordinates(listing: Listing): listing is Listing & { publicLatitude: number; publicLongitude: number } {
   return listing.publicLatitude !== null && listing.publicLongitude !== null;
@@ -97,7 +97,10 @@ export default function MapSearch() {
 
   useEffect(() => {
     // Initial load sets state only from async callbacks (loading already starts as true).
-    const deepLinkId = new URLSearchParams(window.location.search).get("listing");
+    const params = new URLSearchParams(window.location.search);
+    const deepLinkId = params.get("listing");
+    const urlLat = Number.isFinite(Number(params.get("lat"))) && params.has("lat") ? Number(params.get("lat")) : null;
+    const urlLng = Number.isFinite(Number(params.get("lng"))) && params.has("lng") ? Number(params.get("lng")) : null;
     getMapListings()
       .then(setListings)
       .catch(() => setError(true))
@@ -113,6 +116,9 @@ export default function MapSearch() {
           if (hasCoordinates(found)) setFlyTarget({ center: [Number(found.publicLatitude), Number(found.publicLongitude)], zoom: 15 });
         })
         .catch(() => undefined);
+    } else if (urlLat !== null && urlLng !== null) {
+      // /map?lat=…&lng=… (from "Open full map" on a dashboard): start at that position.
+      setTimeout(() => flyAndSearch([urlLat, urlLng], 14), 0);
     } else {
       navigator.geolocation?.getCurrentPosition(
         (position) => flyAndSearch([position.coords.latitude, position.coords.longitude], 13),
@@ -276,13 +282,14 @@ export default function MapSearch() {
             <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <Viewport onChange={handleBoundsChange} />
             <FlyTo target={flyTarget} />
-            {origin && <Circle center={[origin.latitude, origin.longitude]} radius={1000} pathOptions={{ color: "#234B40", weight: 2, fillColor: "#A8B9A0", fillOpacity: 0.15 }} />}
+            {origin && <RadiusCircle center={[origin.latitude, origin.longitude]} radius={NEARBY_RADIUS_M} />}
             <FacilityLayer items={facilities.items} categories={categories} listingId={selectedId} />
             {listings.filter(hasCoordinates).map((listing) => (
               <Marker
                 key={listing.id}
                 position={[Number(listing.publicLatitude), Number(listing.publicLongitude)]}
-                icon={markerIcon(listing.id === selectedId)}
+                icon={pricePinIcon(listing, listing.id === selectedId)}
+                title={pinLabel(listing)}
                 eventHandlers={{
                   click: () => {
                     selectListing(listing);

@@ -7,7 +7,8 @@ export type VerificationStatus = "PENDING" | "VERIFIED" | "REJECTED";
 export type ModerationDecision = "APPROVED" | "REJECTED" | "FLAGGED";
 export type Audience = "ALL" | "CUSTOMERS" | "PROVIDERS" | "ADMINS";
 
-export type AppUser = { id: string; clerkUserId: string; email: string; firstName: string; lastName: string | null; roles: UserRole[]; isActive: boolean };
+export type HostStatus = "NONE" | "PENDING" | "VERIFIED" | "REJECTED";
+export type AppUser = { id: string; clerkUserId: string; email: string; firstName: string; lastName: string | null; roles: UserRole[]; isActive: boolean; hostStatus: HostStatus };
 
 export type AdminUserSummary = {
   id: string; email: string; firstName: string; lastName: string | null; phone: string | null; profileImageUrl: string | null;
@@ -35,7 +36,7 @@ export type ModerationRecord = {
 };
 
 export type AdminOverview = {
-  users: number; inactiveUsers: number; admins: number; providersPending: number; providersVerified: number;
+  users: number; newUsers7d: number; inactiveUsers: number; admins: number; providersPending: number; providersVerified: number;
   listings: Record<ListingStatus, number>; recentDecisions: ModerationRecord[];
 };
 
@@ -43,6 +44,15 @@ export type AdminProvider = {
   id: string; businessName: string | null; verificationStatus: VerificationStatus; verificationNotes: string | null; verifiedAt: string | null; createdAt: string;
   user: { id: string; email: string; firstName: string; lastName: string | null; phone: string | null; isActive: boolean } | null;
   _count: { listings: number };
+  // Host application (spec 11 §9.1)
+  hostingTypes: string[] | null; bio: string | null; city: string | null; area: string | null; submittedAt: string | null; reviewedAt: string | null;
+};
+
+export type AdminProviderDetail = AdminProvider & { hasDocument: boolean; documentUrl: string | null };
+
+export type AuditEntry = {
+  id: string; action: string; targetType: string; targetId: string | null; summary: string; metadata: Record<string, unknown> | null; createdAt: string;
+  admin: { id: string; firstName: string; lastName: string | null; email: string };
 };
 
 export type AdminListingSummary = {
@@ -83,6 +93,8 @@ export const adminApi = {
     apiRequest<AdminUserSummary>(`/api/v1/admin/users/${encodeURIComponent(id)}/roles`, token, { method: "PUT", ...json({ roles }) }),
 
   providers: (token: string, filters: { status?: string; page?: number }) => page<AdminProvider>(`/api/v1/admin/providers${qs(filters)}`, token),
+  provider: (token: string, id: string) => apiRequest<AdminProviderDetail>(`/api/v1/admin/providers/${encodeURIComponent(id)}`, token),
+  audit: (token: string, filters: { adminId?: string; action?: string; targetType?: string; from?: string; to?: string; page?: number }) => page<AuditEntry>(`/api/v1/admin/audit${qs(filters)}`, token),
   decideProvider: (token: string, id: string, status: VerificationStatus, notes: string | null) =>
     apiRequest<AdminProvider>(`/api/v1/admin/providers/${encodeURIComponent(id)}`, token, { method: "PATCH", ...json({ status, notes }) }),
 

@@ -35,18 +35,18 @@ export function VenueEditor({ listingId }: { listingId: string }) {
 
   if (!isLoaded) return <div className="panel"><p>Loading your account…</p></div>;
   if (!isSignedIn) return <div className="panel"><h1>Sign in required</h1><p>Sign in to edit your venues.</p><Link className="button" href="/sign-in">Sign in</Link></div>;
-  if (loadError) return <div className="panel"><h1>Listing unavailable</h1><p>{loadError}</p><Link href="/provider/venues">← Back to your venues</Link></div>;
+  if (loadError) return <div className="panel"><h1>Listing unavailable</h1><p>{loadError}</p><Link href="/host/venues">← Back to your venues</Link></div>;
   if (!listing) return <div className="panel"><p>Loading listing…</p></div>;
 
   const header = (
     <div className="provider-head">
       <div>
-        <Link href="/provider/venues">← Back to your venues</Link>
+        <Link href="/host/venues">← Back to your venues</Link>
         <h1>Edit venue</h1>
         <p className="muted">Status: <span className={`status-badge status-${listing.status.toLowerCase()}`}>{STATUS_LABELS[listing.status]}</span></p>
       </div>
       {listing.status !== "ARCHIVED" && (
-        <ArchiveButton listing={listing} onArchived={() => router.push("/provider/venues")} onError={setActionError} />
+        <ArchiveButton listing={listing} onArchived={() => router.push("/host/venues")} onError={setActionError} />
       )}
     </div>
   );

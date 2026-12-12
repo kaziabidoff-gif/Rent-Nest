@@ -3,14 +3,14 @@
  * a Charcoal bar and Warm Sand accents (active section, urgent figures, focus rings, decision panels).
  * The only extra colour is the error red already used by the site for alerts.
  */
-.admin-mode{--admin-accent:var(--sand);--admin-ink:var(--charcoal);--admin-line:#e0e5dc;--admin-danger:#9a3d2f;min-height:70vh}
+.admin-mode{--admin-accent:var(--sand);--admin-ink:var(--ink);--admin-line:var(--line);--admin-danger:var(--danger);min-height:70vh}
 
 /* Admin bar */
-.admin-bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--admin-ink);color:var(--white);padding:10px 6vw;font-size:.88rem}
+.admin-bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--admin-ink);color:var(--paper);padding:10px 6vw;font-size:.88rem}
 .admin-bar-label{display:inline-flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.74rem;color:var(--admin-accent)}
 .admin-bar-dot{width:9px;height:9px;border-radius:50%;background:var(--admin-accent);box-shadow:0 0 0 4px rgba(217,166,111,.25)}
-.admin-bar-user{color:var(--soft);flex:1}
-.admin-bar-exit{color:var(--white);font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px}
+.admin-bar-user{color:var(--on-ink-soft);flex:1}
+.admin-bar-exit{color:var(--paper);font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px}
 .admin-bar-exit:hover{border-color:var(--admin-accent);color:var(--admin-accent)}
 
 /* Frame */
@@ -54,7 +54,7 @@
 .admin-badge-published,.admin-badge-approved,.admin-badge-verified,.admin-badge-active{background:var(--forest);color:var(--white)}
 .admin-badge-pending_review,.admin-badge-pending,.admin-badge-flagged,.admin-badge-unread{background:var(--sand);color:var(--admin-ink)}
 .admin-badge-rejected,.admin-badge-deactivated{background:var(--white);color:var(--admin-danger);border:1px solid var(--admin-danger)}
-.admin-badge-admin{background:var(--admin-ink);color:var(--admin-accent)}
+.admin-badge-admin{background:var(--ink);color:var(--sand)}
 .admin-badge-provider{background:var(--sage);color:var(--admin-ink)}
 .admin-badge-archived,.admin-badge-read,.admin-badge-draft{background:var(--white);color:var(--muted);border:1px solid var(--soft)}
 .admin-roles{display:inline-flex;gap:6px;flex-wrap:wrap}
@@ -65,7 +65,7 @@
 .admin-segmented button{border:0;background:transparent;border-radius:999px;padding:8px 14px;font:inherit;font-size:.86rem;font-weight:700;color:var(--muted);cursor:pointer}
 .admin-segmented button.is-active{background:var(--white);color:var(--admin-ink);box-shadow:inset 0 -2px 0 var(--admin-accent)}
 .admin-search{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:260px}
-.admin-search input,.admin-search select{flex:1;min-width:140px;border:1px solid #d8e0d5;border-radius:10px;padding:10px 12px;background:var(--white);font:inherit;color:var(--admin-ink)}
+.admin-search input,.admin-search select{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--white);font:inherit;color:var(--admin-ink)}
 
 /* Tables */
 .admin-table-wrap{overflow-x:auto;background:var(--white);border:1px solid var(--admin-line);border-radius:18px}
@@ -100,7 +100,7 @@
 /* Forms */
 .admin-form{display:grid;gap:12px}
 .admin-form label{display:grid;gap:6px;font-size:.88rem;font-weight:700}
-.admin-form input,.admin-form textarea,.admin-form select{width:100%;border:1px solid #d8e0d5;border-radius:10px;background:var(--ivory);padding:10px 12px;font:inherit;color:var(--admin-ink)}
+.admin-form input,.admin-form textarea,.admin-form select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--ivory);padding:10px 12px;font:inherit;color:var(--admin-ink)}
 .admin-form input:disabled{color:var(--muted)}
 .admin-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .admin-span{grid-column:1/-1}
@@ -143,3 +143,35 @@
   .admin-bar{padding:10px 5vw}
 }
 @media(max-width:520px){.admin-stats{grid-template-columns:1fr}.admin-facts div{grid-template-columns:1fr;gap:2px}.admin-timeline li{grid-template-columns:1fr}}
+
+/* Admin brand, language switch and the narrow-screen section select (AD7). */
+.admin-bar-brand{color:var(--paper);text-decoration:none;font-weight:800;font-size:1.05rem}
+.admin-bar-brand span{color:var(--admin-accent)}
+.admin-bar .lang-switch,.admin-bar .theme-toggle{color:var(--paper)}
+.admin-bar .lang-switch:hover,.admin-bar .theme-toggle:hover{background:rgba(255,255,255,.12)}
+.admin-section-select{display:none}
+.admin-section-select select{width:100%;min-height:44px;border:1px solid var(--admin-line);border-radius:10px;background:var(--white);color:var(--charcoal);font:inherit;padding:0 12px}
+@media(max-width:1050px){
+  .admin-frame{grid-template-columns:1fr;padding:20px 5vw 40px;gap:16px}
+  .admin-nav{display:none}
+  .admin-section-select{display:block}
+}
+
+/* Soon tag, brand confirm dialog, coming-soon pages, audit filters. */
+.admin-soon-tag{margin-left:8px;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--soft);color:var(--muted);border-radius:999px;padding:2px 8px}
+.admin-dialog{border:0;border-radius:18px;padding:26px;max-width:460px;width:calc(100% - 32px);background:var(--white);color:var(--charcoal);box-shadow:0 20px 50px rgba(37,42,39,.3)}
+.admin-dialog::backdrop{background:rgba(37,42,39,.55)}
+.admin-dialog h2{margin:0 0 8px;font-size:1.15rem}
+.admin-dialog p{margin:0 0 12px;color:var(--muted)}
+.admin-dialog blockquote{margin:0 0 14px;padding:10px 14px;background:var(--ivory);border-left:4px solid var(--admin-accent);border-radius:8px;white-space:pre-wrap}
+.admin-soon-card{background:var(--white);border:1px dashed var(--admin-line);border-radius:16px;padding:24px;color:var(--muted)}
+.admin-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.admin-filters label{display:grid;gap:4px;font-size:.8rem;font-weight:700}
+.admin-filters select,.admin-filters input{min-height:40px;border:1px solid var(--admin-line);border-radius:10px;padding:0 10px;font:inherit;background:var(--white)}
+.admin-meta{font-size:.78rem;color:var(--muted);margin:4px 0 0;word-break:break-word}
+.admin-health{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.admin-health::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--sage)}
+.admin-health.is-down::before{background:var(--sand)}
+.admin-stat.is-soon{border-style:dashed;background:transparent}
+.admin-stat button{align-self:flex-start}
+.admin-soon-text{font-size:.95rem!important;color:var(--muted)}

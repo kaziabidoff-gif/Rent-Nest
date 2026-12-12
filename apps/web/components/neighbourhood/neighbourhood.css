@@ -1,7 +1,7 @@
 .neighbourhood-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .neighbourhood-head h2{margin:0 0 6px}
 .neighbourhood-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.neighbourhood-chips button{border:1px solid #cad8c8;border-radius:999px;background:var(--soft);color:var(--forest);padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.neighbourhood-chips button{border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--forest);padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
 .neighbourhood-chips button[aria-pressed="true"]{background:var(--forest);color:var(--white);border-color:var(--forest)}
 .neighbourhood-chips button:focus-visible,.neighbourhood-more:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 .place-list{list-style:none;padding:0;margin:0;display:grid}

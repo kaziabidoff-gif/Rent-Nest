@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { useHostListings } from "../../components/host/host-listings";
+import { StatusBadge } from "../../components/host/listing-row";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/states";
+import { useT } from "../../lib/i18n/provider";
+
+/** Host overview: the listings that need the host's attention (drafts and rejections), with links to fix them. */
+export default function HostOverviewPage() {
+  const { t } = useT();
+  const { listings, status, retry } = useHostListings();
+  const needs = listings.filter((listing) => listing.status === "DRAFT" || listing.status === "REJECTED");
+  const editHref = (listing: (typeof listings)[number]) => (listing.listingType === "SHORT_TERM" ? `/host/venues/${listing.id}/edit` : `/host/listings/${listing.id}/edit`);
+
+  return (
+    <main className="host-overview">
+      <h2>{t("host.attention.title")}</h2>
+      {status === "loading" && <Skeleton height={64} />}
+      {status === "error" && <ErrorState onRetry={retry} />}
+      {status === "ready" && needs.length === 0 && <EmptyState title={t("host.attention.empty")} action={{ label: t("tab.listings"), href: "/host/listings" }} />}
+      {status === "ready" && needs.length > 0 && (
+        <ul className="attention-list">
+          {needs.map((listing) => (
+            <li key={listing.id}><StatusBadge status={listing.status} /><span>{listing.title}</span><Link href={editHref(listing)}>{t("host.attention.edit")}</Link></li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

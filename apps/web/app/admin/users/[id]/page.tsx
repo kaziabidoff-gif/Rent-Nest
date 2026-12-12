@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useState, type FormEvent } from "react";
 import { adminApi, formatDate, fullName, type AdminUserDetail, type UserRole } from "../../../../lib/admin-api";
 import { Feedback, LoadState, PageHead, StatusBadge } from "../../components/admin-ui";
+import { useConfirm } from "../../components/confirm";
 import { useAdminAction, useAdminData } from "../../components/use-admin-data";
 
 const ROLE_HELP: Record<UserRole, string> = {
@@ -40,6 +41,7 @@ function ProfileForm({ user, onSaved }: { user: AdminUserDetail; onSaved: () => 
 
 function RolesForm({ user, isSelf, onSaved }: { user: AdminUserDetail; isSelf: boolean; onSaved: () => void }) {
   const action = useAdminAction();
+  const confirm = useConfirm();
   const [roles, setRoles] = useState<Set<UserRole>>(new Set(user.roles));
 
   function toggle(role: UserRole) {
@@ -52,8 +54,8 @@ function RolesForm({ user, isSelf, onSaved }: { user: AdminUserDetail; isSelf: b
   async function save() {
     const granting = roles.has("ADMIN") && !user.roles.includes("ADMIN");
     const removing = !roles.has("ADMIN") && user.roles.includes("ADMIN");
-    if (granting && !window.confirm(`Make ${fullName(user)} an admin? They will get full access to this dashboard.`)) return;
-    if (removing && !window.confirm(`Remove admin access from ${fullName(user)}?`)) return;
+    if (granting && !(await confirm({ title: `Make ${fullName(user)} an admin?`, message: "They will get full access to this dashboard.", confirmLabel: "Make admin" }))) return;
+    if (removing && !(await confirm({ title: `Remove admin access from ${fullName(user)}?`, confirmLabel: "Remove access", danger: true }))) return;
     const done = await action.run((token) => adminApi.setRoles(token, user.id, [...roles]), "Roles saved. The user was notified.");
     if (done) onSaved();
   }
@@ -109,11 +111,12 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
   const me = useAdminData("admin-me", (token) => adminApi.me(token));
   const { data: user, error, loading, reload } = useAdminData(`user:${id}`, (token) => adminApi.user(token, id));
   const status = useAdminAction();
+  const confirm = useConfirm();
   const isSelf = me.data?.id === id;
 
   async function setActive(isActive: boolean) {
     if (!user) return;
-    if (!isActive && !window.confirm(`Deactivate ${fullName(user)}? They will be signed out of the app's features until reactivated.`)) return;
+    if (!isActive && !(await confirm({ title: `Deactivate ${fullName(user)}?`, message: "They will be locked out of the app's features until reactivated.", confirmLabel: "Deactivate", danger: true }))) return;
     const done = await status.run((token) => adminApi.updateUser(token, user.id, { isActive }), isActive ? "Account reactivated." : "Account deactivated.");
     if (done) reload();
   }
@@ -172,7 +175,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                   {user.isActive
                     ? <button type="button" className="button admin-danger" disabled={isSelf || status.pending} onClick={() => setActive(false)} title={isSelf ? "You cannot deactivate yourself" : undefined}>Deactivate account</button>
                     : <button type="button" className="button" disabled={status.pending} onClick={() => setActive(true)}>Reactivate account</button>}
-                  {user.providerProfile && <Link className="button secondary" href="/admin/providers">Provider queue</Link>}
+                  {user.providerProfile && <Link className="button secondary" href="/admin/hosts">Host applications</Link>}
                 </div>
               </section>
               <section className="admin-panel admin-panel-accent">

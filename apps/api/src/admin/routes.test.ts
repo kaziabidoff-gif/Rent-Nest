@@ -21,7 +21,7 @@ function setup(options: { callerRoles?: string[]; callerActive?: boolean; otherA
   if (options.otherAdmin) users.push({ id: OTHER_ADMIN_ID, clerkUserId: "clerk-admin-2", isActive: true, roles: [{ role: "CUSTOMER" }, { role: "ADMIN" }] });
   const listing = { id: LISTING_ID, title: "Lake view flat", status: "PENDING_REVIEW", publishedAt: null as Date | null, archivedAt: null, provider: { userId: CUSTOMER_ID } };
   const provider = { id: PROVIDER_ID, userId: CUSTOMER_ID, verificationStatus: "PENDING", verificationNotes: null, verifiedAt: null, verificationDocumentKey: "secret-key" };
-  const log = { moderation: [] as unknown[], notifications: [] as Array<{ userId: string; title: string }>, roleAdds: [] as unknown[], listingUpdates: [] as unknown[] };
+  const log = { audit: [] as Array<Record<string, unknown>>, failAudit: false, moderation: [] as unknown[], notifications: [] as Array<{ userId: string; title: string }>, roleAdds: [] as unknown[], listingUpdates: [] as unknown[] };
 
   const summary = (user: UserRow) => ({ id: user.id, email: `${user.id}@test`, firstName: "T", lastName: null, phone: null, profileImageUrl: null, isActive: user.isActive, createdAt: new Date(), roles: user.roles, providerProfile: null });
   const isAdmin = (user: UserRow) => user.roles.some(({ role }) => role === "ADMIN");
@@ -57,7 +57,12 @@ function setup(options: { callerRoles?: string[]; callerActive?: boolean; otherA
     },
     providerProfile: {
       findUnique: async ({ where }: { where: { id: string } }) => (where.id === PROVIDER_ID ? provider : null),
-      update: async ({ data }: { data: Record<string, unknown> }) => ({ ...provider, ...data, user: null, _count: { listings: 0 } }),
+      update: async ({ data }: { data: Record<string, unknown> }) => ({ ...provider, ...data, user: { id: CUSTOMER_ID, email: "host@test" }, _count: { listings: 0 } }),
+    },
+    adminAuditLog: {
+      create: async ({ data }: { data: Record<string, unknown> }) => { if (log.failAudit) throw new Error("audit write failed"); log.audit.push(data); return data; },
+      count: async () => log.audit.length,
+      findMany: async () => log.audit,
     },
     moderationRecord: { create: async ({ data }: { data: unknown }) => { log.moderation.push(data); return { id: "record-1", ...(data as object) }; } },
     notification: {
@@ -172,4 +177,55 @@ test("notifications need a title, message and recipients", async () => {
   const sent = await call(env, "POST", "/notifications", { title: "Maintenance", message: "Back at 9 pm.", audience: "ALL" });
   assert.equal(sent.status, 201);
   assert.equal(sent.body.data?.sent, 2);
+});
+
+test("every admin write records exactly one audit row with the right action", async () => {
+  const env = setup({ otherAdmin: true });
+  await call(env, "PATCH", `/users/${CUSTOMER_ID}`, { firstName: "Nadia" });
+  await call(env, "PATCH", `/users/${OTHER_ADMIN_ID}`, { isActive: false });
+  await call(env, "PATCH", `/users/${OTHER_ADMIN_ID}`, { isActive: true });
+  await call(env, "PUT", `/users/${CUSTOMER_ID}/roles`, { roles: ["PROVIDER"] });
+  await call(env, "PATCH", `/providers/${PROVIDER_ID}`, { status: "VERIFIED" });
+  await call(env, "PATCH", `/providers/${PROVIDER_ID}`, { status: "REJECTED", notes: "Photo is unclear" });
+  await call(env, "PATCH", `/providers/${PROVIDER_ID}`, { status: "PENDING" });
+  await call(env, "POST", `/listings/${LISTING_ID}/decision`, { decision: "APPROVED" });
+  await call(env, "POST", `/listings/${LISTING_ID}/decision`, { decision: "REJECTED", reason: "Blurry" });
+  await call(env, "POST", `/listings/${LISTING_ID}/decision`, { decision: "FLAGGED", reason: "Check price" });
+  await call(env, "POST", "/notifications", { title: "Hello", message: "Welcome", audience: "ALL" });
+  assert.deepEqual(env.log.audit.map((row) => row.action), [
+    "USER_UPDATED", "USER_DEACTIVATED", "USER_ACTIVATED", "USER_ROLES_CHANGED", "HOST_APPROVED", "HOST_REJECTED", "HOST_RESET_PENDING",
+    "LISTING_APPROVED", "LISTING_REJECTED", "LISTING_FLAGGED", "NOTIFICATION_SENT",
+  ]);
+  assert.ok(env.log.audit.every((row) => row.adminId === ADMIN_ID));
+  assert.deepEqual(env.log.audit[0]?.metadata, { firstName: { from: null, to: "Nadia" } });
+});
+
+test("audit rows never carry document keys", async () => {
+  const env = setup();
+  await call(env, "PATCH", `/providers/${PROVIDER_ID}`, { status: "VERIFIED" });
+  assert.ok(!JSON.stringify(env.log.audit).includes("secret-key"));
+});
+
+test("a refused action writes no audit row, and a failed audit write fails the action", async () => {
+  const env = setup({ otherAdmin: true });
+  const refused = await call(env, "PATCH", `/users/${ADMIN_ID}`, { isActive: false });
+  assert.equal(refused.status, 409);
+  assert.equal(env.log.audit.length, 0);
+  env.log.failAudit = true;
+  const failed = await call(env, "POST", `/listings/${LISTING_ID}/decision`, { decision: "APPROVED" });
+  assert.equal(failed.status, 500, "the surrounding transaction must roll back when the audit row cannot be written");
+});
+
+test("the audit endpoint is admin-only, validates filters and is read-only", async () => {
+  const denied = await call(setup({ callerRoles: ["CUSTOMER"] }), "GET", "/audit");
+  assert.equal(denied.body.error?.code, "ADMIN_REQUIRED");
+  const env = setup();
+  const bad = await call(env, "GET", "/audit?action=NOPE");
+  assert.equal(bad.status, 400);
+  const ok = await call(env, "GET", "/audit?action=HOST_APPROVED&from=2026-12-01&to=2026-12-31");
+  assert.equal(ok.status, 200);
+  for (const method of ["POST", "PATCH", "PUT", "DELETE"]) {
+    const result = await call(env, method, "/audit", {});
+    assert.notEqual(result.status, 200, `${method} /audit must not exist`);
+  }
 });

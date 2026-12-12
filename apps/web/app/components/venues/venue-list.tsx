@@ -3,7 +3,8 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, getProviderListings, type Listing } from "../../../lib/api";
-import { CATEGORY_LABELS, STATUS_LABELS, durationRange, formatMoney, priceSuffix } from "../../../lib/listing-format";
+import { CATEGORY_LABELS, durationRange, formatMoney, priceSuffix } from "../../../lib/listing-format";
+import { ListingRow } from "../../../components/host/listing-row";
 import { ArchiveButton } from "./archive-button";
 
 const SAVED_MESSAGES: Record<string, string> = {
@@ -51,7 +52,7 @@ export function VenueList({ savedState }: { savedState?: string }) {
           <h1>Your venues and stays</h1>
           <p className="muted">Create short-term listings, save drafts, submit them for review, and archive ones you no longer offer.</p>
         </div>
-        <Link className="button" href="/provider/venues/new">+ New venue</Link>
+        <Link className="button" href="/host/venues/new">+ New venue</Link>
       </div>
 
       {notice && <div className="form-banner success" role="status">{notice}</div>}
@@ -62,7 +63,7 @@ export function VenueList({ savedState }: { savedState?: string }) {
         <div className="panel">
           <h2>No venues yet</h2>
           <p className="muted">List a turf, party hall, resort or any other short-term space to get started.</p>
-          <Link className="button" href="/provider/venues/new">Create your first venue</Link>
+          <Link className="button" href="/host/venues/new">Create your first venue</Link>
         </div>
       )}
       {listings.length > 0 && (
@@ -71,24 +72,19 @@ export function VenueList({ savedState }: { savedState?: string }) {
             const details = listing.shortTermDetails;
             const archived = listing.status === "ARCHIVED";
             return (
-              <li className="venue-row panel" key={listing.id}>
-                <div>
-                  <span className={`status-badge status-${listing.status.toLowerCase()}`}>{STATUS_LABELS[listing.status]}</span>
-                  <h2>{listing.title}</h2>
-                  <p className="muted">
-                    {details ? CATEGORY_LABELS[details.category] : "Short-term"} · {listing.area ? `${listing.area}, ` : ""}{listing.city}
-                  </p>
-                  <p>
-                    <strong>{formatMoney(listing.price)}</strong> {priceSuffix(listing)}
-                    {details && <> · Up to {details.capacity} people · {durationRange(details.durationUnit, details.minimumDuration, details.maximumDuration)}</>}
-                  </p>
-                </div>
-                <div className="venue-actions">
-                  {listing.status === "PUBLISHED" && <Link href={`/listings/${listing.id}`}>View live</Link>}
-                  {!archived && <Link href={`/provider/venues/${listing.id}/edit`}>Edit</Link>}
-                  {!archived && <ArchiveButton listing={listing} onArchived={replaceListing} onError={setError} />}
-                </div>
-              </li>
+              <ListingRow key={listing.id} listing={listing} actions={<>
+                {listing.status === "PUBLISHED" && <Link href={`/listings/${listing.id}`}>View live</Link>}
+                {!archived && <Link href={`/host/venues/${listing.id}/edit`}>Edit</Link>}
+                {!archived && <ArchiveButton listing={listing} onArchived={replaceListing} onError={setError} />}
+              </>}>
+                <p className="muted">
+                  {details ? CATEGORY_LABELS[details.category] : "Short-term"} · {listing.area ? `${listing.area}, ` : ""}{listing.city}
+                </p>
+                <p>
+                  <strong>{formatMoney(listing.price)}</strong> {priceSuffix(listing)}
+                  {details && <> · Up to {details.capacity} people · {durationRange(details.durationUnit, details.minimumDuration, details.maximumDuration)}</>}
+                </p>
+              </ListingRow>
             );
           })}
         </ul>

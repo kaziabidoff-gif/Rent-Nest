@@ -1,0 +1,30 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Marker } from "react-leaflet";
+import { getMapListings, type Listing } from "../../lib/api";
+import { BaseMap } from "../map/base-map";
+import { pinLabel, pricePinIcon } from "../map/price-pin";
+
+export default function LandingMapInner() {
+  const router = useRouter();
+  const [listings, setListings] = useState<Listing[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    getMapListings("?limit=30").then((items) => { if (live) setListings(items); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+
+  return (
+    <div className="landing-map-box">
+      <BaseMap className="leaflet-map landing-leaflet">
+        {listings.filter((l) => typeof l.latitude === "number" && typeof l.longitude === "number").map((l) => (
+          <Marker key={l.id} position={[l.latitude as number, l.longitude as number]} icon={pricePinIcon(l, false)} title={pinLabel(l)}
+            eventHandlers={{ click: () => router.push(`/listings/${l.id}`) }} />
+        ))}
+      </BaseMap>
+    </div>
+  );
+}

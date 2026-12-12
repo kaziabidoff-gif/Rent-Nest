@@ -6,6 +6,7 @@ import { ListingGallery } from "../../../../components/listings/listing-gallery"
 import { adminApi, formatDate, fullName, type ModerationDecision } from "../../../../lib/admin-api";
 import { formatMoney, priceSuffix } from "../../../../lib/listing-format";
 import { Feedback, LoadState, PageHead, StatusBadge } from "../../components/admin-ui";
+import { useConfirm } from "../../components/confirm";
 import { useAdminAction, useAdminData } from "../../components/use-admin-data";
 
 const DECISIONS: Array<[ModerationDecision, string, string]> = [
@@ -18,6 +19,7 @@ export default function AdminListingDetailPage({ params }: { params: Promise<{ i
   const { id } = use(params);
   const { data, error, loading, reload } = useAdminData(`listing:${id}`, (token) => adminApi.listing(token, id));
   const action = useAdminAction();
+  const confirm = useConfirm();
   const [decision, setDecision] = useState<ModerationDecision>("APPROVED");
   const [reason, setReason] = useState("");
 
@@ -27,7 +29,7 @@ export default function AdminListingDetailPage({ params }: { params: Promise<{ i
       action.setError("Give a reason so the provider knows what to change.");
       return;
     }
-    if (decision !== "APPROVED" && !window.confirm(`${decision === "REJECTED" ? "Reject" : "Flag"} this listing? The provider will be notified.`)) return;
+    if (decision !== "APPROVED" && !(await confirm({ title: `${decision === "REJECTED" ? "Reject" : "Flag"} this listing?`, message: "The provider will be notified with this reason:", detail: reason.trim(), confirmLabel: decision === "REJECTED" ? "Reject listing" : "Flag listing", danger: true }))) return;
     const done = await action.run((token) => adminApi.decideListing(token, id, decision, reason.trim() || null), decision === "APPROVED" ? "Listing approved and published." : "Decision saved and the provider was notified.");
     if (done) {
       setReason("");

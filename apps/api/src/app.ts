@@ -14,6 +14,7 @@ import neighbourhoodRoutes from "./neighbourhood/routes";
 import favouriteRoutes from "./favourites/routes";
 import adminRoutes from "./admin/routes";
 import notificationRoutes from "./notifications/routes";
+import hostRoutes from "./host/routes";
 
 const app = express();
 
@@ -78,6 +79,7 @@ app.use("/api/v1/provider/listings", providerListingRoutes);
 app.use("/api/v1/amenities", amenityRoutes);
 app.use("/api/v1/favourites", favouriteRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/host", hostRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1", locationRoutes);
 app.use("/api/v1", neighbourhoodRoutes);

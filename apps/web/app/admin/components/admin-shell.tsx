@@ -2,17 +2,30 @@
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { LanguageSwitch } from "../../../components/shell/language-switch";
+import { ThemeToggle } from "../../../components/shell/theme-toggle";
 import { adminApi, fullName } from "../../../lib/admin-api";
+import { useT } from "../../../lib/i18n/provider";
+import { homeForMode, useStoredMode } from "../../../lib/mode";
+import { ConfirmProvider } from "./confirm";
 import { useAdminData } from "./use-admin-data";
 
-const NAV: Array<[href: string, label: string]> = [
-  ["/admin", "Overview"],
-  ["/admin/listings", "Listings"],
-  ["/admin/providers", "Providers"],
-  ["/admin/users", "Users"],
-  ["/admin/notifications", "Notifications"],
-  ["/admin/activity", "Activity"],
+type NavEntry = { href: string; label: string; soon?: boolean };
+const NAV: NavEntry[] = [
+  { href: "/admin", label: "Overview" },
+  { href: "/admin/hosts", label: "Host applications" },
+  { href: "/admin/listings?status=PENDING_REVIEW", label: "Listing approvals" },
+  { href: "/admin/users", label: "Users" },
+  { href: "/admin/listings", label: "Listings" },
+  { href: "/admin/team", label: "Admin team" },
+  { href: "/admin/activity", label: "Audit log" },
+  { href: "/admin/notifications", label: "Notifications" },
+  { href: "/admin/bookings", label: "Bookings & payments", soon: true },
+  { href: "/admin/reports", label: "Reports & disputes", soon: true },
+  { href: "/admin/categories", label: "Categories & locations", soon: true },
+  { href: "/admin/content", label: "Content", soon: true },
+  { href: "/admin/settings", label: "Settings", soon: true },
 ];
 
 /**
@@ -21,6 +34,10 @@ const NAV: Array<[href: string, label: string]> = [
  */
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { t } = useT();
+  const mode = useStoredMode();
   const { isLoaded, isSignedIn } = useAuth();
   const me = useAdminData("admin-me", (token) => adminApi.me(token));
 
@@ -34,22 +51,42 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return <main className="admin-gate"><h1>Administrators only</h1><p>Your account does not have admin access. Ask an existing admin if you need it.</p><Link className="button" href="/">Back to Rent &amp; Nest</Link></main>;
   }
 
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  // "Listing approvals" is the same page as "Listings" with the review filter, so the query decides which is current.
+  const isActive = (entry: NavEntry) => {
+    const [path = "", query] = entry.href.split("?");
+    if (path === "/admin") return pathname === "/admin";
+    if (!pathname.startsWith(path)) return false;
+    if (path !== "/admin/listings") return true;
+    const reviewing = searchParams.get("status") === "PENDING_REVIEW" && pathname === "/admin/listings";
+    return query ? reviewing : !reviewing;
+  };
+  const current = NAV.find(isActive);
 
   return (
     <div className="admin-mode">
       <div className="admin-bar" role="region" aria-label="Admin mode">
-        <span className="admin-bar-label"><span className="admin-bar-dot" aria-hidden="true" />Admin mode</span>
+        <Link className="admin-bar-brand" href={homeForMode(mode)} aria-label="Rent & Nest">rent<span>&amp;</span>nest</Link>
+        <span className="admin-bar-label"><span className="admin-bar-dot" aria-hidden="true" />{t("admin.enter")}</span>
         <span className="admin-bar-user">Signed in as {fullName(me.data)}</span>
-        <Link className="admin-bar-exit" href="/">Exit admin mode</Link>
+        <LanguageSwitch className="admin-bar-lang" />
+        <ThemeToggle />
+        <Link className="admin-bar-exit" href={homeForMode(mode)}>{t("admin.exit")}</Link>
       </div>
       <div className="admin-frame">
+        <label className="admin-section-select">
+          <span className="sr-only">Admin sections</span>
+          <select value={current?.href ?? "/admin"} onChange={(event) => router.push(event.target.value)}>
+            {NAV.map((entry) => <option key={entry.href} value={entry.href}>{entry.label}{entry.soon ? " (soon)" : ""}</option>)}
+          </select>
+        </label>
         <nav className="admin-nav" aria-label="Admin sections">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className={isActive(href) ? "is-active" : ""} aria-current={isActive(href) ? "page" : undefined}>{label}</Link>
+          {NAV.map((entry) => (
+            <Link key={entry.href} href={entry.href} className={isActive(entry) ? "is-active" : ""} aria-current={isActive(entry) ? "page" : undefined}>
+              {entry.label}{entry.soon && <span className="admin-soon-tag">Soon</span>}
+            </Link>
           ))}
         </nav>
-        <main className="admin-main">{children}</main>
+        <main className="admin-main"><ConfirmProvider>{children}</ConfirmProvider></main>
       </div>
     </div>
   );

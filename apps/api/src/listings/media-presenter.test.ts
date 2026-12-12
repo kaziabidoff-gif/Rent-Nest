@@ -45,3 +45,11 @@ test("public buckets keep the stored media URL", async () => {
   const presented = await createMediaPresenter(storage(false)).presentListing(row as never);
   assert.equal(presented.media[0]?.fileUrl, "https://pub.test/listings/x/a.jpg");
 });
+
+test("externally hosted covers keep their stored URL even with a private bucket", async () => {
+  const { createMediaPresenter } = await import("./media-presenter");
+  const row = listingRow();
+  Object.assign(row.media[0]!, { storageKey: "seed/x/cover.jpg", fileUrl: "https://images.example.com/cover.jpg" });
+  const presented = await createMediaPresenter(storage(true)).presentListing(row as never);
+  assert.equal(presented.media[0]?.fileUrl, "https://images.example.com/cover.jpg");
+});

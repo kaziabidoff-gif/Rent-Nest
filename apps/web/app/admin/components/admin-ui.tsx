@@ -20,7 +20,7 @@ export function PageHead({ eyebrow, title, children }: { eyebrow: string; title:
   );
 }
 
-export function LoadState({ loading, error, empty, onRetry, children }: { loading: boolean; error?: string; empty?: boolean; onRetry?: () => void; children: React.ReactNode }) {
+export function LoadState({ loading, error, empty, emptyText, onRetry, children }: { loading: boolean; error?: string; empty?: boolean; emptyText?: string; onRetry?: () => void; children: React.ReactNode }) {
   if (loading) return <p className="admin-state" role="status">Loading…</p>;
   if (error) {
     return (
@@ -30,7 +30,7 @@ export function LoadState({ loading, error, empty, onRetry, children }: { loadin
       </div>
     );
   }
-  if (empty) return <p className="admin-state">Nothing here right now.</p>;
+  if (empty) return <p className="admin-state">{emptyText ?? "Nothing here right now."}</p>;
   return <>{children}</>;
 }
 
