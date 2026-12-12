@@ -231,12 +231,12 @@ The API returns `media` already sorted: primary first, then by `displayOrder`, t
 
 | Prefix | Created by | Notes |
 |---|---|---|
-| `seed/<listingId>/cover.jpg` | the seed script | Demo photos for the 8 seeded listings |
+| `seed/<listingId>/cover.jpg` | the seed script | Demo photos for the 2 seeded short-term listings |
 | `external/<listingId>/cover-<uuid>` | the "Cover photo URL" form field | A link to an image hosted elsewhere |
 | `listings/<listingId>/…` | R2 upload (teammate's `features/interactive-map`) | Uploaded files |
 
 ### 6.3 Seed script (`apps/api/prisma/seed.ts`, `seed-media.ts`)
-- Adds one cover photo to each seeded listing (`b1000000-…-0001` to `0008`): 6 apartments/rooms, the Gulshan event space and the Banani short stay. Each photo is a high-resolution Unsplash image that was checked to load (HTTP 200, JPEG).
+- **Module 1 (short-term) only.** Adds one cover photo to each seeded short-term listing: `b1000000-…-0007` (Event Space in Gulshan) and `…-0008` (Furnished Short Stay in Banani). Long-term rental listings belong to Labiba's long-term module, so the seed never touches them; as a safety net it also skips any listing whose `listingType` is not `SHORT_TERM`. Each photo is a high-resolution Unsplash image that was checked to load (HTTP 200, JPEG).
 - **Idempotent:** it upserts by `storageKey`, so running it twice changes nothing. If a listing already has another primary photo (for example an upload), the seed photo goes after it instead of replacing it.
 - Missing listings are skipped, not created.
 - Run with `pnpm --filter @rent-nest/api db:seed`. **Careful:** `apps/api/.env` points at the shared Neon database, so this writes to the team's database.
@@ -258,7 +258,7 @@ The API returns `media` already sorted: primary first, then by `displayOrder`, t
 
 ### 6.6 Test it
 1. (Only with team approval, since it writes to Neon) run `pnpm --filter @rent-nest/api db:seed`. It prints how many photos were seeded and skipped.
-2. Open `/listings` and `/dashboard`: the seeded listings show photos.
+2. Open `/listings` and `/dashboard`: the two seeded short-term listings show photos; long-term listings keep the green gradient until they have their own photos.
 3. Open `/listings/b1000000-0000-4000-8000-000000000007`: the banquet hall photo is the hero.
 4. Edit one of your venues, paste an `https://images.unsplash.com/...` link into **Cover photo URL**, check the preview and save. Its status becomes Pending review (if it was published).
 5. Clear the field and save: the placeholder gradient comes back.
@@ -269,3 +269,4 @@ The API returns `media` already sorted: primary first, then by `displayOrder`, t
 - `pnpm typecheck` and `pnpm build`: passed for API and web.
 - A read-only check of Neon confirmed the 8 seeded listings exist and have no photos yet.
 - 2026-12-13, with approval: the photo seed step was run on the shared Neon database (8 seeded, 0 skipped). A read-only check confirmed one cover photo per seeded listing.
+- 2026-12-13, scope change: photos were limited to Module 1 short-term listings. The 6 seed photos on long-term listings (`…-0001` to `…-0006`) were deleted from Neon (uploaded photos untouched), and the seed now covers only `…-0007` and `…-0008`. The cover photo URL field is only on the short-term venue form, and the API accepts it only for short-term listings.
