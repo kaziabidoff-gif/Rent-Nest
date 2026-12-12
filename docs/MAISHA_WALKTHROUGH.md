@@ -268,3 +268,4 @@ The API returns `media` already sorted: primary first, then by `displayOrder`, t
 - `pnpm --filter @rent-nest/api test`: 11/11 passed (new `cover-photo.test.ts`).
 - `pnpm typecheck` and `pnpm build`: passed for API and web.
 - A read-only check of Neon confirmed the 8 seeded listings exist and have no photos yet.
+- 2026-12-13, with approval: the photo seed step was run on the shared Neon database (8 seeded, 0 skipped). A read-only check confirmed one cover photo per seeded listing.
