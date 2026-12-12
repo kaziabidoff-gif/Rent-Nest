@@ -95,15 +95,17 @@ export function coverImageUrl(media: ListingMedia[] | undefined): string | null 
   return list.find((m) => m.isPrimary && m.mediaType === "IMAGE")?.fileUrl ?? list.find((m) => m.mediaType === "IMAGE")?.fileUrl ?? null;
 }
 
+// Listing reads are never cached: a cached copy (kept on disk in .next/cache, even across restarts)
+// hid newly added photos and provider edits until a second reload.
 export async function getListings(query = ""): Promise<Listing[]> {
-  const response = await fetch(`${baseUrl}/api/v1/listings${query}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${baseUrl}/api/v1/listings${query}`, { cache: "no-store" });
   if (!response.ok) throw new Error("LISTINGS_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing[] };
   return body.data;
 }
 
 export async function getListing(id: string): Promise<Listing | null> {
-  const response = await fetch(`${baseUrl}/api/v1/listings/${encodeURIComponent(id)}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${baseUrl}/api/v1/listings/${encodeURIComponent(id)}`, { cache: "no-store" });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("LISTING_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing };
