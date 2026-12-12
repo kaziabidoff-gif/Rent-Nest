@@ -102,6 +102,8 @@ export type ShortTermListingPayload = {
   cancellationPolicy: string | null;
   extraCharges: Array<{ name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean }>;
   amenityIds: string[];
+  /** Optional https link to a cover photo, stored as the listing's primary ListingMedia image; null removes it. */
+  coverPhotoUrl: string | null;
 };
 
 export type LongTermListingPayload = {

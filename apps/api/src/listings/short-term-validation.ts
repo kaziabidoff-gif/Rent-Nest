@@ -1,6 +1,7 @@
 import { DurationUnit, ExtraChargeType, ListingStatus, PricingUnit, ShortTermCategory } from "@prisma/client";
 import { ValidationError, type FieldIssue } from "./errors";
 import { isUuid } from "../lib/uuid";
+import { COVER_PHOTO_FIELD, parseCoverPhotoUrl } from "./cover-photo";
 
 export type ExtraChargeInput = {
   name: string;
@@ -298,38 +299,50 @@ export function parseShortTermListing(raw: Record<string, unknown>): ShortTermLi
   };
 }
 
-export type CreateShortTermRequest = { listing: ShortTermListingInput; status: "DRAFT" | "PENDING_REVIEW" };
+export type CreateShortTermRequest = {
+  listing: ShortTermListingInput;
+  status: "DRAFT" | "PENDING_REVIEW";
+  /** Optional cover photo URL (stored as the primary ListingMedia row); null or absent = no cover. */
+  coverPhotoUrl: string | null;
+};
 
 export function parseCreateShortTermRequest(body: unknown): CreateShortTermRequest {
   if (!isPlainObject(body)) throw new ValidationError([{ field: "body", message: "Request body must be a JSON object." }]);
   const issues: FieldIssue[] = [];
-  rejectUnknownFields(issues, body, [...SHORT_TERM_LISTING_FIELDS, "status"]);
+  rejectUnknownFields(issues, body, [...SHORT_TERM_LISTING_FIELDS, COVER_PHOTO_FIELD, "status"]);
   const status = body.status === undefined ? ListingStatus.DRAFT : readEnum(issues, body.status, "status", [ListingStatus.DRAFT, ListingStatus.PENDING_REVIEW] as const);
+  const cover = parseCoverPhotoUrl(body[COVER_PHOTO_FIELD]);
+  if (cover.issue) issues.push({ field: COVER_PHOTO_FIELD, message: cover.issue });
   if (issues.length > 0 || !status) throw new ValidationError(issues);
-  return { listing: parseShortTermListing(body), status };
+  return { listing: parseShortTermListing(body), status, coverPhotoUrl: cover.value ?? null };
 }
 
 export type UpdateShortTermRequest = {
   /** Listing fields present in the request body (not yet validated as a whole). */
   changes: Record<string, unknown>;
   status: ProviderEditableStatus | null;
+  /** undefined = leave the cover photo alone; null = remove the URL cover; string = set it. */
+  coverPhotoUrl: string | null | undefined;
 };
 
 export function parseUpdateShortTermRequest(body: unknown): UpdateShortTermRequest {
   if (!isPlainObject(body)) throw new ValidationError([{ field: "body", message: "Request body must be a JSON object." }]);
   const issues: FieldIssue[] = [];
-  rejectUnknownFields(issues, body, [...SHORT_TERM_LISTING_FIELDS, "status"]);
+  rejectUnknownFields(issues, body, [...SHORT_TERM_LISTING_FIELDS, COVER_PHOTO_FIELD, "status"]);
   const status =
     body.status === undefined
       ? null
       : readEnum(issues, body.status, "status", [ListingStatus.DRAFT, ListingStatus.PENDING_REVIEW, ListingStatus.ARCHIVED] as const);
-  const { status: _status, ...changes } = body;
-  if (Object.keys(changes).length === 0 && body.status === undefined) {
+  const { status: _status, [COVER_PHOTO_FIELD]: rawCover, ...changes } = body;
+  const cover = parseCoverPhotoUrl(rawCover);
+  if (cover.issue) issues.push({ field: COVER_PHOTO_FIELD, message: cover.issue });
+  const coverChanged = rawCover !== undefined;
+  if (Object.keys(changes).length === 0 && body.status === undefined && !coverChanged) {
     issues.push({ field: "body", message: "Provide at least one field to update." });
   }
-  if (status === ListingStatus.ARCHIVED && Object.keys(changes).length > 0) {
+  if (status === ListingStatus.ARCHIVED && (Object.keys(changes).length > 0 || coverChanged)) {
     issues.push({ field: "status", message: "Archive a listing without changing other fields in the same request." });
   }
   if (issues.length > 0) throw new ValidationError(issues);
-  return { changes, status };
+  return { changes, status, coverPhotoUrl: cover.value };
 }

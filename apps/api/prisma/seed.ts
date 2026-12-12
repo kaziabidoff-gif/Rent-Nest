@@ -11,6 +11,7 @@ import {
   ShortTermCategory,
 } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { seedListingMedia } from "./seed-media";
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 
@@ -336,6 +337,10 @@ async function main() {
   }
 
   console.log(`\nDemo seed complete: ${listings.length} listings.`);
+
+  // One idempotent cover photo per seeded listing (ListingMedia, storageKey seed/<listingId>/cover.jpg).
+  const photos = await seedListingMedia(prisma);
+  console.log(`Listing photos: ${photos.seeded} seeded, ${photos.skipped} skipped.`);
 }
 
 main()

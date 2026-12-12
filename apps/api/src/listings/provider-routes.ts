@@ -30,8 +30,8 @@ router.get("/", async (_req, res) => {
 
 router.post("/short-term", async (req, res) => {
   try {
-    const { listing, status } = parseCreateShortTermRequest(req.body);
-    const created = await createShortTermListing(clerkUserIdOf(res), listing, status);
+    const { listing, status, coverPhotoUrl } = parseCreateShortTermRequest(req.body);
+    const created = await createShortTermListing(clerkUserIdOf(res), listing, status, coverPhotoUrl);
     return res.status(201).json({ success: true, data: created });
   } catch (error) {
     return sendListingError(res, error);
