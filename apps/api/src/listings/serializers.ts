@@ -1,8 +1,8 @@
 import type { ListingMedia, Prisma } from "@prisma/client";
 
 export const listingInclude = {
-  // Providers set the order explicitly; exactly one image is flagged isPrimary as the cover.
-  media: { orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }] },
+  // Cover (isPrimary) first, then the provider's order; createdAt breaks ties so the order is stable.
+  media: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }, { createdAt: "asc" }] },
   longTermDetails: true,
   shortTermDetails: true,
   extraCharges: { orderBy: [{ isMandatory: "desc" }, { name: "asc" }] },

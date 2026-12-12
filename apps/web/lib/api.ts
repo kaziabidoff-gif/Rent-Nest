@@ -102,6 +102,8 @@ export type ShortTermListingPayload = {
   cancellationPolicy: string | null;
   extraCharges: Array<{ name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean }>;
   amenityIds: string[];
+  /** Optional https link to a cover photo, stored as the listing's primary ListingMedia image; null removes it. */
+  coverPhotoUrl: string | null;
 };
 
 export type LongTermListingPayload = {
@@ -167,8 +169,10 @@ export function formatLocation(listing: Pick<Listing, "area" | "city">): string 
 
 // ---- Public reads ----
 
+// Listing reads are never cached: a cached copy (kept on disk in .next/cache, even across restarts)
+// hid newly added photos and provider edits until a second reload.
 export async function getListings(query = ""): Promise<Listing[]> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { cache: "no-store" });
   if (!response.ok) throw new Error("LISTINGS_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing[] };
   return body.data;
@@ -176,7 +180,7 @@ export async function getListings(query = ""): Promise<Listing[]> {
 
 /** Unified search: forwards the filter query string and returns one page of results with totals. */
 export async function searchListings(query = ""): Promise<ListingPage> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings${query}`, { cache: "no-store" });
   const body = (await response.json().catch(() => null)) as
     | { success: true; data: Listing[]; pagination: Pagination }
     | { success: false; error?: { code?: string; message?: string; details?: FieldIssue[] } }
@@ -189,7 +193,7 @@ export async function searchListings(query = ""): Promise<ListingPage> {
 }
 
 export async function getListing(id: string): Promise<Listing | null> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`, { next: { revalidate: 30 } });
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`, { cache: "no-store" });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("LISTING_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing };

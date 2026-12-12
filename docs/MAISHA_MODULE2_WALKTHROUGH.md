@@ -351,3 +351,44 @@ corepack pnpm --filter @rent-nest/web dev     # website on http://localhost:3000
   - `/favourites`, `/dashboard` and the detail page (with the labelled heart) returned 200.
 - **Not yet done:** the sign-in redirect from a heart and saving/un-saving with a real Clerk session in the browser (steps 5–9 above).
 - **Mobile:** the Explore tab still reads `data` from `GET /api/v1/listings`, which now holds the first 20 results (previously up to 50).
+
+---
+
+## 10. Listing photos merged from Module 1 (2026-12-13)
+
+Module 1 gained listing photos on `maisha/short-term-venue-listings` (commit `3903d69`); that branch was then merged into this one. The full explanation (storageKey prefixes, seed script, cover photo URL rules) is in `docs/MAISHA_WALKTHROUGH.md` §6. What matters for Module 2:
+
+### 10.1 How the merge was resolved
+| File | Resolution |
+|---|---|
+| `apps/api/prisma/seed.ts` | Both branches added this file. Kept the teammate's full demo seed and added a final step that calls `seedListingMedia(prisma)` from `seed-media.ts`, so one `db:seed` run creates the demo listings and their cover photos. |
+| `apps/api/src/listings/validation.ts` | Kept the teammate's long-term validator unchanged. The `coverPhotoUrl` parsing was applied to `short-term-validation.ts` (Module 1's validator after the rename), and `cover-photo.test.ts` imports that file. |
+| `apps/api/src/listings/serializers.ts` | Media order is now `isPrimary` first, then `displayOrder`, then `createdAt`. Safe for the teammate's gallery and media manager, which sort by `displayOrder` themselves. |
+| `apps/web/lib/api.ts` | Both branches had an identical `coverImageUrl`; one copy kept. |
+| `/listings`, `/dashboard`, `/listings/[id]` | Kept the Module 2 versions. They already show covers through the shared `ListingCard` → `ListingCover` and the teammate's `ListingGallery`. Module 1's `ListingPhoto` component was removed on this branch because nothing uses it. |
+| `docs/progress-tracker.md` | Kept every Module 2 line; added the photo lines. |
+
+### 10.2 Where photos appear on this branch
+- **Cards** on `/listings`, `/dashboard` and `/favourites`: `apps/web/app/components/listing-card.tsx` → `ListingCover` (`apps/web/components/listings/listing-cover.tsx`). Same rule: primary image, else the first image, else the gradient with the category label.
+- **Detail page:** the teammate's `ListingGallery`.
+- **Map** popups and thumbnails use the same `coverImageUrl`.
+- Search results and saved favourites go through the same serializer, so they carry `media` with the cover first.
+
+### 10.3 Test it
+1. (Only with team approval, since it writes to Neon) run `pnpm --filter @rent-nest/api db:seed`.
+2. `/listings`: the two seeded short-term listings show photos. Filter to **Stays** or **Venues**: the Banani stay and Gulshan event space show their photos. Long-term listings keep the green gradient unless they have their own uploaded photos.
+3. Save a listing with the heart, then open `/favourites`: the saved card shows the same photo.
+4. On `/provider/venues/[id]/edit`, set a **Cover photo URL** and save; after review/publish the new photo appears on the cards.
+
+### 10.4 Checks run on the merged branch (2026-12-13)
+- `pnpm --filter @rent-nest/api test`: 81/81 passed (70 earlier + 11 cover photo tests).
+- `pnpm typecheck`: passed (API, web, mobile).
+- `pnpm lint`: 0 errors, the same 6 `<img>` warnings as before.
+- `pnpm build`: passed (API and web).
+- Not done yet: running the seed (waits for approval) and looking at the photos in a browser.
+
+### 10.5 Scope: short-term listings only (2026-12-13)
+- Photo seeding and the cover photo URL are **Module 1 (short-term) only**. Long-term rental listings belong to Labiba's long-term listings module.
+- The seed covers only `b1000000-…-0007` (Event Space in Gulshan) and `…-0008` (Furnished Short Stay in Banani), and skips any listing that is not `SHORT_TERM`. The 6 seed photos that had been added to long-term listings were deleted from Neon; Labiba's uploaded photos were not touched.
+- The cover photo URL field is only on the short-term venue form (`/provider/venues/...`). The long-term form on `/dashboard/listings` is unchanged and keeps its own upload manager. The API accepts `coverPhotoUrl` only on the short-term create and edit routes.
+- Cards stay generic: `ListingCard` → `ListingCover` shows a cover for any listing that has `media`, so long-term listings get photos automatically once Labiba's uploads exist.
