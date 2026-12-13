@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={lang} className={`${latin.variable} ${bangla.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
-        <ClerkProvider>
+        <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY}>
           <I18nProvider lang={lang} dict={getDictionary(lang)}>
             <AppUserProvider>
               <FavouritesProvider>

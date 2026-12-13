@@ -5,7 +5,11 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
  * available to server components (used by `/` to tell signed-in visitors from signed-out ones).
  * It protects nothing by itself: pages guide users, and the API enforces every permission.
  */
-export default clerkMiddleware();
+// The publishable key is public by design. Accept either variable name so hosts that refuse a
+// NEXT_PUBLIC_ name for it can still supply CLERK_PUBLISHABLE_KEY.
+const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY;
+
+export default clerkMiddleware({ publishableKey });
 
 export const config = {
   matcher: [
