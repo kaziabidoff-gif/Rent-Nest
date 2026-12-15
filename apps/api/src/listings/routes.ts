@@ -9,6 +9,7 @@ const listingInclude = {
   longTermDetails: true,
   shortTermDetails: true,
   amenities: { include: { amenity: true } },
+  provider: { select: { businessName: true, user: { select: { firstName: true, lastName: true } } } },
 };
 
 type ListingWithDetails = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
@@ -16,6 +17,7 @@ type ListingWithDetails = Prisma.ListingGetPayload<{ include: typeof listingIncl
 function serializeListing(listing: ListingWithDetails) {
   return {
     ...listing,
+    provider: { displayName: listing.provider.businessName ?? [listing.provider.user.firstName, listing.provider.user.lastName].filter(Boolean).join(" ") },
     price: listing.price.toString(),
     latitude: listing.latitude?.toString() ?? null,
     longitude: listing.longitude?.toString() ?? null,
