@@ -1,8 +1,15 @@
 import "dotenv/config";
 import app from "./app";
 import { prisma } from "./db";
+import { runBookingLifecycle } from "./bookings/routes";
 
 const PORT = Number(process.env.PORT) || 4000;
+
+const bookingLifecycle = setInterval(() => {
+  void runBookingLifecycle().catch((error) => console.error("Booking lifecycle update failed", error));
+}, 60_000);
+bookingLifecycle.unref();
+void runBookingLifecycle().catch((error) => console.error("Booking lifecycle update failed", error));
 
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Rent & Nest API running on port ${PORT}`);
@@ -12,6 +19,7 @@ async function shutdown(signal: string) {
   console.log(`${signal} received. Shutting down...`);
 
   server.close(async () => {
+    clearInterval(bookingLifecycle);
     await prisma.$disconnect();
     process.exit(0);
   });

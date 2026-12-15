@@ -3,10 +3,10 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-Customer Explore Dashboard implementation
+Short-Term Booking Requests & Cancellation implementation
 
 ## Current Goal
-Deliver the authenticated customer Explore Dashboard on top of the existing Clerk and listings foundations.
+Complete the short-term booking and cancellation flow on the existing Clerk, Express, Prisma, and Next.js foundations.
 
 ## Completed
 - Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
@@ -26,28 +26,33 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - Changed Clerk sign-in and sign-up fallback redirects to `/dashboard` after successful authentication.
 
 ## In Progress
+- Short-term booking API, database protection, lifecycle updates, in-app notifications, customer/provider pages, and focused domain tests are implemented on `feature/short-term-booking-request`.
+- Non-production database migration and end-to-end authorization/notification/concurrency verification remain pending.
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
 - Web authentication UI is wired to Clerk components but requires the environment keys to exercise sign-in/sign-up locally.
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
 - Google OAuth completion, refresh persistence, new-user registration and authenticated API bootstrap need end-to-end verification with a real Clerk session; the implementation now exposes failures instead of silently treating a redirect as success.
 - API integration tests for Clerk token scenarios remain to be added.
-- Provider listing CRUD, media, availability, favourites, inquiries, bookings and payments remain outside this initial web foundation.
+- Provider listing CRUD, media, favourites, and payments remain outside this implementation.
 
 ## Up Next
-- Configure `apps/web/.env` from the safe placeholders and run the API plus web dev servers together.
-- Add listing API tests and seeded development records without touching production Neon data.
-- Add isolated API tests with mocked Clerk and Prisma dependencies for missing/invalid/valid tokens, bootstrap concurrency, conflicts, inactive users, and role-escalation attempts.
+- Apply and validate the booking migration in a non-production PostgreSQL database.
+- Add database-backed tests for booking ownership, cancellation, provider decisions, notifications and concurrent overlapping requests.
+- Verify the web flow with Clerk customer/provider test accounts.
 
 ## Architecture Decisions
 - Clerk remains the only authentication provider; the backend maps the verified Clerk subject to the application `User`.
-- No Prisma schema or migration change was required: the existing schema already provides unique Clerk IDs/emails, `isActive`, and unique user-role assignments.
+- Booking persistence adds a nullable unique idempotency key and a PostgreSQL migration with booking-range and exclusive-inventory constraints.
 - Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
+- Booking policy and API contract are recorded in `docs/feature-spec/06-Short-term-booking.md`.
+- Exclusive inventory uses a PostgreSQL exclusion constraint for pending-provider and confirmed bookings; online payment is not part of this implementation.
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
-- The API package currently has no test script or test files.
+- Database-backed authorization, notification, migration, and concurrency checks require a non-production PostgreSQL database and Clerk test accounts.
 
 ## Session Notes
+- 2026-12-16: Implemented the short-term booking flow on `feature/short-term-booking-request`: server availability/price calculation, customer create/list/detail/cancel routes, provider list/approve/reject routes, notification records, 24-hour expiry and completion lifecycle, customer/provider screens, idempotency and PostgreSQL overlap protection. Prisma generation/schema validation, workspace typecheck/build, and 6 domain tests passed. Migration has not been applied; DB/Clerk integration tests remain outstanding.
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
 - Verification run on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm build` passed for API and web. `pnpm install` completed after network permission; pnpm reported the optional Clerk shared build script as ignored.
 - Core 3 verification run on 2026-12-08: official upgrade CLI completed; `pnpm typecheck` passed; `pnpm build` passed for API and web using a temporary syntactically valid publishable-key shape; no real credentials were read or committed.
@@ -63,4 +68,4 @@ Deliver the authenticated customer Explore Dashboard on top of the existing Cler
 - Changes are uncommitted in the working tree; no commit was created.
 
 ## Feature Finalization
-- Backend implementation is complete for this scope; finalization remains pending API test coverage and review.
+- Short-term booking implementation and in-memory domain coverage are complete. Applying the migration and database-backed integration checks remain pending a non-production PostgreSQL/Clerk test environment.

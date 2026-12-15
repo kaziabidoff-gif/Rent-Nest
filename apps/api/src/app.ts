@@ -5,6 +5,7 @@ import { clerkMiddleware } from "@clerk/express";
 import { prisma } from "./db";
 import authRoutes from "./auth/routes";
 import listingRoutes from "./listings/routes";
+import bookingRoutes, { availabilityRouter } from "./bookings/routes";
 
 const app = express();
 
@@ -50,5 +51,7 @@ app.get("/health/ready", async (_req, res) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/listings", listingRoutes);
+app.use("/api/v1/listings", availabilityRouter);
+app.use("/api/v1/bookings", bookingRoutes);
 
 export default app;
