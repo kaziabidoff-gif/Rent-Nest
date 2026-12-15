@@ -6,6 +6,7 @@ import { prisma } from "./db";
 import authRoutes from "./auth/routes";
 import listingRoutes from "./listings/routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
+import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
 
 const app = express();
 
@@ -53,5 +54,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/listings", availabilityRouter);
 app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1", publicReviewRouter);
+app.use("/api/v1/reviews", reviewRoutes);
 
 export default app;

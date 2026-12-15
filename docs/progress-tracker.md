@@ -3,10 +3,10 @@
 > Updated after every development session. Record only actual progress and verified decisions.
 
 ## Current Phase
-Short-Term Booking Requests & Cancellation implementation
+Reviews & Ratings implementation
 
 ## Current Goal
-Complete the short-term booking and cancellation flow on the existing Clerk, Express, Prisma, and Next.js foundations.
+Complete verified customer reviews and ratings on the existing Clerk, Express, Prisma, and Next.js foundations.
 
 ## Completed
 - Added `@clerk/express` to `apps/api` and updated the pnpm lockfile.
@@ -26,6 +26,9 @@ Complete the short-term booking and cancellation flow on the existing Clerk, Exp
 - Changed Clerk sign-in and sign-up fallback redirects to `/dashboard` after successful authentication.
 
 ## In Progress
+- Review API, completed-booking eligibility, server-side Gemini audit hook, manual moderation/report queue, listing rating summaries, and customer review screens are implemented on `feature/reviews-ratings`.
+- Review domain tests, workspace typecheck, Prisma validation/generation and production build passed. PostgreSQL migration and database-backed lifecycle checks remain pending.
+- Live Gemini flag behavior and authenticated Clerk customer/admin flows require configured non-production credentials.
 - Short-term booking API, database protection, lifecycle updates, in-app notifications, customer/provider pages, and focused domain tests are implemented on `feature/short-term-booking-request`.
 - Non-production database migration and end-to-end authorization/notification/concurrency verification remain pending.
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
@@ -36,6 +39,8 @@ Complete the short-term booking and cancellation flow on the existing Clerk, Exp
 - Provider listing CRUD, media, favourites, and payments remain outside this implementation.
 
 ## Up Next
+- Apply the reviews migration in a non-production PostgreSQL database and verify duplicate, ownership, report and moderation workflows end to end.
+- Verify Gemini flag handling with a test key and confirm administrator decisions and notifications in a Clerk test session.
 - Apply and validate the booking migration in a non-production PostgreSQL database.
 - Add database-backed tests for booking ownership, cancellation, provider decisions, notifications and concurrent overlapping requests.
 - Verify the web flow with Clerk customer/provider test accounts.
@@ -46,12 +51,16 @@ Complete the short-term booking and cancellation flow on the existing Clerk, Exp
 - Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
 - Booking policy and API contract are recorded in `docs/feature-spec/06-Short-term-booking.md`.
 - Exclusive inventory uses a PostgreSQL exclusion constraint for pending-provider and confirmed bookings; online payment is not part of this implementation.
+- Reviews are limited to completed short-term bookings, one per booking. Public ratings include only published, visible, non-deleted reviews.
+- Reviews publish immediately unless Gemini flags them for manual administrator review; AI failures are logged and follow the approved immediate-publish policy. Administrator decisions are persisted separately from AI flags.
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
 - Database-backed authorization, notification, migration, and concurrency checks require a non-production PostgreSQL database and Clerk test accounts.
+- Database-backed review authorization/moderation checks and live Gemini audit verification require a non-production PostgreSQL database, Clerk test sessions and a Gemini test key.
 
 ## Session Notes
+- 2026-12-16: Implemented the review/rating feature on `feature/reviews-ratings`: completed-short-term-booking eligibility; unique booking association; review create/list/edit/soft-delete/report routes; live average/count/distribution; paginated public listing section; customer review management; AI content audit logging and flag handling; administrator moderation queue and notifications. Prisma schema validation/generation, workspace typecheck/build and 11 domain tests passed. Database migration and authenticated/Gemini integration checks remain outstanding.
 - 2026-12-16: Implemented the short-term booking flow on `feature/short-term-booking-request`: server availability/price calculation, customer create/list/detail/cancel routes, provider list/approve/reject routes, notification records, 24-hour expiry and completion lifecycle, customer/provider screens, idempotency and PostgreSQL overlap protection. Prisma generation/schema validation, workspace typecheck/build, and 6 domain tests passed. Migration has not been applied; DB/Clerk integration tests remain outstanding.
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
 - Verification run on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm build` passed for API and web. `pnpm install` completed after network permission; pnpm reported the optional Clerk shared build script as ignored.
