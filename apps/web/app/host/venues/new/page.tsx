@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NewVenue } from "../../../components/venues/new-venue";
+import { NewVenue } from "../../../../features/venues/components/new-venue";
 
 export default function NewVenuePage() {
   return (

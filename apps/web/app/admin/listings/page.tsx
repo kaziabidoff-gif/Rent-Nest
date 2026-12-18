@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
-import { adminApi, formatDate, fullName } from "../../../lib/admin-api";
-import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../components/admin-ui";
-import { useAdminData } from "../components/use-admin-data";
+import { adminApi, formatDate, fullName } from "../../../features/admin/api";
+import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../../../features/admin/components/admin-ui";
+import { useAdminData } from "../../../features/admin/components/use-admin-data";
 
 type StatusFilter = "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "DRAFT" | "ARCHIVED" | "ALL";
 const STATUSES: Array<[StatusFilter, string]> = [["PENDING_REVIEW", "To review"], ["PUBLISHED", "Live"], ["REJECTED", "Rejected"], ["DRAFT", "Drafts"], ["ARCHIVED", "Archived"], ["ALL", "All"]];

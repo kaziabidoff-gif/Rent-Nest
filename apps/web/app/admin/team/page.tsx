@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { adminApi, fullName, type AdminUserSummary } from "../../../lib/admin-api";
-import { Feedback, LoadState, PageHead } from "../components/admin-ui";
-import { useConfirm } from "../components/confirm";
-import { useAdminAction, useAdminData } from "../components/use-admin-data";
+import { adminApi, fullName, type AdminUserSummary } from "../../../features/admin/api";
+import { Feedback, LoadState, PageHead } from "../../../features/admin/components/admin-ui";
+import { useConfirm } from "../../../features/admin/components/confirm";
+import { useAdminAction, useAdminData } from "../../../features/admin/components/use-admin-data";
 
 /** Admin team: who holds ADMIN, with grant and remove through the existing roles endpoint. The API protects the last admin. */
 export default function AdminTeamPage() {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AdminShell } from "./components/admin-shell";
-import "./admin.css";
+import { AdminShell } from "../../features/admin/components/admin-shell";
+import "../../features/admin/admin.css";
 
 export const metadata: Metadata = { title: "Admin · Rent & Nest", robots: { index: false, follow: false } };
 

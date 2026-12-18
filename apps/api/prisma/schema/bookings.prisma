@@ -1,0 +1,91 @@
+enum BookingStatus {
+  PENDING_PROVIDER
+  AWAITING_PAYMENT
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  COMPLETED
+}
+
+enum CancellationStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model AvailabilityRule {
+  id          String   @id @default(uuid()) @db.Uuid
+  listingId   String   @map("listing_id") @db.Uuid
+  dayOfWeek   Int      @map("day_of_week")
+  startTime   DateTime @map("start_time") @db.Time(6)
+  endTime     DateTime @map("end_time") @db.Time(6)
+  isAvailable Boolean  @default(true) @map("is_available")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, dayOfWeek])
+  @@map("availability_rules")
+}
+
+model BlockedPeriod {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  startAt   DateTime @map("start_at") @db.Timestamptz(6)
+  endAt     DateTime @map("end_at") @db.Timestamptz(6)
+  reason    String?  @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, startAt, endAt])
+  @@map("blocked_periods")
+}
+
+model Booking {
+  id                 String        @id @default(uuid()) @db.Uuid
+  bookingReference   String        @unique @map("booking_reference") @db.VarChar(40)
+  idempotencyKey     String?       @unique @map("idempotency_key") @db.VarChar(64)
+  listingId          String        @map("listing_id") @db.Uuid
+  customerId         String        @map("customer_id") @db.Uuid
+  startAt            DateTime      @map("start_at") @db.Timestamptz(6)
+  endAt              DateTime      @map("end_at") @db.Timestamptz(6)
+  guestCount         Int           @map("guest_count")
+  totalPrice         Decimal       @map("total_price") @db.Decimal(12, 2)
+  currency           String        @default("BDT") @db.Char(3)
+  status             BookingStatus @default(PENDING_PROVIDER)
+  providerResponseAt DateTime?     @map("provider_response_at") @db.Timestamptz(6)
+  expiresAt          DateTime?     @map("expires_at") @db.Timestamptz(6)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing       Listing               @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  customer      User                  @relation("BookingCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  cancellations BookingCancellation[]
+  payments      Payment[]
+  review        Review?
+
+  @@index([customerId, status, createdAt])
+  @@index([listingId, status, startAt, endAt])
+  @@index([status, expiresAt])
+  @@map("bookings")
+}
+
+model BookingCancellation {
+  id           String             @id @default(uuid()) @db.Uuid
+  bookingId    String             @map("booking_id") @db.Uuid
+  requestedBy  String             @map("requested_by") @db.Uuid
+  reason       String?            @db.Text
+  status       CancellationStatus @default(REQUESTED)
+  decisionNote String?            @map("decision_note") @db.Text
+  requestedAt  DateTime           @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedAt    DateTime?          @map("decided_at") @db.Timestamptz(6)
+
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  requester User    @relation("CancellationRequester", fields: [requestedBy], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, requestedAt])
+  @@map("booking_cancellations")
+}

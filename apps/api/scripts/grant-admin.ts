@@ -9,7 +9,7 @@
  */
 import "dotenv/config";
 import { UserRole } from "@prisma/client";
-import { prisma } from "../src/db";
+import { prisma } from "../src/core/db";
 
 async function main() {
   const email = process.argv[2]?.trim().toLowerCase();

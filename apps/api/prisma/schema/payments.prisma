@@ -1,0 +1,95 @@
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum PaymentType {
+  BOOKING
+  DEPOSIT
+  RENT
+  OTHER
+}
+
+enum PaymentMethod {
+  ONLINE
+  CASH
+}
+
+model Payment {
+  id                String  @id @default(uuid()) @db.Uuid
+  bookingId         String? @map("booking_id") @db.Uuid
+  rentalAgreementId String? @map("rental_agreement_id") @db.Uuid
+  customerId        String  @map("customer_id") @db.Uuid
+
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      String        @default("BDT") @db.Char(3)
+  paymentType   PaymentType   @map("payment_type")
+  paymentMethod PaymentMethod @map("payment_method")
+  status        PaymentStatus @default(PENDING)
+
+  gatewayName          String? @map("gateway_name") @db.VarChar(50)
+  gatewayTransactionId String? @map("gateway_transaction_id") @db.VarChar(191)
+
+  cashRecordedById String?   @map("cash_recorded_by_id") @db.Uuid
+  cashRecordedAt   DateTime? @map("cash_recorded_at") @db.Timestamptz(6)
+
+  paidAt    DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  booking         Booking?         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  rentalAgreement RentalAgreement? @relation(fields: [rentalAgreementId], references: [id], onDelete: Restrict)
+  customer        User             @relation("PaymentCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  cashRecordedBy  User?            @relation("CashPaymentRecorder", fields: [cashRecordedById], references: [id], onDelete: Restrict)
+
+  events  PaymentEvent[]
+  refunds Refund[]
+
+  @@unique([gatewayName, gatewayTransactionId])
+  @@index([bookingId, status])
+  @@index([rentalAgreementId, status])
+  @@index([customerId, createdAt])
+  @@index([cashRecordedById])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id             String    @id @default(uuid()) @db.Uuid
+  paymentId      String    @map("payment_id") @db.Uuid
+  gatewayEventId String    @unique @map("gateway_event_id") @db.VarChar(191)
+  eventType      String    @map("event_type") @db.VarChar(100)
+  payload        Json      @db.JsonB
+  processedAt    DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_events")
+}
+
+model Refund {
+  id              String       @id @default(uuid()) @db.Uuid
+  paymentId       String       @map("payment_id") @db.Uuid
+  amount          Decimal      @db.Decimal(12, 2)
+  reason          String       @db.Text
+  status          RefundStatus @default(PENDING)
+  gatewayRefundId String?      @map("gateway_refund_id") @db.VarChar(191)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, status])
+  @@map("refunds")
+}

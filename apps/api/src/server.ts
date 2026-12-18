@@ -1,7 +1,7 @@
 import "dotenv/config";
 import app from "./app";
-import { prisma } from "./db";
-import { runBookingLifecycle } from "./bookings/routes";
+import { prisma } from "./core/db";
+import { runBookingLifecycle } from "./modules/bookings/routes";
 
 const PORT = Number(process.env.PORT) || 4000;
 

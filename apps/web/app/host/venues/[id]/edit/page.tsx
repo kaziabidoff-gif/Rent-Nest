@@ -1,4 +1,4 @@
-import { VenueEditor } from "../../../../components/venues/venue-editor";
+import { VenueEditor } from "../../../../../features/venues/components/venue-editor";
 
 export default async function EditVenuePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

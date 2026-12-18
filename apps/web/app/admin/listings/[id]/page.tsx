@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { use, useState, type FormEvent } from "react";
-import { ListingGallery } from "../../../../components/listings/listing-gallery";
-import { adminApi, formatDate, fullName, type ModerationDecision } from "../../../../lib/admin-api";
-import { formatMoney, priceSuffix } from "../../../../lib/listing-format";
-import { Feedback, LoadState, PageHead, StatusBadge } from "../../components/admin-ui";
-import { useConfirm } from "../../components/confirm";
-import { useAdminAction, useAdminData } from "../../components/use-admin-data";
+import { ListingGallery } from "../../../../features/listings/components/listing-gallery";
+import { adminApi, formatDate, fullName, type ModerationDecision } from "../../../../features/admin/api";
+import { formatMoney, priceSuffix } from "../../../../features/listings/listing-format";
+import { Feedback, LoadState, PageHead, StatusBadge } from "../../../../features/admin/components/admin-ui";
+import { useConfirm } from "../../../../features/admin/components/confirm";
+import { useAdminAction, useAdminData } from "../../../../features/admin/components/use-admin-data";
 
 const DECISIONS: Array<[ModerationDecision, string, string]> = [
   ["APPROVED", "Approve and publish", "The listing goes live in search and on the map."],

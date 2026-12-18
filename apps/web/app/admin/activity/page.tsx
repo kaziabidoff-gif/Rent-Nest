@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { adminApi, formatDate, fullName } from "../../../lib/admin-api";
-import { LoadState, PageHead, Pager } from "../components/admin-ui";
-import { useAdminData } from "../components/use-admin-data";
+import { adminApi, formatDate, fullName } from "../../../features/admin/api";
+import { LoadState, PageHead, Pager } from "../../../features/admin/components/admin-ui";
+import { useAdminData } from "../../../features/admin/components/use-admin-data";
 
 const ACTIONS = ["USER_UPDATED", "USER_ROLES_CHANGED", "USER_ACTIVATED", "USER_DEACTIVATED", "HOST_APPROVED", "HOST_REJECTED", "HOST_RESET_PENDING", "LISTING_APPROVED", "LISTING_REJECTED", "LISTING_FLAGGED", "NOTIFICATION_SENT"];
 const TARGETS = ["USER", "PROVIDER_PROFILE", "LISTING", "NOTIFICATION"];
