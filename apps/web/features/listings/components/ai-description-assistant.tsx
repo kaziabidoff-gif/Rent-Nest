@@ -2,69 +2,11 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { generateListingDescription, type DescriptionLanguage, type DescriptionTone, type GenerateDescriptionPayload, type LongTermListingPayload } from "../api";
+import { generateListingDescription, type DescriptionLanguage, type DescriptionTone, type LongTermListingPayload } from "../api";
+import { type Recognition, recognitionConstructor, type VoiceLanguage, voiceLanguages, tones, outputLanguages, recognitionErrors, toRequest, describeError, subscribeNever, serverSupport, browserSupport } from "./ai-assistant-support";
 import "./ai-assistant.css";
 
 // Minimal Web Speech API types: TypeScript's DOM library does not ship SpeechRecognition.
-type RecognitionAlternative = { transcript: string };
-type RecognitionResult = { isFinal: boolean; length: number; [index: number]: RecognitionAlternative };
-type RecognitionEvent = { resultIndex: number; results: { length: number; [index: number]: RecognitionResult } };
-type RecognitionErrorEvent = { error: string };
-type Recognition = {
-  lang: string; continuous: boolean; interimResults: boolean;
-  onresult: ((event: RecognitionEvent) => void) | null;
-  onerror: ((event: RecognitionErrorEvent) => void) | null;
-  onend: (() => void) | null;
-  start(): void; stop(): void; abort(): void;
-};
-type RecognitionConstructor = new () => Recognition;
-
-function recognitionConstructor(): RecognitionConstructor | null {
-  if (typeof window === "undefined") return null;
-  const speechWindow = window as unknown as { SpeechRecognition?: RecognitionConstructor; webkitSpeechRecognition?: RecognitionConstructor };
-  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
-}
-
-type VoiceLanguage = "en-US" | "bn-BD";
-const voiceLanguages: Array<{ value: VoiceLanguage; label: string }> = [{ value: "en-US", label: "English (US)" }, { value: "bn-BD", label: "বাংলা (BD)" }];
-const tones: Array<{ value: DescriptionTone; label: string }> = [{ value: "professional", label: "Professional" }, { value: "family", label: "Family-Friendly" }, { value: "student", label: "Student / Bachelor" }];
-const outputLanguages: Array<{ value: DescriptionLanguage; label: string }> = [{ value: "en", label: "English" }, { value: "bn", label: "বাংলা" }];
-
-const recognitionErrors: Record<string, string> = {
-  "not-allowed": "Microphone access was blocked. Allow the microphone for this site in your browser settings and try again.",
-  "service-not-allowed": "Speech recognition is not allowed in this browser. Type your highlights instead.",
-  "no-speech": "No speech was detected. Click Speak and try again.",
-  "audio-capture": "No microphone was found. Check that one is connected.",
-  network: "Speech recognition needs an internet connection. Check your connection and try again.",
-  "language-not-supported": "This browser cannot recognise the selected language. Try the other language or type instead.",
-};
-
-/** Number fields in the form are strings; blank or non-numeric values are left out of the request. */
-function optionalNumber(value: string | number | null) {
-  if (value === null || value === "") return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function toRequest(form: LongTermListingPayload, extras: { tone: DescriptionTone; outputLanguage: DescriptionLanguage; highlights: string }): GenerateDescriptionPayload {
-  const text = (value: string) => value.trim() || undefined;
-  return {
-    title: text(form.title), propertyType: form.propertyType || undefined, city: text(form.city), area: text(form.area), streetAddress: text(form.address),
-    monthlyRent: optionalNumber(form.price),
-    // 0 bedrooms/bathrooms is the form's untouched default, so it is not sent as a fact.
-    bedrooms: form.bedrooms > 0 ? form.bedrooms : undefined, bathrooms: form.bathrooms > 0 ? form.bathrooms : undefined,
-    floorAreaSqFt: optionalNumber(form.floorAreaSqft), floorNumber: optionalNumber(form.floorNumber), minimumLeaseMonths: optionalNumber(form.minimumLeaseMonths),
-    securityDeposit: optionalNumber(form.securityDeposit), furnished: form.furnished, availableFrom: form.availableFrom || undefined,
-    tone: extras.tone, outputLanguage: extras.outputLanguage, highlights: text(extras.highlights),
-  };
-}
-
-function describeError(error: unknown) {
-  if (error instanceof ApiError && error.code === "AI_SERVICE_NOT_CONFIGURED") return "AI generation is unavailable: GEMINI_API_KEY is not configured on the API server (set it in apps/api/.env and restart the API).";
-  if (error instanceof ApiError && error.details.length) return `${error.message} ${error.details.map((item) => item.message).join(" ")}`;
-  return error instanceof Error ? error.message : "The description could not be generated. Please try again.";
-}
 
 type Props = {
   form: LongTermListingPayload;
@@ -72,15 +14,6 @@ type Props = {
   onGenerated: (description: string) => void;
 };
 
-type SpeechSupport = { recognition: boolean; synthesis: boolean };
-let cachedSupport: SpeechSupport | null = null;
-const subscribeNever = () => () => {};
-const serverSupport = (): SpeechSupport | null => null;
-/** Browser capabilities never change during a session, so one cached snapshot keeps useSyncExternalStore stable. */
-function browserSupport(): SpeechSupport {
-  cachedSupport ??= { recognition: recognitionConstructor() !== null, synthesis: "speechSynthesis" in window };
-  return cachedSupport;
-}
 
 export function AiDescriptionAssistant({ form, onGenerated }: Props) {
   const { getToken } = useAuth();

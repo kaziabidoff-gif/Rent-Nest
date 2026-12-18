@@ -1,8 +1,9 @@
 "use client";
 import "leaflet/dist/leaflet.css";
 import "../map.css";
+import "./map-explore.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import Link from "next/link";
 import { coverImageUrl, formatLocation, getListing, getMapListings, type Listing } from "../../listings/api";
@@ -17,33 +18,7 @@ import "../../listings/components/media.css";
 import { RadiusCircle } from "../components/base-map";
 import { DHAKA, NEARBY_RADIUS_M } from "../components/geo";
 import { pinLabel, pricePinIcon } from "../components/price-pin";
-
-const LOCATION_SEARCH_DEBOUNCE_MS = 400;
-const LOCATION_SEARCH_MIN_LENGTH = 3;
-
-type FlyTarget = { center: [number, number]; zoom: number };
-
-function Viewport({ onChange }: { onChange: (bounds: L.LatLngBounds, zoom: number) => void }) {
-  const map = useMap();
-  useMapEvents({ moveend: (event) => onChange(event.target.getBounds(), event.target.getZoom()) });
-  // Report the starting view too, so nearby places can load without the user moving the map first.
-  useEffect(() => onChange(map.getBounds(), map.getZoom()), [map, onChange]);
-  return null;
-}
-
-/** Moves the map to the latest requested target (selected listing, chosen location, or device position). */
-function FlyTo({ target }: { target: FlyTarget | null }) {
-  const map = useMap();
-  useEffect(() => {
-    if (target) map.flyTo(target.center, Math.max(map.getZoom(), target.zoom), { duration: 0.35 });
-  }, [target, map]);
-  return null;
-}
-
-
-function hasCoordinates(listing: Listing): listing is Listing & { publicLatitude: number; publicLongitude: number } {
-  return listing.publicLatitude !== null && listing.publicLongitude !== null;
-}
+import { LOCATION_SEARCH_DEBOUNCE_MS, LOCATION_SEARCH_MIN_LENGTH, type FlyTarget, Viewport, FlyTo, hasCoordinates } from "./map-search-parts";
 
 export default function MapSearch() {
   const [listings, setListings] = useState<Listing[]>([]);

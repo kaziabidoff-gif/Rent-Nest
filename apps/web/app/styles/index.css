@@ -1,0 +1,30 @@
+/*
+ * Rent & Nest UI system entry (docs/feature-spec/12-ui-ux-design-system.md). One file per concern, loaded in this
+ * order because later files restyle earlier ones. Colours: the eight brand colours only; tints are colour-mix().
+ *   tokens         design tokens (colour, radius, shadow, glass, easing, art)
+ *   surfaces/hydro component-owned cards + painted marbling (shared/ui/surfaces)
+ *   01..14         layers: glass, backdrop, shell, cards, controls, dashboard + map, phone, motion, a11y, ...
+ *   icon-motion    generated per-icon animations
+ *   glass variants clear / frost glass + hydro modifiers (shared/ui/surfaces)
+ *   pages          page-level panels (forms, detail, admin, bookings...) get the same glass, hydro and motion
+ */
+@import "./tokens.css";
+@import "../../shared/ui/surfaces/surfaces.css";
+@import "../../shared/ui/surfaces/hydro.css";
+@import "./01-glass.css";
+@import "./02-ambient-blobs.css";
+@import "./03-shell.css";
+@import "./04-cards-tiles.css";
+@import "./05-controls.css";
+@import "./06-dashboard-map.css";
+@import "./07-phone.css";
+@import "./08-motion.css";
+@import "./09-accessibility.css";
+@import "./10-ui-library.css";
+@import "./11-map-band-nav.css";
+@import "./12-reveal-placement.css";
+@import "./13-backdrop-art.css";
+@import "./14-backdrop-motifs.css";
+@import "./icon-motion.css";
+@import "../../shared/ui/surfaces/glass.css";
+@import "./pages.css";

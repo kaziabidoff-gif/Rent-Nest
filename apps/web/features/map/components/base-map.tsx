@@ -12,6 +12,7 @@ export function BaseMap({ children, className = "leaflet-map" }: { children?: Re
   return (
     <MapContainer center={DHAKA} zoom={12} scrollWheelZoom className={className}>
       <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <InvalidateOnResize />
       {children}
     </MapContainer>
   );
@@ -25,6 +26,19 @@ export function RadiusCircle({ center, radius }: { center: [number, number]; rad
 /** Small Forest dot at the user's own position. */
 export function UserDot({ position }: { position: [number, number] }) {
   return <Marker position={position} interactive={false} keyboard={false} icon={L.divIcon({ className: "pin-wrap", html: '<span class="user-dot"></span>', iconSize: [14, 14], iconAnchor: [7, 7] })} />;
+}
+
+/** Re-measures the map when its box changes size (the dashboard map can be expanded), so tiles never stay cropped. */
+export function InvalidateOnResize() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
 }
 
 /** Fits the map to the circle whenever its centre changes. */

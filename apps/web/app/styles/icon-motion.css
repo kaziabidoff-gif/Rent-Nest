@@ -1,0 +1,106 @@
+/*
+ * Icon motion: each icon plays a short animation that mirrors the task it stands for (bell rings, heart beats,
+ * pin hops, search sweeps...). Plays on hover/focus of its link, button or tile. Generated from one table; edit the
+ * table, not each rule. Transform/opacity only, and switched off by prefers-reduced-motion in design.css.
+ */
+.icon{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+@keyframes ic-bell{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}75%{transform:rotate(3deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="bell"]{transform-origin:top center;animation:ic-bell 800ms var(--ease-in-out) 1}
+@keyframes ic-heart{0%,100%{transform:scale(1)}20%{transform:scale(1.28)}40%{transform:scale(.96)}60%{transform:scale(1.18)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="heart"]{transform-origin:center;animation:ic-heart 700ms var(--ease-in-out) 1}
+@keyframes ic-search{0%,100%{transform:translate(0,0) rotate(0)}30%{transform:translate(2px,-2px) rotate(-14deg)}60%{transform:translate(-2px,1px) rotate(12deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="search"]{transform-origin:center;animation:ic-search 700ms var(--ease-in-out) 1}
+@keyframes ic-pin{0%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}55%{transform:translateY(0)}72%{transform:translateY(-2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="pin"]{transform-origin:bottom center;animation:ic-pin 650ms var(--ease-out) 1}
+@keyframes ic-map{0%,100%{transform:translateX(0) rotate(0)}40%{transform:translateX(2px) rotate(-5deg)}70%{transform:translateX(-1px) rotate(3deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="map"]{transform-origin:center;animation:ic-map 700ms var(--ease-in-out) 1}
+@keyframes ic-home{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-3px) scale(1.1)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="home"]{transform-origin:bottom center;animation:ic-home 520ms var(--ease-out) 1}
+@keyframes ic-stay{0%,100%{transform:translateY(0)}35%{transform:translateY(3px)}70%{transform:translateY(-2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="stay"]{transform-origin:center;animation:ic-stay 600ms var(--ease-in-out) 1}
+@keyframes ic-venue{0%,100%{transform:scale(1)}40%{transform:scale(1.14) translateY(-2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="venue"]{transform-origin:bottom center;animation:ic-venue 520ms var(--ease-out) 1}
+@keyframes ic-calendar{0%,100%{transform:rotateX(0)}40%{transform:rotateX(55deg) translateY(-1px)}70%{transform:rotateX(-12deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="calendar"]{transform-origin:top center;animation:ic-calendar 650ms var(--ease-in-out) 1}
+@keyframes ic-ticket{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}55%{transform:rotate(10deg)}80%{transform:rotate(-4deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="ticket"]{transform-origin:center;animation:ic-ticket 650ms var(--ease-in-out) 1}
+@keyframes ic-message{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-3px) scale(1.12)}65%{transform:translateY(0) scale(.97)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="message"]{transform-origin:center;animation:ic-message 600ms var(--ease-in-out) 1}
+@keyframes ic-inbox{0%,100%{transform:translateY(0)}40%{transform:translateY(3px)}70%{transform:translateY(-1px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="inbox"]{transform-origin:center;animation:ic-inbox 560ms var(--ease-in-out) 1}
+@keyframes ic-star{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(144deg) scale(1.22)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="star"]{transform-origin:center;animation:ic-star 750ms var(--ease-in-out) 1}
+@keyframes ic-spark{0%,100%{transform:scale(1) rotate(0)}40%{transform:scale(1.25) rotate(45deg)}70%{transform:scale(.92) rotate(90deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="spark"]{transform-origin:center;animation:ic-spark 750ms var(--ease-in-out) 1}
+@keyframes ic-wallet{0%,100%{transform:translateX(0)}30%{transform:translateX(3px)}60%{transform:translateX(-2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="wallet"]{transform-origin:center;animation:ic-wallet 560ms var(--ease-in-out) 1}
+@keyframes ic-chart{0%{transform:scaleY(.55)}60%{transform:scaleY(1.1)}100%{transform:scaleY(1)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="chart"]{transform-origin:bottom center;animation:ic-chart 650ms var(--ease-out) 1}
+@keyframes ic-eye{0%,100%{transform:scaleY(1)}40%,60%{transform:scaleY(.1)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="eye"]{transform-origin:center;animation:ic-eye 520ms var(--ease-in-out) 1}
+@keyframes ic-clock{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="clock"]{transform-origin:center;animation:ic-clock 900ms var(--ease-in-out) 1}
+@keyframes ic-arrow{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="arrow"]{transform-origin:center;animation:ic-arrow 520ms var(--ease-in-out) 1}
+@keyframes ic-plus{0%{transform:rotate(0)}100%{transform:rotate(180deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="plus"]{transform-origin:center;animation:ic-plus 450ms var(--ease-in-out) 1}
+@keyframes ic-close{0%{transform:rotate(0)}100%{transform:rotate(90deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="close"]{transform-origin:center;animation:ic-close 350ms var(--ease-in-out) 1}
+@keyframes ic-menu{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.7)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="menu"]{transform-origin:center;animation:ic-menu 400ms var(--ease-in-out) 1}
+@keyframes ic-check{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="check"]{transform-origin:center;animation:ic-check 450ms var(--ease-out) 1}
+@keyframes ic-alert{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="alert"]{transform-origin:bottom center;animation:ic-alert 500ms var(--ease-in-out) 1}
+@keyframes ic-sports{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="sports"]{transform-origin:center;animation:ic-sports 800ms var(--ease-in-out) 1}
+@keyframes ic-games{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-10deg) scale(1.1)}50%{transform:rotate(8deg) scale(1.1)}75%{transform:rotate(-4deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="games"]{transform-origin:center;animation:ic-games 600ms var(--ease-in-out) 1}
+@keyframes ic-compass{0%{transform:rotate(0)}60%{transform:rotate(200deg)}100%{transform:rotate(180deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="compass"]{transform-origin:center;animation:ic-compass 800ms var(--ease-in-out) 1}
+@keyframes ic-layers{0%,100%{transform:translateY(0)}35%{transform:translateY(-3px)}70%{transform:translateY(1px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="layers"]{transform-origin:center;animation:ic-layers 560ms var(--ease-in-out) 1}
+@keyframes ic-key{0%,100%{transform:rotate(0)}40%{transform:rotate(-28deg)}70%{transform:rotate(10deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="key"]{transform-origin:center;animation:ic-key 600ms var(--ease-in-out) 1}
+@keyframes ic-shield{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="shield"]{transform-origin:center;animation:ic-shield 500ms var(--ease-out) 1}
+@keyframes ic-bulb{0%,100%{transform:scale(1);opacity:1}40%{transform:scale(1.2)}55%{opacity:.7}75%{opacity:1}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="bulb"]{transform-origin:center;animation:ic-bulb 700ms var(--ease-in-out) 1}
+@keyframes ic-users{0%,100%{transform:scale(1)}40%{transform:scale(1.15)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="users"]{transform-origin:center;animation:ic-users 500ms var(--ease-out) 1}
+@keyframes ic-user{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="user"]{transform-origin:center;animation:ic-user 520ms var(--ease-out) 1}
+@keyframes ic-bed{0%,100%{transform:translateY(0)}40%{transform:translateY(2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="bed"]{transform-origin:center;animation:ic-bed 520ms var(--ease-in-out) 1}
+@keyframes ic-bath{0%,100%{transform:translateY(0)}40%{transform:translateY(-2px) rotate(-4deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="bath"]{transform-origin:center;animation:ic-bath 560ms var(--ease-in-out) 1}
+@keyframes ic-area{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="area"]{transform-origin:center;animation:ic-area 520ms var(--ease-in-out) 1}
+@keyframes ic-tag{0%,100%{transform:rotate(0)}40%{transform:rotate(14deg)}70%{transform:rotate(-8deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="tag"]{transform-origin:top left;animation:ic-tag 600ms var(--ease-in-out) 1}
+@keyframes ic-sliders{0%,100%{transform:translateX(0)}40%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="sliders"]{transform-origin:center;animation:ic-sliders 560ms var(--ease-in-out) 1}
+@keyframes ic-logout{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="logout"]{transform-origin:center;animation:ic-logout 500ms var(--ease-in-out) 1}
+@keyframes ic-info{0%,100%{transform:scale(1)}40%{transform:scale(1.2)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="info"]{transform-origin:center;animation:ic-info 480ms var(--ease-out) 1}
+@keyframes ic-sun{0%{transform:rotate(0)}100%{transform:rotate(90deg)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="sun"]{transform-origin:center;animation:ic-sun 700ms var(--ease-in-out) 1}
+@keyframes ic-crosshair{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.18)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="crosshair"]{transform-origin:center;animation:ic-crosshair 650ms var(--ease-in-out) 1}
+@keyframes ic-expand{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="expand"]{transform-origin:center;animation:ic-expand 480ms var(--ease-in-out) 1}
+@keyframes ic-shrink{0%,100%{transform:scale(1)}50%{transform:scale(.78)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="shrink"]{transform-origin:center;animation:ic-shrink 480ms var(--ease-in-out) 1}
+@keyframes ic-chevron{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="chevron"]{transform-origin:center;animation:ic-chevron 450ms var(--ease-in-out) 1}
+@keyframes ic-sofa{0%,100%{transform:translateY(0)}40%{transform:translateY(-2px)}}
+:is(a,button,summary,.stat-card,.action-tile,.card-shell,.landing-card,.easier-card,.section-card-head,.icon-badge-host):is(:hover,:focus-visible) .icon[data-icon="sofa"]{transform-origin:center;animation:ic-sofa 520ms var(--ease-out) 1}
+/* Status icons that keep working while a task is in progress or something needs attention. */
+@keyframes ic-idle-ring{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(14deg)}94%{transform:rotate(-12deg)}97%{transform:rotate(6deg)}}
+.nav-bell:has(.nav-badge) .icon[data-icon="bell"]{transform-origin:top center;animation:ic-idle-ring 7s var(--ease-in-out) 2s infinite}
+@keyframes ic-spin{to{transform:rotate(360deg)}}
+.map-locate:disabled .icon[data-icon="crosshair"]{animation:ic-spin 1s linear infinite}
+.favourite-button.saved .icon[data-icon="heart"]{animation:ic-heart 700ms var(--ease-in-out) 1}
+}

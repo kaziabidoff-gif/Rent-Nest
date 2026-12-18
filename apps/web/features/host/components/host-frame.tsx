@@ -12,21 +12,22 @@ import { StatCard } from "../../dashboard/components/stat-card";
 import { NearbyPanel } from "../../map/components/nearby-panel";
 import { NearbyProvider } from "../../map/components/nearby-provider";
 import { useAppUser } from "../../../shared/shell/use-app-user";
+import { IconBadge } from "../../../shared/ui/surfaces";
 import { ErrorState, Skeleton } from "../../../shared/ui/states";
 import { HostListingsProvider, useHostListings } from "./host-listings";
 
 const TABS: DashTab[] = [
-  { href: "/host", label: "tab.overview", exact: true },
-  { href: "/host/listings", label: "tab.listings" },
-  { href: "/host/venues", label: "tab.venues" },
-  { href: "/host/experiences", label: "tab.experiences" },
-  { href: "/host/bookings", label: "tab.bookings" },
-  { href: "/host/inquiries", label: "tab.inquiries" },
-  { href: "/host/visits", label: "tab.visits" },
-  { href: "/host/calendar", label: "tab.calendar" },
-  { href: "/host/inbox", label: "tab.inbox" },
-  { href: "/host/earnings", label: "tab.earnings" },
-  { href: "/host/profile", label: "tab.profile" },
+  { href: "/host", label: "tab.overview", icon: "chart", group: "discover", exact: true },
+  { href: "/host/listings", label: "tab.listings", icon: "list", group: "manage" },
+  { href: "/host/venues", label: "tab.venues", icon: "venue", group: "manage" },
+  { href: "/host/experiences", label: "tab.experiences", icon: "spark", group: "manage" },
+  { href: "/host/bookings", label: "tab.bookings", icon: "ticket", group: "activity" },
+  { href: "/host/inquiries", label: "tab.inquiries", icon: "message", group: "activity" },
+  { href: "/host/visits", label: "tab.visits", icon: "calendar", group: "activity" },
+  { href: "/host/calendar", label: "tab.calendar", icon: "clock", group: "activity" },
+  { href: "/host/inbox", label: "tab.inbox", icon: "inbox", group: "activity" },
+  { href: "/host/earnings", label: "tab.earnings", icon: "wallet", group: "account" },
+  { href: "/host/profile", label: "tab.profile", icon: "user", group: "account" },
 ];
 
 const TIPS: DictKey[] = ["tip.1", "tip.2", "tip.3"];
@@ -39,15 +40,15 @@ function HostCards() {
   const [tip] = useState<DictKey>(() => TIPS[Math.floor(Date.now() / 86_400_000) % TIPS.length] as DictKey);
   return (
     <>
-      <StatCard label={t("card.attention")} state={status} value={count("DRAFT", "REJECTED")} href="/host" onRetry={retry} />
-      <StatCard label={t("card.live")} state={status} value={count("PUBLISHED")} href="/host/listings" onRetry={retry} />
-      <StatCard label={t("card.review")} state={status} value={count("PENDING_REVIEW")} onRetry={retry} />
-      <StatCard label={t("card.requests")} state="soon" />
-      <StatCard label={t("card.today")} state="soon" />
-      <StatCard label={t("card.earnings")} state="soon" />
-      <StatCard label={t("card.views")} state="soon" />
-      <StatCard label={t("card.rating")} state="soon" />
-      <div className="stat-card tip-card"><span className="stat-label">{t("card.tip")}</span><span>{t(tip)}</span></div>
+      <StatCard icon="alert" tone="sand" label={t("card.attention")} state={status} value={count("DRAFT", "REJECTED")} href="/host" onRetry={retry} />
+      <StatCard icon="eye" tone="sage" label={t("card.live")} state={status} value={count("PUBLISHED")} href="/host/listings" onRetry={retry} />
+      <StatCard icon="clock" tone="soft" label={t("card.review")} state={status} value={count("PENDING_REVIEW")} onRetry={retry} />
+      <StatCard icon="inbox" tone="soft" label={t("card.requests")} state="soon" />
+      <StatCard icon="calendar" tone="soft" label={t("card.today")} state="soon" />
+      <StatCard icon="wallet" tone="soft" label={t("card.earnings")} state="soon" />
+      <StatCard icon="chart" tone="soft" label={t("card.views")} state="soon" />
+      <StatCard icon="star" tone="soft" label={t("card.rating")} state="soon" />
+      <div className="tip-card tip-tile glass-clear hydro hydro-sheer"><IconBadge name="bulb" tone="sand" size={36} /><div><span className="stat-label">{t("card.tip")}</span><p>{t(tip)}</p></div></div>
     </>
   );
 }

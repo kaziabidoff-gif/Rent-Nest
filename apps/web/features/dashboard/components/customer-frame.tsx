@@ -11,13 +11,13 @@ import { DashboardFrame, type DashTab } from "./frame";
 import { StatCard, useCardValue } from "./stat-card";
 
 const TABS: DashTab[] = [
-  { href: "/dashboard", label: "tab.explore", exact: true },
-  { href: "/dashboard/saved", label: "tab.saved" },
-  { href: "/dashboard/bookings", label: "tab.bookings" },
-  { href: "/dashboard/inquiries", label: "tab.inquiries" },
-  { href: "/dashboard/visits", label: "tab.visits" },
-  { href: "/dashboard/inbox", label: "tab.inbox" },
-  { href: "/dashboard/profile", label: "tab.profile" },
+  { href: "/dashboard", label: "tab.explore", icon: "compass", group: "discover", exact: true },
+  { href: "/dashboard/saved", label: "tab.saved", icon: "heart", group: "discover" },
+  { href: "/dashboard/bookings", label: "tab.bookings", icon: "ticket", group: "activity" },
+  { href: "/dashboard/inquiries", label: "tab.inquiries", icon: "message", group: "activity" },
+  { href: "/dashboard/visits", label: "tab.visits", icon: "calendar", group: "activity" },
+  { href: "/dashboard/inbox", label: "tab.inbox", icon: "inbox", group: "activity" },
+  { href: "/dashboard/profile", label: "tab.profile", icon: "user", group: "account" },
 ];
 
 const loadSaved = (token: string) => getFavourites(token).then((items) => items.length);
@@ -30,11 +30,11 @@ function CustomerCards() {
   const nearby = useNearby();
   return (
     <>
-      <StatCard label={t("card.saved")} state={saved.state} value={saved.value} href="/dashboard/saved" onRetry={saved.retry} />
-      <StatCard label={t("card.unread")} state={unread.state} value={unread.value} href="/dashboard/inbox" onRetry={unread.retry} />
-      <StatCard label={t("card.nearby")} state={nearby.status} value={nearby.listings.length} href="/map" onRetry={nearby.retry} />
-      <StatCard label={t("card.bookings")} state="soon" />
-      <StatCard label={t("card.messages")} state="soon" />
+      <StatCard icon="heart" tone="sage" label={t("card.saved")} state={saved.state} value={saved.value} href="/dashboard/saved" onRetry={saved.retry} />
+      <StatCard icon="bell" tone="sand" label={t("card.unread")} state={unread.state} value={unread.value} href="/dashboard/inbox" onRetry={unread.retry} />
+      <StatCard icon="pin" tone="forest" label={t("card.nearby")} state={nearby.status} value={nearby.listings.length} href="/map" onRetry={nearby.retry} />
+      <StatCard icon="ticket" label={t("card.bookings")} state="soon" />
+      <StatCard icon="message" label={t("card.messages")} state="soon" />
     </>
   );
 }

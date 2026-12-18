@@ -1,0 +1,17 @@
+/* ---------- 7. Phone: glass tab bar, list/map stacking ---------- */
+.bottom-tabs{display:none}
+@media(max-width:750px){
+  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .bottom-tabs{
+    display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;z-index:60;
+    left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;border-radius:var(--r-lg);gap:4px
+  }
+  .bottom-tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:var(--r-md);color:var(--charcoal);text-decoration:none;font-size:.7rem;font-weight:600;min-width:0;transition:background var(--d-base) var(--ease-in-out),color var(--d-base) var(--ease-in-out),transform var(--d-fast) var(--ease-in-out)}
+  .bottom-tabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bottom-tabs a[aria-current="page"]{background:var(--glass-bg-strong);color:var(--forest);box-shadow:inset 0 0 0 1px var(--glass-border),var(--shadow-sm)}
+  .bottom-tabs a:active{transform:scale(.95)}
+  .favourite-toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+  .dashboard-search{padding:12px}
+  .listing-grid{gap:14px}
+}
+@media(min-width:751px){.site-footer{margin-bottom:0}}

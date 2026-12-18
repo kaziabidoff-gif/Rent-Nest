@@ -3,7 +3,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, type FieldIssue } from "../../../shared/api/client";
-import { coverImageUrl, createShortTermListing, getAmenities, updateShortTermListing, type Amenity, type DurationUnit, type ExtraChargeType, type Listing, type PricingUnit, type ShortTermCategory, type ShortTermListingPayload } from "../../listings/api";
+import { createShortTermListing, getAmenities, updateShortTermListing, type Amenity, type DurationUnit, type ExtraChargeType, type PricingUnit, type ShortTermCategory } from "../../listings/api";
 import {
   CATEGORY_LABELS,
   CHARGE_TYPE_LABELS,
@@ -11,116 +11,10 @@ import {
   MAX_DURATION_BY_UNIT,
   PRICING_UNIT_LABELS,
 } from "../../listings/listing-format";
+import { type ChargeRow, type FormState, type Intent, type VenueFormProps, CATEGORY_OPTIONS, PRICING_OPTIONS, DURATION_OPTIONS, CHARGE_OPTIONS, emptyState, stateFromListing, toPayload } from "./venue-form-state";
+import { FieldError } from "./field-error";
 
-type ChargeRow = { key: number; name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean };
 
-type FormState = {
-  title: string;
-  description: string;
-  category: ShortTermCategory;
-  address: string;
-  city: string;
-  area: string;
-  price: string;
-  pricingUnit: PricingUnit;
-  sessionDurationMinutes: string;
-  capacity: string;
-  durationUnit: DurationUnit;
-  minimumDuration: string;
-  maximumDuration: string;
-  checkInTime: string;
-  checkOutTime: string;
-  rulesText: string;
-  cancellationPolicy: string;
-  /** Optional https link; saved as the listing's primary ListingMedia image. */
-  coverPhotoUrl: string;
-  amenityIds: string[];
-  extraCharges: ChargeRow[];
-};
-
-type Intent = "draft" | "review" | "save";
-
-type VenueFormProps =
-  | { mode: "create" }
-  | { mode: "edit"; listing: Listing; onSaved: (listing: Listing, message: string) => void };
-
-const CATEGORY_OPTIONS = Object.keys(CATEGORY_LABELS) as ShortTermCategory[];
-const PRICING_OPTIONS = Object.keys(PRICING_UNIT_LABELS) as PricingUnit[];
-const DURATION_OPTIONS = Object.keys(DURATION_UNIT_LABELS) as DurationUnit[];
-const CHARGE_OPTIONS = Object.keys(CHARGE_TYPE_LABELS) as ExtraChargeType[];
-
-function emptyState(): FormState {
-  return {
-    title: "", description: "", category: "SPORTS_TURF", address: "", city: "", area: "",
-    price: "", pricingUnit: "HOUR", sessionDurationMinutes: "", capacity: "",
-    durationUnit: "HOUR", minimumDuration: "1", maximumDuration: "", checkInTime: "", checkOutTime: "",
-    rulesText: "", cancellationPolicy: "", coverPhotoUrl: "", amenityIds: [], extraCharges: [],
-  };
-}
-
-function stateFromListing(listing: Listing): FormState {
-  const details = listing.shortTermDetails;
-  return {
-    title: listing.title,
-    description: listing.description,
-    category: details?.category ?? "SPORTS_TURF",
-    address: listing.address,
-    city: listing.city,
-    area: listing.area ?? "",
-    price: String(listing.price),
-    pricingUnit: details?.pricingUnit ?? "HOUR",
-    sessionDurationMinutes: details?.sessionDurationMinutes ? String(details.sessionDurationMinutes) : "",
-    capacity: details ? String(details.capacity) : "",
-    durationUnit: details?.durationUnit ?? "HOUR",
-    minimumDuration: details?.minimumDuration ? String(details.minimumDuration) : "1",
-    maximumDuration: details?.maximumDuration ? String(details.maximumDuration) : "",
-    checkInTime: details?.checkInTime ?? "",
-    checkOutTime: details?.checkOutTime ?? "",
-    rulesText: details?.rules.join("\n") ?? "",
-    cancellationPolicy: details?.cancellationPolicy ?? "",
-    coverPhotoUrl: coverImageUrl(listing.media) ?? "",
-    amenityIds: listing.amenities.map((amenity) => amenity.id),
-    extraCharges: listing.extraCharges.map((charge, index) => ({
-      key: index,
-      name: charge.name,
-      amount: String(charge.amount),
-      chargeType: charge.chargeType,
-      isMandatory: charge.isMandatory,
-    })),
-  };
-}
-
-function toPayload(state: FormState): ShortTermListingPayload {
-  const optional = (value: string) => (value.trim() === "" ? null : value.trim());
-  return {
-    title: state.title,
-    description: state.description,
-    category: state.category,
-    address: state.address,
-    city: state.city,
-    area: optional(state.area),
-    price: state.price,
-    pricingUnit: state.pricingUnit,
-    sessionDurationMinutes: state.pricingUnit === "SESSION" ? state.sessionDurationMinutes : null,
-    capacity: state.capacity,
-    durationUnit: state.durationUnit,
-    minimumDuration: state.minimumDuration,
-    maximumDuration: state.maximumDuration,
-    checkInTime: optional(state.checkInTime),
-    checkOutTime: optional(state.checkOutTime),
-    rules: state.rulesText.split("\n").map((rule) => rule.trim()).filter(Boolean),
-    cancellationPolicy: optional(state.cancellationPolicy),
-    coverPhotoUrl: optional(state.coverPhotoUrl),
-    amenityIds: state.amenityIds,
-    extraCharges: state.extraCharges.map(({ name, amount, chargeType, isMandatory }) => ({ name, amount, chargeType, isMandatory })),
-  };
-}
-
-function FieldError({ issues, field }: { issues: FieldIssue[]; field: string }) {
-  const messages = issues.filter((issue) => issue.field === field).map((issue) => issue.message);
-  if (messages.length === 0) return null;
-  return <p className="field-error" role="alert">{messages.join(" ")}</p>;
-}
 
 export function VenueForm(props: VenueFormProps) {
   const { getToken } = useAuth();

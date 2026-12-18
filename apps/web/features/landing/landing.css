@@ -41,13 +41,3 @@
 .landing-map-head a{color:var(--forest);font-weight:700;text-decoration:none;font-size:.88rem}
 .landing-map-box{height:240px;background:var(--soft)}
 .landing-map-box .landing-leaflet{height:100%;width:100%}
-@media(max-width:900px){
-  .landing-hero{padding:20px 5vw 28px;gap:16px}
-  .landing-side{order:-1}
-  .landing-signin{padding:16px}
-  .landing-signin p{display:none}
-  .landing-signin h2{font-size:1.1rem;margin-bottom:10px}
-  .landing-map-box{height:min(34vh,260px)}
-  .landing-hero h1{font-size:1.9rem;margin:6px 0 10px}
-  .landing-hero p,.landing-chips{display:none}
-}

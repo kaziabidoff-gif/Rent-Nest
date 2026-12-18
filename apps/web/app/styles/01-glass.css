@@ -1,0 +1,13 @@
+/* ---------- 1. Glass (floating layer only: header, tab bar, map overlays, popovers, toasts) ---------- */
+.glass{
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);
+  backdrop-filter:blur(var(--blur)) saturate(1.4);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--shadow-md),inset 0 1px 0 var(--glass-highlight),0 0 0 1px var(--glass-edge-dark);
+  color:var(--charcoal);
+}
+.glass--strong{background:var(--glass-bg-strong)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass,.site-header,.map-overlay,.search-area,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.favourite-toast,.avatar-popover{background:var(--glass-solid)}
+}

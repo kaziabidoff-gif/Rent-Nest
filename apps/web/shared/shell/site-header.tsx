@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n/provider";
 import type { DictKey } from "../i18n";
 import { CUSTOMER_HOME, HOST_APPLY, HOST_HOME, modeForPath, storeMode, useStoredMode, type Mode } from "../mode";
+import { Icon } from "../ui/icons/icon";
+import { Logo } from "../ui/brand/logo";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { useAppUser, useUnreadCount } from "./use-app-user";
@@ -32,10 +34,6 @@ const HOST_NAV: NavItem[] = [
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function BellIcon() {
-  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>;
 }
 
 /**
@@ -94,7 +92,7 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
-      <Link className="brand" href="/" aria-label="Rent & Nest">rent<span>&</span>nest</Link>
+      <Logo />
 
       <nav className="site-nav" aria-label={t("nav.primary")}>{links}</nav>
 
@@ -114,7 +112,7 @@ export function SiteHeader() {
         {authLoaded && isSignedIn && (
           <>
             <Link href="/notifications" className="nav-bell" aria-label={unread ? t("nav.notificationsUnread", { count: unread }) : t("nav.notifications")} aria-current={pathname === "/notifications" ? "page" : undefined}>
-              <BellIcon />
+              <Icon name="bell" size={20} />
               {unread > 0 && <span className="nav-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
             </Link>
             <button type="button" className="mode-toggle" onClick={switchMode}>{modeLabel}</button>
@@ -140,7 +138,7 @@ export function SiteHeader() {
 
         <button type="button" className="menu-button" aria-expanded={sheetOpen} aria-controls="mobile-sheet" onClick={() => setSheetFor(sheetOpen ? null : pathname)}>
           <span className="sr-only">{sheetOpen ? t("nav.closeMenu") : t("nav.menu")}</span>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">{sheetOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+          <Icon name={sheetOpen ? "close" : "menu"} size={22} />
         </button>
       </div>
 

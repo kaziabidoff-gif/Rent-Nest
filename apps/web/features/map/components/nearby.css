@@ -16,9 +16,3 @@
 .nearby-full:hover{text-decoration:underline}
 .nearby-map .skip-link{left:-999px}
 .nearby-map .skip-link:focus{left:12px;top:60px}
-@media(max-width:1023px){
-  .nearby-toggle{display:flex}
-  .nearby-title{display:none}
-  .nearby-body{display:none}
-  .nearby-body.is-open{display:flex}
-}

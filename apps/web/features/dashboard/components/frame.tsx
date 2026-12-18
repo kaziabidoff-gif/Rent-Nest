@@ -1,16 +1,17 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import type { DictKey } from "../../../shared/i18n";
 import { useT } from "../../../shared/i18n/provider";
 import type { Mode } from "../../../shared/mode";
 import { Skeleton } from "../../../shared/ui/states";
+import { DashHeader } from "./dash-header";
+import { DashSidebar } from "./dash-sidebar";
+import { DashTabs, type DashTab } from "./dash-tabs";
 import "./dashboard-frame.css";
 
-export type DashTab = { href: string; label: DictKey; exact?: boolean };
+export type { DashTab } from "./dash-tabs";
 
 /**
  * Signed-in dashboard frame shared by customer and host (spec 11 §6.1): greeting and mode chip, section
@@ -31,24 +32,21 @@ export function DashboardFrame({ mode, name, tabs, cards, aside, extra, children
     return <div className="dash"><Skeleton height={36} width={280} /></div>;
   }
 
-  const isActive = (tab: DashTab) => (tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`));
+  // The map band sits in the middle of the overview page only; the other sections stay focused on their lists.
+  const onOverview = pathname === tabs[0]?.href;
 
   return (
-    <div className="dash">
-      <header className="dash-head">
-        <h1>{t(mode === "host" ? "dash.host.greet" : "dash.greet", { name })}</h1>
-        <span className={`mode-chip ${mode}`}>{t(mode === "host" ? "mode.host" : "mode.customer")}</span>
-      </header>
-      <nav className="dash-tabs" aria-label={t("tab.sections")}>
-        {tabs.map((tab) => <Link key={tab.href} href={tab.href} aria-current={isActive(tab) ? "page" : undefined}>{t(tab.label)}</Link>)}
-      </nav>
-      <div className={`dash-grid${aside ? " has-aside" : ""}`}>
-        <div className="dash-main">
-          <section className="stat-grid" aria-label="Overview">{cards}</section>
-          {children}
-          {extra}
-        </div>
-        {aside && <div className="dash-aside">{aside}</div>}
+    <div className="dash dash-shell">
+      <DashSidebar mode={mode} tabs={tabs} />
+      <div className="dash-body">
+      <DashHeader mode={mode} name={name} />
+      <DashTabs tabs={tabs} />
+      <div className="dash-main">
+        <section className="stat-grid" aria-label={t("card.overview")}>{cards}</section>
+        {aside && onOverview && <div className="dash-map-band">{aside}</div>}
+        {children}
+        {extra}
+      </div>
       </div>
     </div>
   );

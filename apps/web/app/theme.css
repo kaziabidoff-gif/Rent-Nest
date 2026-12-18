@@ -6,21 +6,23 @@
  */
 :root[data-theme="dark"]{
   color-scheme:dark;
+  /* Softer dark: Forest is only a tint inside Charcoal, so surfaces read as calm deep grey-green instead of saturated green. */
+  --dark-surface:color-mix(in srgb,#234B40 36%,#252A27);
   --ivory:#252A27;
-  --white:#234B40;
-  --soft:color-mix(in srgb,#234B40 55%,#252A27);
+  --white:var(--dark-surface);
+  --soft:color-mix(in srgb,#234B40 20%,#252A27);
   --charcoal:#F6F4ED;
   --muted:#A8B9A0;
   --forest:#A8B9A0;
-  --sage:#234B40;
-  --line:color-mix(in srgb,#A8B9A0 30%,transparent);
+  --sage:color-mix(in srgb,#234B40 62%,#252A27);
+  --line:color-mix(in srgb,#A8B9A0 20%,transparent);
   --danger:#D9A66F;
   --tint-bad:color-mix(in srgb,#D9A66F 24%,#252A27);
   --tint-good:color-mix(in srgb,#A8B9A0 24%,#252A27);
 }
 /* Map tiles follow the theme; markers and popups are left alone. */
 :root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
-:root[data-theme="dark"] .leaflet-popup-content-wrapper,:root[data-theme="dark"] .leaflet-popup-tip{background:#234B40;color:#F6F4ED}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,:root[data-theme="dark"] .leaflet-popup-tip{background:var(--dark-surface);color:#F6F4ED}
 :root[data-theme="dark"] .leaflet-popup-content a{color:#A8B9A0}
 :root[data-theme="dark"] .listing-cover img,:root[data-theme="dark"] .map-popup-cover{filter:brightness(.92)}
 :root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:var(--muted);opacity:.8}

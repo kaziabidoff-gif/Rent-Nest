@@ -1,0 +1,61 @@
+/*
+ * Design tokens for the Rent & Nest UI system (docs/feature-spec/12-ui-ux-design-system.md).
+ * Only the eight brand colours appear here; glass tints and shadows are mixes of them.
+ */
+:root{
+  --r-sm:12px;--r-md:20px;--r-lg:28px;--r-pill:999px;
+  --header-h:72px;
+  --blur:16px;
+
+  --glass-bg:color-mix(in srgb,#FFFFFF 68%,transparent);
+  --glass-bg-strong:color-mix(in srgb,#FFFFFF 82%,transparent);
+  --glass-tint:color-mix(in srgb,#E5E9E0 40%,transparent);
+  --glass-border:color-mix(in srgb,#FFFFFF 70%,transparent);
+  --glass-edge-dark:color-mix(in srgb,#234B40 14%,transparent);
+  --glass-highlight:color-mix(in srgb,#FFFFFF 60%,transparent);
+  --glass-solid:#FFFFFF;
+
+  --shadow-sm:0 1px 2px color-mix(in srgb,#234B40 10%,transparent);
+  --shadow-md:0 8px 24px color-mix(in srgb,#234B40 12%,transparent);
+  --shadow-lg:0 20px 48px color-mix(in srgb,#234B40 16%,transparent);
+
+  --art-1:color-mix(in srgb,#A8B9A0 30%,transparent);
+  --art-2:color-mix(in srgb,#E5E9E0 85%,transparent);
+  --art-3:color-mix(in srgb,#234B40 9%,transparent);
+  --art-line:color-mix(in srgb,#234B40 20%,transparent);
+  --art-dot:color-mix(in srgb,#234B40 30%,transparent);
+  --art-sun:color-mix(in srgb,#D9A66F 42%,transparent);
+  --art-city-far:color-mix(in srgb,#234B40 3.5%,transparent);
+  --art-city-near:color-mix(in srgb,#234B40 5.5%,transparent);
+  --art-glyph:color-mix(in srgb,#234B40 30%,transparent);
+  --art-pin:color-mix(in srgb,#D9A66F 70%,transparent);
+
+  --ease-in-out:cubic-bezier(.4,0,.2,1);
+  --ease-out:cubic-bezier(0,0,.2,1);
+  --ease-in:cubic-bezier(.4,0,1,1);
+  --ease-spring:cubic-bezier(.34,1.4,.64,1);
+  --d-fast:120ms;--d-base:220ms;--d-slow:320ms;--d-page:400ms;
+}
+:root[data-theme="dark"]{
+  --art-1:color-mix(in srgb,#234B40 34%,transparent);
+  --art-2:color-mix(in srgb,#A8B9A0 6%,transparent);
+  --art-3:color-mix(in srgb,#234B40 24%,transparent);
+  --art-line:color-mix(in srgb,#A8B9A0 20%,transparent);
+  --art-dot:color-mix(in srgb,#A8B9A0 28%,transparent);
+  --art-sun:color-mix(in srgb,#D9A66F 26%,transparent);
+  --art-city-far:color-mix(in srgb,#A8B9A0 4%,transparent);
+  --art-city-near:color-mix(in srgb,#A8B9A0 7%,transparent);
+  --art-glyph:color-mix(in srgb,#A8B9A0 34%,transparent);
+  --art-pin:color-mix(in srgb,#D9A66F 55%,transparent);
+  --glass-bg:color-mix(in srgb,var(--dark-surface) 70%,transparent);
+  --glass-bg-strong:color-mix(in srgb,var(--dark-surface) 86%,transparent);
+  --glass-tint:color-mix(in srgb,#A8B9A0 10%,transparent);
+  --glass-border:color-mix(in srgb,#A8B9A0 20%,transparent);
+  --glass-edge-dark:color-mix(in srgb,#252A27 40%,transparent);
+  --glass-highlight:color-mix(in srgb,#A8B9A0 22%,transparent);
+  --glass-solid:var(--dark-surface);
+  --shadow-sm:0 1px 2px color-mix(in srgb,#252A27 50%,transparent);
+  --shadow-md:0 8px 24px color-mix(in srgb,#252A27 45%,transparent);
+  --shadow-lg:0 20px 48px color-mix(in srgb,#252A27 55%,transparent);
+}
+@media(max-width:750px){:root{--blur:12px;--header-h:64px}}

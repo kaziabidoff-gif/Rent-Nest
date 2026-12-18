@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Marker, Popup } from "react-leaflet";
+import { Icon } from "../../../shared/ui/icons/icon";
 import { coverImageUrl, type Listing } from "../../listings/api";
 import { formatMoney, priceSuffix } from "../../listings/listing-format";
 import { useT } from "../../../shared/i18n/provider";
@@ -29,7 +30,7 @@ export default function NearbyMap({ ownListings = [] }: { ownListings?: Listing[
   return (
     <div className="nearby-map">
       <div className="nearby-toolbar">
-        <button type="button" className="map-locate" onClick={locate} disabled={locating}>{t("map.useLocation")}</button>
+        <button type="button" className="map-locate" onClick={locate} disabled={locating}><Icon name="crosshair" size={16} />{t("map.useLocation")}</button>
         {locationOff && <p className="map-note" role="status">{t("map.off")}</p>}
       </div>
       <a className="skip-link" href="#nearby-after">Skip map</a>

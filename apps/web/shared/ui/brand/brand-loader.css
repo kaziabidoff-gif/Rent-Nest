@@ -1,0 +1,62 @@
+/* Brand loading scene (see brand-loader.tsx). Brand colours only; marbling comes from --hydro-a/b (hydro.css). */
+.brand-loader{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;background:var(--ivory);opacity:0;visibility:hidden;pointer-events:none;transition:opacity 620ms var(--ease-in-out),visibility 0s linear 620ms}
+html.is-loading .brand-loader{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 260ms var(--ease-in-out),visibility 0s}
+html.is-loading{overflow:hidden}
+/* Page animations wait behind the scene and play when it lifts. */
+html.is-loading :where(main,.site-header,.site-footer,.bottom-tabs) *{animation-play-state:paused!important}
+
+/* Hydro paint: three huge marbled sheets drifting and turning slowly under a soft veil. */
+.bl-paint{position:absolute;width:140vmax;height:100vmax;left:50%;top:50%;margin:-50vmax 0 0 -70vmax;background:var(--hydro-a) center/cover no-repeat;opacity:.55;-webkit-mask-image:radial-gradient(55% 55% at 50% 50%,#000 10%,transparent 72%);mask-image:radial-gradient(55% 55% at 50% 50%,#000 10%,transparent 72%);will-change:transform}
+.bl-paint.b{background-image:var(--hydro-b);opacity:.45;transform:translate(-18%,12%) rotate(40deg) scaleX(-1)}
+.bl-paint.c{opacity:.35;transform:translate(20%,-14%) rotate(-30deg) scale(.8)}
+:root[data-theme="dark"] .bl-paint{mix-blend-mode:screen;opacity:.22}
+:root[data-theme="dark"] .bl-paint.b{opacity:.2}
+:root[data-theme="dark"] .bl-paint.c{opacity:.16}
+
+.bl-center{position:relative;display:grid;justify-items:center;gap:22px;padding:34px 40px;border-radius:36px;background:color-mix(in srgb,#FFFFFF 38%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid color-mix(in srgb,#FFFFFF 66%,transparent);box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-highlight)}
+:root[data-theme="dark"] .bl-center{background:color-mix(in srgb,var(--dark-surface) 56%,transparent);border-color:color-mix(in srgb,#A8B9A0 20%,transparent)}
+.bl-mark{position:relative;display:grid;place-items:center}
+.bl-mark .logo-mark{filter:drop-shadow(0 8px 18px color-mix(in srgb,#234B40 32%,transparent))}
+.bl-ring{position:absolute;inset:-14px;border-radius:50%;border:1.5px solid color-mix(in srgb,#A8B9A0 70%,transparent);opacity:0}
+
+/* Wordmark filled with marbled paint (rent / nest); the ampersand stays Sand. */
+.bl-word{display:inline-flex;font-size:clamp(2rem,6vw,2.8rem);font-weight:800;letter-spacing:-.05em;line-height:1.1;padding-bottom:.1em}
+.bl-word span{display:inline-block}
+.bl-word .w1,.bl-word .w3{color:var(--forest);background:var(--hydro-b) 0% 50%/320% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.bl-word .w2{color:var(--sand)}
+:root[data-theme="dark"] .bl-word .w1,:root[data-theme="dark"] .bl-word .w3{background-image:var(--hydro-a)}
+
+.bl-bar{width:min(240px,60vw);height:5px;border-radius:99px;background:color-mix(in srgb,#234B40 14%,transparent);overflow:hidden}
+.bl-bar i{display:block;height:100%;width:42%;border-radius:inherit;background:linear-gradient(90deg,#A8B9A0,#234B40,#D9A66F)}
+:root[data-theme="dark"] .bl-bar{background:color-mix(in srgb,#A8B9A0 18%,transparent)}
+:root[data-theme="dark"] .bl-bar i{background:linear-gradient(90deg,#234B40,#A8B9A0,#D9A66F)}
+
+@media(prefers-reduced-motion:no-preference){
+  html.is-loading .bl-paint.a{animation:bl-flow-a 18s var(--ease-in-out) infinite alternate}
+  html.is-loading .bl-paint.b{animation:bl-flow-b 22s var(--ease-in-out) infinite alternate}
+  html.is-loading .bl-paint.c{animation:bl-flow-c 26s var(--ease-in-out) infinite alternate}
+  html.is-loading .bl-center{animation:bl-rise 800ms var(--ease-out) backwards}
+  html.is-loading .bl-mark .logo-mark{animation:bl-float 3.6s var(--ease-in-out) infinite alternate}
+  html.is-loading .bl-mark .logo-tile{animation:lg-tile 800ms var(--ease-spring) backwards}
+  html.is-loading .bl-mark .logo-roof{animation:lg-roof 700ms var(--ease-out) 240ms backwards}
+  html.is-loading .bl-mark .logo-arc.a{animation:lg-draw 800ms var(--ease-in-out) 600ms backwards}
+  html.is-loading .bl-mark .logo-arc.b{animation:lg-draw 800ms var(--ease-in-out) 780ms backwards}
+  html.is-loading .bl-mark .logo-sun{animation:lg-sun 800ms var(--ease-spring) 900ms backwards,bl-sun 3.2s var(--ease-in-out) 1.7s infinite alternate}
+  html.is-loading .bl-ring.r1{animation:bl-ring 2.8s var(--ease-out) 600ms infinite}
+  html.is-loading .bl-ring.r2{animation:bl-ring 2.8s var(--ease-out) 1.6s infinite}
+  html.is-loading .bl-word .w1{animation:lg-word 700ms var(--ease-out) 400ms backwards,bl-marble 9s var(--ease-in-out) infinite alternate}
+  html.is-loading .bl-word .w3{animation:lg-word 700ms var(--ease-out) 700ms backwards,bl-marble 9s var(--ease-in-out) -4s infinite alternate}
+  html.is-loading .bl-word .w2{animation:lg-amp 800ms var(--ease-spring) 560ms backwards}
+  html.is-loading .bl-bar i{animation:bl-bar 1.7s var(--ease-in-out) infinite}
+}
+@keyframes bl-rise{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes bl-float{to{transform:translateY(-7px)}}
+@keyframes bl-sun{to{transform:scale(1.25) rotate(40deg)}}
+@keyframes bl-ring{0%{opacity:.7;transform:scale(.8)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes bl-marble{to{background-position:100% 50%}}
+@keyframes bl-bar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes bl-flow-a{to{transform:translate(6%,-5%) rotate(26deg) scale(1.12)}}
+@keyframes bl-flow-b{to{transform:translate(-26%,18%) rotate(70deg) scaleX(-1.1) scaleY(1.1)}}
+@keyframes bl-flow-c{to{transform:translate(26%,-20%) rotate(-62deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){.bl-bar i{width:100%;opacity:.6}}
+@media(prefers-reduced-transparency:reduce){.bl-center{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}

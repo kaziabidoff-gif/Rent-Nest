@@ -1,0 +1,41 @@
+# Progress — Kazi Abiduzzaman
+
+**Assigned features:** 11 (role dashboards), 12 (UI/UX design system)
+**Current branch:** `feature/12-ui-ux-design-system` (not committed)
+
+## Completed
+- 2026-12-19 — Wrote `docs/feature-spec/12-ui-ux-design-system.md`: research (Apple Liquid Glass/HIG, Baymard map split view, WCAG/Chrome reduced-transparency, Laws of UX), glass rules, card/tile system, map-first dashboard layout, motion tokens, no-overflow contract, a11y fallbacks, phased plan and acceptance checklist.
+
+- 2026-12-19 — Implemented spec 12 (CSS-first): tokens, glass utility, ambient background, glass header/footer/popovers, white cards with clamp/aspect-ratio no-overflow rules, stat/category tiles, sticky glass-overlaid map tile with Expand, phone glass tab bar, page-in/hover/press motion, reduced-motion and reduced-transparency fallbacks. Files: `app/tokens.css`, `app/styles/`, `app/layout.tsx`, `shared/ui/ambient-background.tsx`, `shared/shell/bottom-tabs.tsx`, `shared/shell/site-chrome.tsx`, `features/map/components/{nearby-panel,base-map}.tsx`, `shared/i18n/{en,bn}.ts`. Checks: `tsc` clean, `eslint` 0 errors (10 pre-existing warnings), web tests 12/12, `next build` passed; landing page screenshotted in headless Chrome.
+
+- 2026-12-19 — Component library pass: `shared/ui/{icons,brand,surfaces}` (Icon set, Logo, Card, SectionCard, StatTile, ActionTile, IconBadge, painted tints); split dashboard and listing card into focused files; logo/icons applied to header, footer, tab bar, map and landing. Checks: `tsc` clean, `eslint` 0 errors (10 pre-existing warnings), web tests 12/12, `next build` passed; preview screenshots in light and dark.
+
+- 2026-12-19 — Motion and map-band pass: map card now sits mid-page on all sizes with smooth Hide/Show and Expand/Shrink; per-icon task animations (`app/icon-motion.css`); sliding nav pills (`shared/ui/motion/use-sliding-indicator.ts`); count-up (`count-up.tsx`); route fade (`app/template.tsx`); scroll-driven reveals. Checks: `tsc` clean, `eslint` 0 errors, web tests 12/12, `next build` passed; map hide/show/expand and icon animation names verified in headless Chrome on a throwaway preview page (deleted).
+
+- 2026-12-19 — Third pass: researched and documented placement logic (spec §19); new landing hero with accessible featured-places slideshow, search tile and category chips; animated logo and in-view reveals (`motion-observer.tsx`); slower glass reflection; dashboard overview reordered (search, tiles, map, categories, listings); phone search compacted; fixed `scrollIntoView` page jump in the sliding indicator. Checks: `tsc` clean, `eslint` 0 errors (11 warnings, 1 new `<img>` in the hero), web tests 12/12, `next build` passed; landing and a dashboard-structure preview screenshotted at 1440 px and 390 px and the slideshow Next/Pause behaviour exercised in headless Chrome.
+
+- 2026-12-19 — Fourth pass: desktop side panel for signed-in dashboards (`features/dashboard/components/dash-sidebar.{tsx,css}`, `use-sidebar-state.ts`; collapsible icon rail, grouped links, unread badge, primary action card; ≥1024 px only); hydro-painting on selected cards (`shared/ui/surfaces/hydro.css`); more defined abstract backdrop (`ambient-background.tsx`, `--art-*` tokens); spec §20. No new hues (palette rule); more tones/tints only. Verified in headless Chrome on a throwaway preview page (deleted): sidebar expanded and collapsed, hydro swirls, backdrop at 1440 px.
+
+- 2026-12-19 — Fifth pass: clear (no blur) and frost (blur) glass variants plus translucent hydro-painting on many more cards (`shared/ui/surfaces/glass.css`); side panel auto-expands on hover/focus over the page; housing-themed animated backdrop (skyline, lit windows, pins, route, houses, key, leaves); spec §21. Verified in headless Chrome on a throwaway preview page (deleted): hover expand, collapsed rail, glass and hydro, landing backdrop.
+
+- 2026-12-19 — Fix: hover-expanded side panel rendered under the map (Leaflet panes use z-index up to 1000). `.dash-body` is now its own stacking context and `.dash-side` has z-index 40 (`dash-sidebar.css`). `tsc` clean; not re-screenshotted.
+
+- 2026-12-19 — Sixth pass: split the 400-line `design.css` into `app/styles/` (index + 14 layer files + pages.css); extracted state/helpers from four large components; rolled glass, hydro, painted panels and reveal motion to all page panels, admin, About, sign-in, footer and the `/map` explore page (`map-explore.css`); softer dark mode (`--dark-surface`); fixed the hover-expanded sidebar covering map and hero dark-mode colours. Spec §22.
+
+- 2026-12-19 — Seventh pass: brand loading scene (animated logo + hydro-painted marbling, glass card, progress bar) on first load and every page navigation, content revealed after it lifts (`shared/ui/brand/{brand-loader,page-loader}`, spec §23). Viewed in headless Chrome on first load and on a link click; dark-mode loader not screenshotted.
+
+- 2026-12-19 — Test and portability pass: browser sweep of `/`, `/listings`, `/map`, `/about`, `/sign-in`, `/sign-up` at 1440/820/390 px (no page-level horizontal overflow; loader clears on load and on link clicks); loader navigation timeout reduced to 4 s; wrote `docs/ui-ux-playbook.md` (portable recipe + master prompt to recreate this UI/UX in another project).
+
+## In progress
+- Remaining from spec 12: card-to-pin hover link, dashboard "Search this area", phone bottom sheet, count-up stats, route transitions; browser check of signed-in dashboards, Bangla text and the 320 px width.
+
+## Next steps
+- Team reviews the look in a browser and answers spec §16 (glass-on-cards vs White cards, ambient background, pin styling).
+- Finish the remaining items above.
+
+## Decisions
+- Glass only on the floating layer (header, sidebar, map overlays, sheets); listing cards stay White (matches `ui-context.md` and Apple's guidance). PROPOSED.
+- Contrast check found Muted on Ivory is 4.49:1 and on Soft Sage 4.01:1; white text on Sage or Sand fails (about 2.1:1). Rules added in spec §4.1.
+
+## Important notes / blockers
+- Feature 11 migrations are still not applied (see `docs/progress-tracker.md`).

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useT } from "../i18n/provider";
 import type { DictKey } from "../i18n";
+import { Logo } from "../ui/brand/logo";
 import { HOST_APPLY, HOST_HOME } from "../mode";
 
 const CONTACT = "mailto:kaziabid.one@gmail.com";
@@ -33,10 +34,10 @@ const GROUPS: Array<{ title: DictKey; links: Array<{ label: DictKey; href: strin
 export function SiteFooter() {
   const { t } = useT();
   return (
-    <footer className="site-footer">
+    <footer className="site-footer glass-frost hydro hydro-sheer hydro-flip">
       <div className="footer-inner">
         <div className="footer-brand">
-          <Link className="brand" href="/" aria-label="Rent & Nest">rent<span>&</span>nest</Link>
+          <Logo />
           <p>{t("footer.description")}</p>
         </div>
         {GROUPS.map((group) => (
