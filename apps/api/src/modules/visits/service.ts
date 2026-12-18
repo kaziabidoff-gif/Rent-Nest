@@ -28,7 +28,8 @@ function hoursLater(date: Date) { return new Date(date.getTime() + VISIT_DURATIO
 function assertFuture(date: Date) { if (!Number.isFinite(date.getTime()) || date <= new Date()) throw new VisitError(400, "VALIDATION_ERROR", "Choose a future visit time."); }
 
 async function lockProviderSchedule(tx: Prisma.TransactionClient, providerId: string) {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(0, hashtext(${providerId}))`;
+  // $executeRaw, not $queryRaw: the lock function returns `void`, which the pg adapter cannot read back as a result set.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(0, hashtext(${providerId}))`;
 }
 
 async function assertSlotAvailable(tx: Prisma.TransactionClient, providerId: string, startAt: Date, excludeVisitId?: string) {

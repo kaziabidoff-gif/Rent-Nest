@@ -1,9 +1,7 @@
 "use client";
 
-import { ComingSoonPage } from "../../../shared/ui/states";
-import { useT } from "../../../shared/i18n/provider";
+import { HostCalendar } from "../../../features/availability/components/host-calendar";
 
 export default function HostCalendarPage() {
-  const { t } = useT();
-  return <ComingSoonPage title={t("tab.calendar")} />;
+  return <main className="soon-page"><HostCalendar /></main>;
 }

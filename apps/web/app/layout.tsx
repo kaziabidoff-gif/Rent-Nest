@@ -14,6 +14,7 @@ import { FavouritesProvider } from "../features/favourites/components/favourites
 import "./globals.css";
 import "../features/auth/auth.css";
 import "../features/bookings/bookings.css";
+import "../features/availability/availability.css";
 import "../features/reviews/reviews.css";
 import "../shared/shell/shell.css";
 import "./theme.css";

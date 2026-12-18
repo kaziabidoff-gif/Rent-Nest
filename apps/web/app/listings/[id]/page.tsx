@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../features/listings/api";
 import { ListingGallery } from "../../../features/listings/components/listing-gallery";
-import { BookingActions } from "../../../features/bookings/components/booking-actions";
+import { BookingPanel } from "../../../features/availability/components/booking-panel";
 import { InquiryActions } from "../../../features/inquiries/components/inquiry-actions";
 import { VisitRequest } from "../../../features/visits/components/visit-request";
 import { ReviewsSection } from "../../../features/reviews/components/reviews-section";
@@ -126,7 +126,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           )}
           <p className="muted">Prices and availability are confirmed by the provider.</p>
           {isShortTerm && listing.shortTermDetails ? (
-            <BookingActions listing={{ id: listing.id, price: String(listing.price), durationUnit: listing.shortTermDetails.durationUnit, capacity: listing.shortTermDetails.capacity, checkInTime: listing.shortTermDetails.checkInTime, checkOutTime: listing.shortTermDetails.checkOutTime }} />
+            <BookingPanel listing={{ id: listing.id, price: String(listing.price), durationUnit: listing.shortTermDetails.durationUnit, capacity: listing.shortTermDetails.capacity }} />
           ) : (
             <>
               <h3>Send an inquiry</h3>

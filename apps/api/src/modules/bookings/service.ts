@@ -7,6 +7,7 @@ import { latestBookableStart, validateSlotSpan } from "../availability/slots";
 import { localMinutesAfterMidnight } from "../availability/time-rules";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "./auth";
+import { isBookingConflict } from "./conflict";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./rules";
 
 const activeStatuses: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, BookingStatus.CONFIRMED];
@@ -91,7 +92,7 @@ export async function createBooking(user: BookingUser, input: { listingId: strin
       const retried = await prisma.booking.findUnique({ where: { idempotencyKey }, include: bookingInclude });
       if (retried?.customerId === user.id) return serialize(retried);
     }
-    if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === "P2004" || error.code === "P2034")) overlapConflict("These dates were just booked. Choose another period.");
+    if (isBookingConflict(error)) overlapConflict("These dates were just booked. Choose another period.");
     throw error;
   }
 }

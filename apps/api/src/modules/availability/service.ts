@@ -146,7 +146,7 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
       const dates = datesOfMonth(month);
       const from = instantFor(dates[0]);
       const to = instantFor(addDays(dates[dates.length - 1], 1));
-      const listings = await db.listing.findMany({ where: { provider: { userId: user.id }, listingType: { in: ["SHORT_TERM", "LONG_TERM"] }, status: { not: "ARCHIVED" } }, select: { id: true, title: true, listingType: true }, orderBy: { title: "asc" }, take: 200 });
+      const listings = await db.listing.findMany({ where: { provider: { userId: user.id }, listingType: { in: ["SHORT_TERM", "LONG_TERM"] }, status: { not: "ARCHIVED" } }, select: { id: true, title: true, listingType: true, _count: { select: { availabilityRules: true } } }, orderBy: { title: "asc" }, take: 200 });
       const ids = listingId ? listings.filter((listing) => listing.id === listingId).map((listing) => listing.id) : listings.map((listing) => listing.id);
       if (listingId && !ids.length) throw new AvailabilityError(404, "LISTING_NOT_FOUND", "Listing not found.");
       const [bookings, blocks, visits] = await Promise.all([
@@ -155,7 +155,7 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
         db.propertyVisit.findMany({ where: { providerId: user.id, status: { in: RESERVING_VISITS }, scheduledAt: { gte: from, lt: to }, ...(listingId ? { inquiry: { listingId } } : {}) }, select: { id: true, scheduledAt: true, status: true, inquiry: { select: { listingId: true } } }, orderBy: { scheduledAt: "asc" }, take: 500 }),
       ]);
       return {
-        month, timezone: "Asia/Dhaka", listings,
+        month, timezone: "Asia/Dhaka", listings: listings.map((listing) => ({ id: listing.id, title: listing.title, listingType: listing.listingType, hasHours: listing._count.availabilityRules > 0 })),
         events: [
           ...bookings.map((booking) => ({ kind: "BOOKING" as const, id: booking.id, listingId: booking.listingId, startAt: booking.startAt.toISOString(), endAt: booking.endAt.toISOString(), status: booking.status, guestCount: booking.guestCount, customerName: `${booking.customer.firstName} ${booking.customer.lastName}`.trim() })),
           ...blocks.map((block) => ({ kind: "BLOCK" as const, id: block.id, listingId: block.listingId, startAt: block.startAt.toISOString(), endAt: block.endAt.toISOString(), reason: block.reason })),
