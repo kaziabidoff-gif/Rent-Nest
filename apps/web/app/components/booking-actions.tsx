@@ -15,6 +15,7 @@ export function BookingActions({ listing }: { listing: { id: string; price: stri
   const [availability, setAvailability] = useState<Availability | null>(null); const [checking, setChecking] = useState(false); const [saving, setSaving] = useState(false); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const requestId = useRef(0);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
     const startAt = fromDhakaInput(startInput); const endAt = fromDhakaInput(endInput); setAvailability(null); setError("");
     if (!startAt || !endAt || startAt >= endAt) { setChecking(false); return; }
     const current = ++requestId.current; const controller = new AbortController(); setChecking(true);

@@ -152,6 +152,8 @@ export const bn: Dictionary = {
   "tab.saved": "সেভ করা",
   "tab.bookings": "বুকিং",
   "tab.inbox": "ইনবক্স",
+  "tab.inquiries": "অনুসন্ধান",
+  "tab.visits": "পরিদর্শন",
   "tab.profile": "প্রোফাইল",
   "tab.listings": "আমার লিস্টিং",
   "tab.venues": "ভেন্যু",

@@ -21,6 +21,8 @@ const TABS: DashTab[] = [
   { href: "/host/venues", label: "tab.venues" },
   { href: "/host/experiences", label: "tab.experiences" },
   { href: "/host/bookings", label: "tab.bookings" },
+  { href: "/host/inquiries", label: "tab.inquiries" },
+  { href: "/host/visits", label: "tab.visits" },
   { href: "/host/calendar", label: "tab.calendar" },
   { href: "/host/inbox", label: "tab.inbox" },
   { href: "/host/earnings", label: "tab.earnings" },

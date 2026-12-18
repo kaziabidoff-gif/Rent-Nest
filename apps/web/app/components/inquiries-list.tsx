@@ -10,6 +10,7 @@ export function InquiriesList({ provider = false }: { provider?: boolean }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [items, setItems] = useState<Inquiry[]>([]); const [error, setError] = useState("");
   const load = useCallback(async () => { const token = await getToken(); if (!token) throw new Error("Sign in again to view inquiries."); await ensureApiUser(token); const response = await fetch(`${apiUrl}/api/v1/inquiries${provider ? "/provider" : ""}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }); const body = await response.json(); if (!response.ok) throw new Error(body.error?.message ?? "Could not load inquiries."); setItems(body.data); }, [getToken, provider]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => { if (isLoaded && isSignedIn) void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load inquiries.")); }, [isLoaded, isSignedIn, load]);
   if (!isLoaded) return <p>Loading inquiries…</p>;
   if (!isSignedIn) return <div className="panel"><h2>Sign in required</h2><Link href="/sign-in">Sign in</Link></div>;

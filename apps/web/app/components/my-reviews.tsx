@@ -12,6 +12,7 @@ export function MyReviews() {
   const { isLoaded, isSignedIn, getToken } = useAuth(); const [items, setItems] = useState<Review[]>([]); const [error, setError] = useState(""); const [loading, setLoading] = useState(true); const [editId, setEditId] = useState(""); const [rating, setRating] = useState(5); const [comment, setComment] = useState(""); const [deleteId, setDeleteId] = useState(""); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
   async function token() { const value = await getToken(); if (!value) throw new Error("Sign in again to manage your reviews."); await ensureApiUser(value); return value; }
   async function load() { const value = await token(); setItems(await request(await fetch(`${apiUrl}/api/v1/reviews/mine`, { headers: { Authorization: `Bearer ${value}` }, cache: "no-store" })) as Review[]); }
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => { if (!isLoaded || !isSignedIn) { setLoading(false); return; } let live = true; void load().catch((cause) => { if (live) setError(cause instanceof Error ? cause.message : "Reviews could not be loaded."); }).finally(() => { if (live) setLoading(false); }); return () => { live = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken, isLoaded, isSignedIn]);
   function beginEdit(review: Review) { setEditId(review.id); setRating(review.rating); setComment(review.comment); setMessage(""); }

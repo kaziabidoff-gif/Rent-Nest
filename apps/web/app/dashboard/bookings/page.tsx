@@ -1,9 +1,5 @@
-"use client";
-
-import { ComingSoonPage } from "../../../components/ui/states";
-import { useT } from "../../../lib/i18n/provider";
+import { BookingsList } from "../../components/bookings-list";
 
 export default function BookingsPage() {
-  const { t } = useT();
-  return <ComingSoonPage title={t("tab.bookings")} />;
+  return <BookingsList />;
 }

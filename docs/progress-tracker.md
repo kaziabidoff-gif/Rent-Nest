@@ -4,24 +4,15 @@
 
 ## Integration Merge (2026-12-18, branch `integration/all-features`)
 Merged into integration: `feature/reviews-ratings` (includes `feature/short-term-booking-request`), `features/ui-ux-redesign`, `feature/long-term-inquiries-visits` (`main` and the other remote branches were already contained).
-- **Verified:** `prisma validate`, API `tsc --noEmit`, API tests (158/158), web `tsc --noEmit`, web tests (12/12), web `next build`.
-- **Decisions:** `feature/long-term-inquiries-visits` carried its own older, thinner bookings/availability implementation; the fuller booking code from the reviews/booking branch was kept, and only the inquiries and visits modules, their pages, schema and migration were added. The redesign deleted `auth-status.tsx`, so the old top-nav links were dropped; `/bookings`, `/inquiries`, `/visits` and their provider pages are reachable by URL, but the new header and dashboard tabs do not yet link to inquiries/visits.
-- **Open:** web `pnpm lint` reports 10 `react-hooks` errors (set-state-in-effect) in the incoming booking/review/inquiry/visit components; DB migrations (two pairs share a timestamp prefix) have not been applied to a database; signed-in browser flows are unverified. The sections below keep both sides of the merge and have not been de-duplicated.
+- **Verified:** `prisma validate`; all 9 migrations applied to a fresh PostgreSQL 16 container and `migrate diff` against `schema.prisma` shows no drift; seed runs; API boots against it (`/health/ready`, public listings, new routes return expected 200/400/401); API `tsc` + 158/158 tests; web `tsc`, 12/12 tests, `next build`; web lint 0 errors (10 pre-existing `<img>` warnings).
+- **Decisions:** `feature/long-term-inquiries-visits` carried an older, thinner bookings/availability implementation; the fuller booking code from the reviews/booking branch was kept and only inquiries/visits (routes, pages, schema, migration) were added. The redesign deleted `auth-status.tsx`; the placeholder "Coming soon" pages `/dashboard/bookings` and `/host/bookings` now render the real bookings lists, and new `/dashboard/inquiries`, `/dashboard/visits`, `/host/inquiries`, `/host/visits` tabs (EN/BN labels) link to inquiries and visits. Fetch-on-mount effects in the booking/review/inquiry/visit components carry a justified `eslint-disable` for `react-hooks/set-state-in-effect`.
+- **Open:** signed-in browser flows (booking, review, inquiry, visit) with a real Clerk session are unverified. Sections below keep both sides of the merge and still have duplicate headings.
 
 ## Current Phase
-Module 1 — Short-Term Venue & Stay Listings (branch `maisha/short-term-venue-listings`)
-Now: Module 2 — Unified Search, Filters & Favourites (branch `maisha/search-filters-favourites`, started 2026-12-12). Step 1 (merge of `features/interactive-map`) is done; Steps 2–6 are pending. **Update 2026-12-12:** Steps 2–6 are done (search API, favourites API, filter/favourites UI, checks and `docs/MAISHA_MODULE2_WALKTHROUGH.md`); browser testing of signed-in favourites is still pending.
+All feature branches are integrated on `integration/all-features`: listings, search/favourites, media upload, AI descriptions, admin dashboard, neighbourhood insights, role dashboards/host mode/landing/i18n, short-term bookings, reviews & ratings, and long-term inquiries & visits.
 
 ## Current Goal
-Let providers create, edit, submit for review and archive short-term venue/stay listings, and show full short-term details on the public listing page. Booking, payments, availability slots and admin approval are explicitly out of scope.
-Reviews & Ratings implementation
-
-## Current Goal
-Complete verified customer reviews and ratings on the existing Clerk, Express, Prisma, and Next.js foundations.
-Short-Term Booking Requests & Cancellation — implementation
-
-## Current Goal
-Implement and verify the short-term booking and long-term inquiry/visit flows across the Express API and existing Next.js web application.
+Verify the integrated app end to end with real Clerk sessions, then merge into `main`.
 
 ## Completed
 - **Module 2 (2026-12-12):** unified search on `GET /api/v1/listings` (`apps/api/src/listings/search.ts`): `q`, `city`, `area`, `type`, `category` (list), `propertyType`, `minPrice`/`maxPrice`, `minCapacity`, `bedrooms`, `amenities` (all must match, max 10), `sort` (`newest`/`price_asc`/`price_desc`, allow-listed, `id` tie-breaker), `page`/`limit` (default 20, max 50), map bounds. Response `{ success, data, pagination: { page, limit, total, totalPages } }`; invalid filters → 400 `VALIDATION_ERROR` with field details. Only PUBLISHED listings.

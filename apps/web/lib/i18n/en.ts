@@ -165,6 +165,8 @@ export const en = {
   "tab.saved": "Saved",
   "tab.bookings": "Bookings",
   "tab.inbox": "Inbox",
+  "tab.inquiries": "Inquiries",
+  "tab.visits": "Visits",
   "tab.profile": "Profile",
   "tab.listings": "My Listings",
   "tab.venues": "Venues",
