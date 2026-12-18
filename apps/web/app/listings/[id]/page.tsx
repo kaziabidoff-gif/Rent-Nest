@@ -3,6 +3,8 @@ import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../lib/api";
 import { ListingGallery } from "../../../components/listings/listing-gallery";
 import { BookingActions } from "../../components/booking-actions";
+import { InquiryActions } from "../../components/inquiry-actions";
+import { VisitRequest } from "../../components/visit-request";
 import { ReviewsSection } from "../../components/reviews-section";
 import { FavouriteButton } from "../../components/favourites/favourite-button";
 import {
@@ -126,7 +128,13 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           {isShortTerm && listing.shortTermDetails ? (
             <BookingActions listing={{ id: listing.id, price: String(listing.price), durationUnit: listing.shortTermDetails.durationUnit, capacity: listing.shortTermDetails.capacity, checkInTime: listing.shortTermDetails.checkInTime, checkOutTime: listing.shortTermDetails.checkOutTime }} />
           ) : (
-            <Link className="button" href="/sign-in">Sign in to enquire</Link>
+            <>
+              <h3>Send an inquiry</h3>
+              <InquiryActions listingId={listing.id} />
+              <div className="eyebrow" style={{ marginTop: 20 }}>Property visit</div>
+              <h3>Arrange a viewing</h3>
+              <VisitRequest listingId={listing.id} />
+            </>
           )}
         </aside>
       </div>

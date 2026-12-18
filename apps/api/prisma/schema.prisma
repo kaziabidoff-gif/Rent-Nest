@@ -108,6 +108,9 @@ enum VisitStatus {
   REQUESTED
   APPROVED
   REJECTED
+  RESCHEDULE_REQUESTED
+  RESCHEDULE_PROPOSED
+  CANCELLATION_REQUESTED
   CANCELLED
   COMPLETED
 }
@@ -209,6 +212,7 @@ model User {
   searchHistory            SearchHistory[]
   visitsAsCustomer         PropertyVisit[]         @relation("VisitCustomer")
   visitsAsProvider         PropertyVisit[]         @relation("VisitProvider")
+  visitEventsAsActor       PropertyVisitEvent[]    @relation("VisitEventActor")
   bookings                 Booking[]               @relation("BookingCustomer")
   rentalAgreementsAsTenant RentalAgreement[]       @relation("RentalAgreementTenant")
   reviews                  Review[]
@@ -546,22 +550,45 @@ model InquiryMessage {
 
 model PropertyVisit {
   id          String      @id @default(uuid()) @db.Uuid
+  requestKey  String?     @unique @map("request_key") @db.VarChar(40)
   inquiryId   String      @map("inquiry_id") @db.Uuid
   customerId  String      @map("customer_id") @db.Uuid
   providerId  String      @map("provider_id") @db.Uuid
   scheduledAt DateTime    @map("scheduled_at") @db.Timestamptz(6)
   status      VisitStatus @default(REQUESTED)
   notes       String?     @db.Text
+  proposedAt  DateTime?   @map("proposed_at") @db.Timestamptz(6)
+  proposalPreviousStatus VisitStatus? @map("proposal_previous_status")
+  cancellationPreviousStatus VisitStatus? @map("cancellation_previous_status")
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   inquiry  RentalInquiry @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
   customer User          @relation("VisitCustomer", fields: [customerId], references: [id], onDelete: Restrict)
   provider User          @relation("VisitProvider", fields: [providerId], references: [id], onDelete: Restrict)
+  events   PropertyVisitEvent[]
 
   @@index([providerId, scheduledAt, status])
   @@index([customerId, scheduledAt])
   @@map("property_visits")
+}
+
+model PropertyVisitEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  visitId        String   @map("visit_id") @db.Uuid
+  actorId        String   @map("actor_id") @db.Uuid
+  fromStatus     String?  @map("from_status") @db.VarChar(40)
+  toStatus       String   @map("to_status") @db.VarChar(40)
+  scheduledAt    DateTime @map("scheduled_at") @db.Timestamptz(6)
+  proposedAt     DateTime? @map("proposed_at") @db.Timestamptz(6)
+  message        String?  @db.VarChar(1000)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  visit PropertyVisit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  actor User          @relation("VisitEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([visitId, createdAt])
+  @@map("property_visit_events")
 }
 
 model Payment {
