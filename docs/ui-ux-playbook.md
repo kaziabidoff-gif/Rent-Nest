@@ -108,36 +108,40 @@ Replace the eight hex values with your palette; keep the roles.
 @media(max-width:750px){:root{--blur:12px;--header-h:64px}}
 ```
 
-### 3.2 Dark theme (calm, not saturated)
+### 3.2 Dark theme ("ink", not green)
 
-Swap the *roles*, do not invent colours. The key lesson: the brand green must be only a **tint inside the charcoal**, otherwise dark mode looks like a green wall.
+Swap the *roles*, do not invent colours. Lesson learned: a brand-green dark surface looks like a green wall. Use the **text colour deepened toward black as the page**, the same colour lifted with a whisper of the light accent as surfaces, and keep green only in accents (buttons, badges, active pill).
 
 ```css
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --dark-surface:color-mix(in srgb,#234B40 36%,#252A27);   /* the calm surface */
-  --ivory:#252A27;                 /* page = charcoal */
-  --white:var(--dark-surface);     /* "surface" role */
-  --soft:color-mix(in srgb,#234B40 20%,#252A27);
-  --charcoal:#F6F4ED;              /* text = ivory */
+  --dark-page:color-mix(in srgb,#252A27 74%,#000000);      /* page: deep ink */
+  --dark-surface:color-mix(in srgb,#A8B9A0 7%,#252A27);    /* cards/glass base */
+  --ivory:var(--dark-page);
+  --white:var(--dark-surface);                             /* "surface" role */
+  --soft:color-mix(in srgb,#A8B9A0 11%,#252A27);
+  --charcoal:#F6F4ED;                                      /* text = ivory */
   --muted:#A8B9A0;
-  --forest:#A8B9A0;                /* primary becomes sage on dark */
-  --sage:color-mix(in srgb,#234B40 62%,#252A27);
-  --line:color-mix(in srgb,#A8B9A0 20%,transparent);
+  --forest:#A8B9A0;                                        /* primary becomes sage on dark */
+  --sage:color-mix(in srgb,#A8B9A0 20%,#252A27);           /* chip/pill background; light text on it */
+  --line:color-mix(in srgb,#A8B9A0 16%,transparent);
   --glass-bg:color-mix(in srgb,var(--dark-surface) 70%,transparent);
   --glass-bg-strong:color-mix(in srgb,var(--dark-surface) 86%,transparent);
-  --glass-border:color-mix(in srgb,#A8B9A0 20%,transparent);
+  --glass-border:color-mix(in srgb,#A8B9A0 16%,transparent);
+  --glass-edge-dark:color-mix(in srgb,#000000 40%,transparent);
   --glass-solid:var(--dark-surface);
   --glass-highlight:color-mix(in srgb,#A8B9A0 22%,transparent);
   --shadow-sm:0 1px 2px color-mix(in srgb,#252A27 50%,transparent);
   --shadow-md:0 8px 24px color-mix(in srgb,#252A27 45%,transparent);
   --shadow-lg:0 20px 48px color-mix(in srgb,#252A27 55%,transparent);
-  --art-1:color-mix(in srgb,#234B40 34%,transparent);
-  --art-2:color-mix(in srgb,#A8B9A0 6%,transparent);
-  --art-3:color-mix(in srgb,#234B40 24%,transparent);
+  --art-1:color-mix(in srgb,#A8B9A0 9%,transparent);       /* backdrop: faint sage/sand on ink */
+  --art-2:color-mix(in srgb,#A8B9A0 4%,transparent);
+  --art-3:color-mix(in srgb,#D9A66F 5%,transparent);
   --art-line:color-mix(in srgb,#A8B9A0 20%,transparent);
   --art-glyph:color-mix(in srgb,#A8B9A0 34%,transparent);
 }
+/* bright accent chips in dark use the light accent explicitly with dark text */
+:root[data-theme="dark"] .icon-badge.tone-forest{background:#A8B9A0;color:#252A27}
 ```
 Theme is chosen before first paint by a head script (cookie `theme`, else `prefers-color-scheme`). Code that must look the same in both themes (hero over photos, loader) uses fixed hex, not the swapped variables.
 

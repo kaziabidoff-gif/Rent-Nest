@@ -26,6 +26,10 @@
 
 - 2026-12-19 — Test and portability pass: browser sweep of `/`, `/listings`, `/map`, `/about`, `/sign-in`, `/sign-up` at 1440/820/390 px (no page-level horizontal overflow; loader clears on load and on link clicks); loader navigation timeout reduced to 4 s; wrote `docs/ui-ux-playbook.md` (portable recipe + master prompt to recreate this UI/UX in another project).
 
+- 2026-12-19 — Fix: after logging out, clicking Sign in bounced back to the previous page. Sign-out now does a full page load of `/` (`shared/shell/sign-out-button.tsx`, used by `site-header.tsx`) so cached signed-in pages and the old session snapshot are dropped. `tsc` and `eslint` clean; not reproduced with a real Clerk session here.
+
+- 2026-12-19 — Dark mode recoloured: deep ink page (`--dark-page`), Charcoal+Sage-whisper surfaces (`--dark-surface`), green only in accents; backdrop shapes/blobs now faint sage/sand; fixed dark badge/admin-pill contrast. Viewed landing and listings in dark at 1440 px. Files: `app/theme.css`, `app/styles/{tokens,02-ambient-blobs,pages}.css`, `shared/ui/surfaces/surfaces.css`. Playbook §3.2 updated.
+
 ## In progress
 - Remaining from spec 12: card-to-pin hover link, dashboard "Search this area", phone bottom sheet, count-up stats, route transitions; browser check of signed-in dashboards, Bangla text and the 320 px width.
 

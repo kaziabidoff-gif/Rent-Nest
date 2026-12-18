@@ -6,16 +6,17 @@
  */
 :root[data-theme="dark"]{
   color-scheme:dark;
-  /* Softer dark: Forest is only a tint inside Charcoal, so surfaces read as calm deep grey-green instead of saturated green. */
-  --dark-surface:color-mix(in srgb,#234B40 36%,#252A27);
-  --ivory:#252A27;
+  /* Dark = ink, not green: the page is Charcoal deepened toward black, surfaces are Charcoal lifted with a whisper of Sage. Green appears only in accents. */
+  --dark-page:color-mix(in srgb,#252A27 74%,#000000);
+  --dark-surface:color-mix(in srgb,#A8B9A0 7%,#252A27);
+  --ivory:var(--dark-page);
   --white:var(--dark-surface);
-  --soft:color-mix(in srgb,#234B40 20%,#252A27);
+  --soft:color-mix(in srgb,#A8B9A0 11%,#252A27);
   --charcoal:#F6F4ED;
   --muted:#A8B9A0;
   --forest:#A8B9A0;
-  --sage:color-mix(in srgb,#234B40 62%,#252A27);
-  --line:color-mix(in srgb,#A8B9A0 20%,transparent);
+  --sage:color-mix(in srgb,#A8B9A0 20%,#252A27);
+  --line:color-mix(in srgb,#A8B9A0 16%,transparent);
   --danger:#D9A66F;
   --tint-bad:color-mix(in srgb,#D9A66F 24%,#252A27);
   --tint-good:color-mix(in srgb,#A8B9A0 24%,#252A27);

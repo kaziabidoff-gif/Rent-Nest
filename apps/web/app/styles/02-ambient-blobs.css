@@ -4,9 +4,9 @@
 .ambient-blob.a{width:46vw;height:46vw;left:-12vw;top:-14vw;background:color-mix(in srgb,#A8B9A0 34%,transparent)}
 .ambient-blob.b{width:38vw;height:38vw;right:-8vw;top:18vh;background:color-mix(in srgb,#E5E9E0 90%,transparent)}
 .ambient-blob.c{width:30vw;height:30vw;left:28vw;bottom:-16vw;background:color-mix(in srgb,#234B40 12%,transparent)}
-:root[data-theme="dark"] .ambient-blob.a{background:color-mix(in srgb,#234B40 32%,transparent)}
+:root[data-theme="dark"] .ambient-blob.a{background:color-mix(in srgb,#A8B9A0 11%,transparent)}
 :root[data-theme="dark"] .ambient-blob.b{background:color-mix(in srgb,#A8B9A0 10%,transparent)}
-:root[data-theme="dark"] .ambient-blob.c{background:color-mix(in srgb,#234B40 26%,transparent)}
+:root[data-theme="dark"] .ambient-blob.c{background:color-mix(in srgb,#D9A66F 7%,transparent)}
 body{background:transparent;min-height:100dvh;overflow-x:clip}
 html{scroll-padding-top:calc(var(--header-h) + 16px);background:var(--ivory)}
 @media(prefers-reduced-motion:no-preference){

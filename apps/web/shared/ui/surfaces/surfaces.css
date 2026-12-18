@@ -45,8 +45,8 @@
 .icon-badge.tone-soft{background:var(--soft);color:var(--forest)}
 .icon-badge.tone-plain{background:var(--glass-solid);color:var(--forest);border:1px solid var(--line)}
 .icon-badge.tone-forest{background:var(--forest);color:var(--white)}
-:root[data-theme="dark"] .icon-badge.tone-forest{background:var(--sage);color:#252A27}
-:root[data-theme="dark"] .icon-badge.tone-sage{color:#252A27}
+:root[data-theme="dark"] .icon-badge.tone-forest{background:#A8B9A0;color:#252A27}
+:root[data-theme="dark"] .icon-badge.tone-sage{background:color-mix(in srgb,#A8B9A0 78%,#252A27);color:#252A27}
 :root[data-theme="dark"] .icon-badge.tone-soft,:root[data-theme="dark"] .icon-badge.tone-plain{color:var(--charcoal)}
 
 /* Section card */

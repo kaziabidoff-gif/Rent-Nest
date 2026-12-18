@@ -1,6 +1,6 @@
 "use client";
 
-import { SignOutButton } from "@clerk/nextjs";
+import { SignOutAction } from "./sign-out-button";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -129,7 +129,7 @@ export function SiteHeader() {
                   <Link role="menuitem" href={CUSTOMER_HOME}>{t("account.dashboard")}</Link>
                   <Link role="menuitem" href="/profile">{t("account.account")}</Link>
                   {hostStatus !== "NONE" && <Link role="menuitem" href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}>{t("account.hostStatus")}</Link>}
-                  <SignOutButton redirectUrl="/"><button type="button" role="menuitem">{t("account.signOut")}</button></SignOutButton>
+                  <SignOutAction role="menuitem">{t("account.signOut")}</SignOutAction>
                 </div>
               )}
             </div>
@@ -161,7 +161,7 @@ export function SiteHeader() {
             {!isSignedIn && <Link href={HOST_APPLY}>{t("cta.host")}</Link>}
             {!isSignedIn && <Link href="/sign-in">{t("nav.signIn")}</Link>}
             {!isSignedIn && <Link className="nav-cta" href="/sign-up">{t("nav.getStarted")}</Link>}
-            {isSignedIn && <SignOutButton redirectUrl="/"><button type="button">{t("account.signOut")}</button></SignOutButton>}
+            {isSignedIn && <SignOutAction>{t("account.signOut")}</SignOutAction>}
           </nav>
         </div>
       )}

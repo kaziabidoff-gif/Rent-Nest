@@ -37,9 +37,9 @@
   --d-fast:120ms;--d-base:220ms;--d-slow:320ms;--d-page:400ms;
 }
 :root[data-theme="dark"]{
-  --art-1:color-mix(in srgb,#234B40 34%,transparent);
-  --art-2:color-mix(in srgb,#A8B9A0 6%,transparent);
-  --art-3:color-mix(in srgb,#234B40 24%,transparent);
+  --art-1:color-mix(in srgb,#A8B9A0 9%,transparent);
+  --art-2:color-mix(in srgb,#A8B9A0 4%,transparent);
+  --art-3:color-mix(in srgb,#D9A66F 5%,transparent);
   --art-line:color-mix(in srgb,#A8B9A0 20%,transparent);
   --art-dot:color-mix(in srgb,#A8B9A0 28%,transparent);
   --art-sun:color-mix(in srgb,#D9A66F 26%,transparent);
@@ -50,8 +50,8 @@
   --glass-bg:color-mix(in srgb,var(--dark-surface) 70%,transparent);
   --glass-bg-strong:color-mix(in srgb,var(--dark-surface) 86%,transparent);
   --glass-tint:color-mix(in srgb,#A8B9A0 10%,transparent);
-  --glass-border:color-mix(in srgb,#A8B9A0 20%,transparent);
-  --glass-edge-dark:color-mix(in srgb,#252A27 40%,transparent);
+  --glass-border:color-mix(in srgb,#A8B9A0 16%,transparent);
+  --glass-edge-dark:color-mix(in srgb,#000000 40%,transparent);
   --glass-highlight:color-mix(in srgb,#A8B9A0 22%,transparent);
   --glass-solid:var(--dark-surface);
   --shadow-sm:0 1px 2px color-mix(in srgb,#252A27 50%,transparent);

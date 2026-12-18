@@ -57,7 +57,7 @@ html body .admin-nav{padding:10px;border-radius:var(--r-lg);background:color-mix
 html body .admin-nav a{transition:background var(--d-base) var(--ease-in-out),color var(--d-base) var(--ease-in-out),transform var(--d-base) var(--ease-in-out)}
 html body .admin-nav a:hover{transform:translateX(3px);background:color-mix(in srgb,#A8B9A0 30%,transparent)}
 html body .admin-nav a.is-active{background:var(--forest);color:var(--white);border-left-color:var(--sand);box-shadow:var(--shadow-sm)}
-:root[data-theme="dark"] .admin-nav a.is-active{background:var(--sage);color:#252A27}
+:root[data-theme="dark"] .admin-nav a.is-active{background:#A8B9A0;color:#252A27}
 html body .admin-page-head h1{background:none}
 @media(prefers-reduced-motion:reduce){html body :is(.admin-stat,.review-card,.how-grid li,.landing-easier li,.notifications-list li):hover{transform:none}html body .admin-nav a:hover{transform:none}}
 
