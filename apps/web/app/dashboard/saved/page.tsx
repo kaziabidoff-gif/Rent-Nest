@@ -1,4 +1,4 @@
-import { FavouritesList } from "../../components/favourites/favourites-list";
+import { FavouritesList } from "../../../features/favourites/components/favourites-list";
 
 export default function SavedPage() {
   return <FavouritesList />;

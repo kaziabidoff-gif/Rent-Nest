@@ -1,0 +1,13 @@
+// Rent & Nest — proposed Prisma schema
+// PostgreSQL + Prisma
+// Scope: long-term rental agreements with online/cash payments;
+// short-term bookings with online payments.
+// Review OPEN decisions in database-design.md before production deployment.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

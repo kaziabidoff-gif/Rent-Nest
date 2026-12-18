@@ -1,0 +1,42 @@
+# Code owners — fill in the real GitHub usernames, then enable
+# "Require review from Code Owners" in the branch protection rule for the shared branch.
+# Until the owners below are real accounts, GitHub ignores these rules.
+# See docs/project-structure.md for the feature -> folder mapping.
+#
+# Member A — platform & identity
+# /apps/api/src/modules/auth/            @member-a
+# /apps/api/src/modules/host/            @member-a
+# /apps/api/src/modules/admin/           @member-a
+# /apps/api/src/modules/notifications/   @member-a
+# /apps/web/features/admin/              @member-a
+# /apps/web/features/host/               @member-a
+# /apps/web/shared/                      @member-a
+#
+# Member B — supply side (listings)
+# /apps/api/src/modules/listings/        @member-b
+# /apps/web/features/listings/           @member-b
+# /apps/web/features/venues/             @member-b
+#
+# Member C — discovery
+# /apps/api/src/modules/favourites/      @member-c
+# /apps/api/src/modules/locations/       @member-c
+# /apps/api/src/modules/neighbourhood/   @member-c
+# /apps/web/features/map/                @member-c
+# /apps/web/features/neighbourhood/      @member-c
+# /apps/web/features/favourites/         @member-c
+# /apps/web/features/landing/            @member-c
+# /apps/web/features/dashboard/          @member-c
+#
+# Member D — transactions
+# /apps/api/src/modules/bookings/        @member-d
+# /apps/api/src/modules/availability/    @member-d
+# /apps/api/src/modules/inquiries/       @member-d
+# /apps/api/src/modules/visits/          @member-d
+# /apps/api/src/modules/reviews/         @member-d
+# /apps/web/features/bookings/           @member-d
+# /apps/web/features/inquiries/          @member-d
+# /apps/web/features/visits/             @member-d
+# /apps/web/features/reviews/            @member-d
+#
+# Everything under prisma/ is reviewed by the Team Lead:
+# /apps/api/prisma/                      @team-lead

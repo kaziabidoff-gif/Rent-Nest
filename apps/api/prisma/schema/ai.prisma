@@ -1,0 +1,29 @@
+enum AiFeatureType {
+  DESCRIPTION
+  CHATBOT
+  AGREEMENT_ANALYSIS
+  CONTENT_AUDIT
+}
+
+enum AiActivityStatus {
+  SUCCESS
+  FAILED
+}
+
+model AiActivityLog {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String?          @map("user_id") @db.Uuid
+  featureType    AiFeatureType    @map("feature_type")
+  listingId      String?          @map("listing_id") @db.Uuid
+  inputReference String?          @map("input_reference") @db.Text
+  outputSummary  String?          @map("output_summary") @db.Text
+  status         AiActivityStatus
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  listing Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([featureType, createdAt])
+  @@index([userId, createdAt])
+  @@map("ai_activity_logs")
+}

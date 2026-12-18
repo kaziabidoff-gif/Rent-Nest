@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { adminApi, formatDate, fullName } from "../../../lib/admin-api";
-import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../components/admin-ui";
-import { useAdminData } from "../components/use-admin-data";
+import { adminApi, formatDate, fullName } from "../../../features/admin/api";
+import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../../../features/admin/components/admin-ui";
+import { useAdminData } from "../../../features/admin/components/use-admin-data";
 
 type RoleFilter = "" | "CUSTOMER" | "PROVIDER" | "ADMIN";
 type StatusFilter = "" | "active" | "inactive";

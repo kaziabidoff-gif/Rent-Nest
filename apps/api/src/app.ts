@@ -4,21 +4,8 @@ import express, { type ErrorRequestHandler } from "express";
 import cors, { type CorsOptions } from "cors";
 import helmet from "helmet";
 import { clerkMiddleware } from "@clerk/express";
-import { prisma } from "./db";
-import authRoutes from "./auth/routes";
-import listingRoutes from "./listings/routes";
-import providerListingRoutes from "./listings/provider-routes";
-import amenityRoutes from "./listings/amenity-routes";
-import locationRoutes from "./locations/routes";
-import neighbourhoodRoutes from "./neighbourhood/routes";
-import favouriteRoutes from "./favourites/routes";
-import adminRoutes from "./admin/routes";
-import notificationRoutes from "./notifications/routes";
-import bookingRoutes, { availabilityRouter } from "./bookings/routes";
-import inquiryRoutes from "./inquiries/routes";
-import visitRoutes from "./visits/routes";
-import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
-import hostRoutes from "./host/routes";
+import { prisma } from "./core/db";
+import { moduleRoutes } from "./modules";
 
 const app = express();
 
@@ -77,22 +64,7 @@ app.get("/health/ready", async (_req, res) => {
   }
 });
 
-app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/listings", listingRoutes);
-app.use("/api/v1/listings", availabilityRouter);
-app.use("/api/v1/bookings", bookingRoutes);
-app.use("/api/v1", publicReviewRouter);
-app.use("/api/v1/reviews", reviewRoutes);
-app.use("/api/v1/inquiries", inquiryRoutes);
-app.use("/api/v1/visits", visitRoutes);
-app.use("/api/v1/provider/listings", providerListingRoutes);
-app.use("/api/v1/amenities", amenityRoutes);
-app.use("/api/v1/favourites", favouriteRoutes);
-app.use("/api/v1/notifications", notificationRoutes);
-app.use("/api/v1/host", hostRoutes);
-app.use("/api/v1/admin", adminRoutes);
-app.use("/api/v1", locationRoutes);
-app.use("/api/v1", neighbourhoodRoutes);
+for (const [path, router] of moduleRoutes) app.use(path, router);
 
 // Unknown routes get the same JSON error envelope as every other response, not Express's HTML page.
 app.use((_req, res) => {

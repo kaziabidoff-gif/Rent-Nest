@@ -3,9 +3,9 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { notificationsApi, formatDate, type NotificationItem } from "../../lib/admin-api";
-import { errorMessage } from "../admin/components/use-admin-data";
-import "./notifications.css";
+import { notificationsApi, formatDate, type NotificationItem } from "../../features/admin/api";
+import { errorMessage } from "../../features/admin/components/use-admin-data";
+import "../../features/notifications/notifications.css";
 
 type Loaded = { ownerId: string; items: NotificationItem[]; error?: string };
 

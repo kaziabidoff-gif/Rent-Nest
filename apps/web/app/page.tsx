@@ -1,12 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
-import { ModeRedirect } from "../components/landing/mode-redirect";
-import { getListings, type Listing } from "../lib/api";
-import { getT } from "../lib/i18n/server";
-import { HOST_APPLY } from "../lib/mode";
-import { LandingMap } from "../components/landing/landing-map";
-import { ListingCard } from "./components/listing-card";
-import "./landing.css";
+import { ModeRedirect } from "../features/landing/components/mode-redirect";
+import { getListings, type Listing } from "../features/listings/api";
+import { getT } from "../shared/i18n/server";
+import { HOST_APPLY } from "../shared/mode";
+import { LandingMap } from "../features/landing/components/landing-map";
+import { ListingCard } from "../features/listings/components/listing-card";
+import "../features/landing/landing.css";
 
 /** Mixed listing types for the small row (audit D3). Hidden when the API is unavailable. */
 async function loadMixed(): Promise<Listing[]> {

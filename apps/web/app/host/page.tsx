@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useHostListings } from "../../components/host/host-listings";
-import { StatusBadge } from "../../components/host/listing-row";
-import { EmptyState, ErrorState, Skeleton } from "../../components/ui/states";
-import { useT } from "../../lib/i18n/provider";
+import { useHostListings } from "../../features/host/components/host-listings";
+import { StatusBadge } from "../../features/host/components/listing-row";
+import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/states";
+import { useT } from "../../shared/i18n/provider";
 
 /** Host overview: the listings that need the host's attention (drafts and rejections), with links to fix them. */
 export default function HostOverviewPage() {
