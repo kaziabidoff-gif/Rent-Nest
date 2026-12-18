@@ -164,6 +164,18 @@ enum ModerationDecision {
   FLAGGED
 }
 
+enum ReviewModerationStatus {
+  PUBLISHED
+  PENDING_REVIEW
+  REJECTED
+}
+
+enum ReviewReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
 enum AiFeatureType {
   DESCRIPTION
   CHATBOT
@@ -200,6 +212,8 @@ model User {
   bookings                 Booking[]               @relation("BookingCustomer")
   rentalAgreementsAsTenant RentalAgreement[]       @relation("RentalAgreementTenant")
   reviews                  Review[]
+  reviewReports            ReviewReport[]          @relation("ReviewReportReporter")
+  moderatedReviews         Review[]                @relation("ReviewModerator")
   notifications            Notification[]
   notificationPreference   NotificationPreference?
   payments                 Payment[]               @relation("PaymentCustomer")
@@ -445,6 +459,7 @@ model BlockedPeriod {
 model Booking {
   id                 String        @id @default(uuid()) @db.Uuid
   bookingReference   String        @unique @map("booking_reference") @db.VarChar(40)
+  idempotencyKey     String?       @unique @map("idempotency_key") @db.VarChar(64)
   listingId          String        @map("listing_id") @db.Uuid
   customerId         String        @map("customer_id") @db.Uuid
   startAt            DateTime      @map("start_at") @db.Timestamptz(6)
@@ -611,22 +626,48 @@ model Refund {
 }
 
 model Review {
-  id         String   @id @default(uuid()) @db.Uuid
-  listingId  String   @map("listing_id") @db.Uuid
-  reviewerId String   @map("reviewer_id") @db.Uuid
-  bookingId  String?  @unique @map("booking_id") @db.Uuid
-  rating     Int
-  comment    String?  @db.Text
-  isVisible  Boolean  @default(true) @map("is_visible")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id               String                 @id @default(uuid()) @db.Uuid
+  listingId        String                 @map("listing_id") @db.Uuid
+  reviewerId       String                 @map("reviewer_id") @db.Uuid
+  bookingId        String?                @unique @map("booking_id") @db.Uuid
+  rating           Int
+  comment          String?                @db.Text
+  isVisible        Boolean                @default(true) @map("is_visible")
+  moderationStatus ReviewModerationStatus @default(PUBLISHED) @map("moderation_status")
+  aiFlagReason     String?                @map("ai_flag_reason") @db.Text
+  moderationReason String?                @map("moderation_reason") @db.Text
+  moderatedById    String?                @map("moderated_by_id") @db.Uuid
+  moderatedAt      DateTime?              @map("moderated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  listing  Listing  @relation(fields: [listingId], references: [id], onDelete: Restrict)
-  reviewer User     @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
-  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  listing   Listing        @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  reviewer  User           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  booking   Booking?       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  moderator User?          @relation("ReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  reports   ReviewReport[]
 
-  @@index([listingId, isVisible, createdAt])
+  @@index([listingId, moderationStatus, isVisible, createdAt])
+  @@index([reviewerId, createdAt])
   @@map("reviews")
+}
+
+model ReviewReport {
+  id         String             @id @default(uuid()) @db.Uuid
+  reviewId   String             @map("review_id") @db.Uuid
+  reporterId String             @map("reporter_id") @db.Uuid
+  reason     String             @db.VarChar(1000)
+  status     ReviewReportStatus @default(OPEN)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter User   @relation("ReviewReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@unique([reviewId, reporterId])
+  @@index([status, createdAt])
+  @@map("review_reports")
 }
 
 model Notification {

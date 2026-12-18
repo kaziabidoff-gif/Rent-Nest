@@ -97,6 +97,8 @@ export function AuthStatus() {
     <div className="auth-menu">
       <span className="auth-greeting">Hi, {displayName}</span>
       <Link href="/favourites">Saved</Link>
+      <Link href="/bookings">My bookings</Link>
+      <Link href="/provider/bookings">Provider bookings</Link>
       <Link href="/dashboard/listings">My Listings</Link>
       <Link href="/provider/venues">My venues</Link>
       <Link href="/notifications" className="nav-notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
