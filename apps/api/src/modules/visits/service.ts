@@ -1,5 +1,7 @@
 import { NotificationType, Prisma, UserRole, VisitStatus } from "@prisma/client";
-import { isWithinAvailabilityRules } from "../availability/time-rules";
+import { MAX_ADVANCE_DAYS, VISIT_SLOT_MINUTES } from "../availability/engine-config";
+import { hasAnyHours, weeklyWindows } from "../availability/rules";
+import { latestBookableStart, validateSlotSpan } from "../availability/slots";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../bookings/auth";
 
@@ -41,8 +43,12 @@ async function checkListingSlot(listingId: string, startAt: Date) {
   const listing = await prisma.listing.findFirst({ where: { id: listingId, listingType: "LONG_TERM", status: "PUBLISHED", longTermDetails: { isNot: null } }, include: { provider: true, availabilityRules: true, blockedPeriods: { where: { startAt: { lt: hoursLater(startAt) }, endAt: { gt: startAt } } } } });
   if (!listing) throw new VisitError(404, "LISTING_NOT_FOUND", "Published long-term listing not found.");
   if (listing.provider.verificationStatus !== "VERIFIED") throw new VisitError(409, "PROVIDER_NOT_VERIFIED", "This provider is not eligible to schedule visits.");
+  const weekly = weeklyWindows(listing.availabilityRules);
+  if (!hasAnyHours(weekly)) throw new VisitError(409, "VISIT_TIME_UNAVAILABLE", "The host has not opened visiting hours for this listing yet.");
+  if (startAt > latestBookableStart(new Date())) throw new VisitError(400, "VALIDATION_ERROR", `Visits can be requested up to ${MAX_ADVANCE_DAYS} days ahead.`);
+  const scheduleProblem = validateSlotSpan(startAt, hoursLater(startAt), weekly, VISIT_SLOT_MINUTES, true);
+  if (scheduleProblem) throw new VisitError(409, "VISIT_TIME_UNAVAILABLE", scheduleProblem);
   if (listing.blockedPeriods.length) throw new VisitError(409, "VISIT_TIME_UNAVAILABLE", "The listing is blocked during that time.");
-  if (!listing.availabilityRules.length || !isWithinAvailabilityRules(startAt, hoursLater(startAt), listing.availabilityRules.filter((rule) => rule.isAvailable))) throw new VisitError(409, "VISIT_TIME_UNAVAILABLE", "Choose a time within the listing's published availability schedule.");
   return listing;
 }
 

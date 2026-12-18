@@ -1,5 +1,6 @@
 import type { Router } from "express";
 import adminRoutes from "./admin/routes";
+import { createProviderAvailabilityRouter, createPublicAvailabilityRouter } from "./availability/routes";
 import authRoutes from "./auth/routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
 import favouriteRoutes from "./favourites/routes";
@@ -23,11 +24,13 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/auth", authRoutes],
   ["/api/v1/listings", listingRoutes],
   ["/api/v1/listings", availabilityRouter],
+  ["/api/v1/listings", createPublicAvailabilityRouter()],
   ["/api/v1/bookings", bookingRoutes],
   ["/api/v1", publicReviewRouter],
   ["/api/v1/reviews", reviewRoutes],
   ["/api/v1/inquiries", inquiryRoutes],
   ["/api/v1/visits", visitRoutes],
+  ["/api/v1/provider", createProviderAvailabilityRouter()],
   ["/api/v1/provider/listings", providerListingRoutes],
   ["/api/v1/amenities", amenityRoutes],
   ["/api/v1/favourites", favouriteRoutes],

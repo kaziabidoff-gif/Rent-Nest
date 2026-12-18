@@ -1,6 +1,10 @@
 import { BookingStatus, CancellationStatus, NotificationType, Prisma, UserRole } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import { isWithinAvailabilityRules, localMinutesAfterMidnight } from "../availability/time-rules";
+import { validateStayDays } from "../availability/calendar";
+import { DEFAULT_SLOT_MINUTES, MAX_ADVANCE_DAYS } from "../availability/engine-config";
+import { hasAnyHours, weeklyWindows } from "../availability/rules";
+import { latestBookableStart, validateSlotSpan } from "../availability/slots";
+import { localMinutesAfterMidnight } from "../availability/time-rules";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "./auth";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./rules";
@@ -37,10 +41,15 @@ async function checkAvailability(listingId: string, startAt: Date, endAt: Date) 
   catch (error) { if (error instanceof BookingRuleError) throw new BookingError(400, "VALIDATION_ERROR", error.message); throw error; }
   if ((details.minimumDuration !== null && units < details.minimumDuration) || (details.maximumDuration !== null && units > details.maximumDuration)) throw new BookingError(422, "INVALID_DURATION", "The selected period is outside this listing's duration limits.");
   if (!matchesConfiguredTime(startAt, details.checkInTime) || !matchesConfiguredTime(endAt, details.checkOutTime)) throw new BookingError(422, "INVALID_CHECK_IN_OUT_TIME", "Choose the check-in and check-out times set for this listing (Asia/Dhaka).");
+  // Opening hours are checked before overlaps so guests get the most useful reason first.
+  const weekly = weeklyWindows(listing.availabilityRules);
+  if (!hasAnyHours(weekly)) overlapConflict("The host has not opened dates for this listing yet.");
+  if (startAt > latestBookableStart(new Date())) throw new BookingError(400, "VALIDATION_ERROR", `Bookings can be made up to ${MAX_ADVANCE_DAYS} days ahead.`);
+  const scheduleProblem = details.durationUnit === "HOUR"
+    ? validateSlotSpan(startAt, endAt, weekly, details.sessionDurationMinutes ?? DEFAULT_SLOT_MINUTES, details.sessionDurationMinutes !== null)
+    : validateStayDays(startAt, endAt, weekly);
+  if (scheduleProblem) overlapConflict(scheduleProblem);
   if (listing.blockedPeriods.length || listing.bookings.length) overlapConflict();
-  if (!listing.availabilityRules.length) overlapConflict("The listing has no published availability schedule.");
-  const checkEnd = details.durationUnit === "HOUR" ? endAt : new Date(startAt.getTime() + 60_000);
-  if (!isWithinAvailabilityRules(startAt, checkEnd, listing.availabilityRules.filter((rule) => rule.isAvailable))) overlapConflict("The selected check-in is outside the listing's published availability schedule.");
   return { listing, units };
 }
 

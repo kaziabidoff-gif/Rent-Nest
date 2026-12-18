@@ -1,6 +1,8 @@
 import { UserRole } from "@prisma/client";
 import { Router } from "express";
 import type { AuthenticatedRequest } from "../auth/types";
+import { availabilityService } from "../availability/service";
+import { sendAvailabilityError } from "../availability/routes";
 import { requireBookingRole, requireBookingUser, type BookingUser } from "./auth";
 import { BookingError, cancelBooking, createBooking, decideBooking, expireAndCompleteBookings, getAvailability, getBooking, listBookings } from "./service";
 
@@ -48,6 +50,18 @@ router.get("/provider", providerOnly, async (_req, res) => {
 router.get("/", async (_req, res) => {
   try { return res.json({ success: true, data: await listBookings(res.locals.bookingUser as BookingUser) }); }
   catch (error) { return sendError(res, error); }
+});
+
+router.get("/:id/calendar.ics", async (req, res) => {
+  const id = pathId(req.params.id);
+  if (!uuidPattern.test(id)) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A valid booking ID is required." } });
+  try {
+    const file = await availabilityService.getBookingIcs(res.locals.bookingUser as BookingUser, id);
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+    res.setHeader("Cache-Control", "no-store");
+    return res.send(file.text);
+  } catch (error) { return sendAvailabilityError(res, error); }
 });
 
 router.get("/:id", async (req, res) => {
