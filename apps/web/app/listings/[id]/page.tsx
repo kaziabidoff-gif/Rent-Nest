@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { formatLocation, getListing, type Listing } from "../../../lib/api";
-import { ListingGallery } from "../../../components/listings/listing-gallery";
-import { BookingActions } from "../../components/booking-actions";
-import { InquiryActions } from "../../components/inquiry-actions";
-import { VisitRequest } from "../../components/visit-request";
-import { ReviewsSection } from "../../components/reviews-section";
-import { FavouriteButton } from "../../components/favourites/favourite-button";
+import { formatLocation, getListing, type Listing } from "../../../features/listings/api";
+import { ListingGallery } from "../../../features/listings/components/listing-gallery";
+import { BookingActions } from "../../../features/bookings/components/booking-actions";
+import { InquiryActions } from "../../../features/inquiries/components/inquiry-actions";
+import { VisitRequest } from "../../../features/visits/components/visit-request";
+import { ReviewsSection } from "../../../features/reviews/components/reviews-section";
+import { FavouriteButton } from "../../../features/favourites/components/favourite-button";
 import {
   CATEGORY_LABELS,
   chargeSuffix,
@@ -14,9 +14,9 @@ import {
   formatMinutes,
   formatMoney,
   priceSuffix,
-} from "../../../lib/listing-format";
-import { NeighbourhoodCard, NeighbourhoodSkeleton } from "../../../components/neighbourhood/neighbourhood-card";
-import "./listing-detail.css";
+} from "../../../features/listings/listing-format";
+import { NeighbourhoodCard, NeighbourhoodSkeleton } from "../../../features/neighbourhood/components/neighbourhood-card";
+import "../../../features/listings/listing-detail.css";
 
 /** Title block plus the shared photo/video gallery (which opens on the provider-chosen cover). */
 function Header({ listing }: { listing: Listing }) {

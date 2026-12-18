@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { adminApi, formatDate, fullName, type VerificationStatus } from "../../../lib/admin-api";
-import { useT } from "../../../lib/i18n/provider";
-import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../components/admin-ui";
-import { useAdminData } from "../components/use-admin-data";
+import { adminApi, formatDate, fullName, type VerificationStatus } from "../../../features/admin/api";
+import { useT } from "../../../shared/i18n/provider";
+import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../../../features/admin/components/admin-ui";
+import { useAdminData } from "../../../features/admin/components/use-admin-data";
 
 type Filter = VerificationStatus | "ALL";
 const FILTERS: Array<[Filter, string]> = [["PENDING", "To review"], ["VERIFIED", "Approved"], ["REJECTED", "Rejected"], ["ALL", "All"]];

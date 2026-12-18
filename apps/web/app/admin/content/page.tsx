@@ -1,7 +1,7 @@
 "use client";
 
-import { useT } from "../../../lib/i18n/provider";
-import { PageHead } from "../components/admin-ui";
+import { useT } from "../../../shared/i18n/provider";
+import { PageHead } from "../../../features/admin/components/admin-ui";
 
 export default function AdminContentPage() {
   const { t } = useT();

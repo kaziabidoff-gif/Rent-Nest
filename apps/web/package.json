@@ -7,7 +7,7 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --import ../api/node_modules/tsx/dist/loader.mjs --test \"lib/**/*.test.ts\" \"components/**/*.test.ts\""
+    "test": "node --import ../api/node_modules/tsx/dist/loader.mjs --test \"features/**/*.test.ts\" \"shared/**/*.test.ts\""
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.2",

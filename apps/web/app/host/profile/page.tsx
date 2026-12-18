@@ -2,9 +2,9 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import { ErrorState, Skeleton } from "../../../components/ui/states";
-import { hostApi, type HostApplication } from "../../../lib/host-api";
-import { useT } from "../../../lib/i18n/provider";
+import { ErrorState, Skeleton } from "../../../shared/ui/states";
+import { hostApi, type HostApplication } from "../../../features/host/api";
+import { useT } from "../../../shared/i18n/provider";
 
 /** Host profile: status and the application summary the admin approved. */
 export default function HostProfilePage() {

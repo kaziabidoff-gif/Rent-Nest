@@ -1,7 +1,7 @@
 "use client";
 
-import { ComingSoonPage } from "../../../components/ui/states";
-import { useT } from "../../../lib/i18n/provider";
+import { ComingSoonPage } from "../../../shared/ui/states";
+import { useT } from "../../../shared/i18n/provider";
 
 export default function HostEarningsPage() {
   const { t } = useT();

@@ -1,0 +1,89 @@
+enum UserRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum ProviderVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id              String   @id @default(uuid()) @db.Uuid
+  clerkUserId     String   @unique @map("clerk_user_id") @db.VarChar(191)
+  email           String   @unique @db.VarChar(320)
+  phone           String?  @db.VarChar(32)
+  firstName       String   @map("first_name") @db.VarChar(100)
+  lastName        String?  @map("last_name") @db.VarChar(100)
+  profileImageUrl String?  @map("profile_image_url") @db.Text
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  roles                    UserRoleAssignment[]
+  providerProfile          ProviderProfile?
+  favorites                Favorite[]
+  inquiries                RentalInquiry[]         @relation("InquiryCustomer")
+  sentMessages             InquiryMessage[]
+  cancellationRequests     BookingCancellation[]   @relation("CancellationRequester")
+  searchHistory            SearchHistory[]
+  visitsAsCustomer         PropertyVisit[]         @relation("VisitCustomer")
+  visitsAsProvider         PropertyVisit[]         @relation("VisitProvider")
+  visitEventsAsActor       PropertyVisitEvent[]    @relation("VisitEventActor")
+  bookings                 Booking[]               @relation("BookingCustomer")
+  rentalAgreementsAsTenant RentalAgreement[]       @relation("RentalAgreementTenant")
+  reviews                  Review[]
+  reviewReports            ReviewReport[]          @relation("ReviewReportReporter")
+  moderatedReviews         Review[]                @relation("ReviewModerator")
+  notifications            Notification[]
+  notificationPreference   NotificationPreference?
+  payments                 Payment[]               @relation("PaymentCustomer")
+  moderationRecords        ModerationRecord[]      @relation("ModerationAdmin")
+  adminAuditLogs           AdminAuditLog[]         @relation("AdminAuditAdmin")
+  aiActivityLogs           AiActivityLog[]
+  cashPaymentsRecorded     Payment[]               @relation("CashPaymentRecorder")
+
+  @@index([isActive])
+  @@map("users")
+}
+
+model UserRoleAssignment {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      UserRole
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+  @@map("user_roles")
+}
+
+model ProviderProfile {
+  id                      String                     @id @default(uuid()) @db.Uuid
+  userId                  String                     @unique @map("user_id") @db.Uuid
+  businessName            String?                    @map("business_name") @db.VarChar(191)
+  verificationStatus      ProviderVerificationStatus @default(PENDING) @map("verification_status")
+  verificationDocumentKey String?                    @map("verification_document_key") @db.Text
+  verificationNotes       String?                    @map("verification_notes") @db.Text
+  verifiedAt              DateTime?                  @map("verified_at") @db.Timestamptz(6)
+  // Host application (spec 11 §9.1). submittedAt null means the profile was auto-created, not applied for.
+  hostingTypes            String[]                   @default([]) @map("hosting_types")
+  bio                     String?                    @db.VarChar(600)
+  city                    String?                    @db.VarChar(100)
+  area                    String?                    @db.VarChar(100)
+  submittedAt             DateTime?                  @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt              DateTime?                  @map("reviewed_at") @db.Timestamptz(6)
+  createdAt               DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  listings         Listing[]
+  rentalAgreements RentalAgreement[]
+
+  @@index([verificationStatus])
+  @@map("provider_profiles")
+}

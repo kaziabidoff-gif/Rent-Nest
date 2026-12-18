@@ -1,0 +1,39 @@
+enum ModerationDecision {
+  APPROVED
+  REJECTED
+  FLAGGED
+}
+
+model ModerationRecord {
+  id        String             @id @default(uuid()) @db.Uuid
+  listingId String             @map("listing_id") @db.Uuid
+  adminId   String             @map("admin_id") @db.Uuid
+  decision  ModerationDecision
+  reason    String?            @db.Text
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  admin   User    @relation("ModerationAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, createdAt])
+  @@map("moderation_records")
+}
+
+/// Append-only record of every admin write (spec 11 §9.2). No API edits or deletes these rows.
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @map("admin_id") @db.Uuid
+  action     String   @db.VarChar(60)
+  targetType String   @map("target_type") @db.VarChar(40)
+  targetId   String?  @map("target_id") @db.Uuid
+  summary    String   @db.Text
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  admin User @relation("AdminAuditAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}

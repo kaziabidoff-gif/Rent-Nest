@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CustomerFrame } from "../../components/dashboard/customer-frame";
+import { CustomerFrame } from "../../features/dashboard/components/customer-frame";
 
 export const metadata: Metadata = { title: "Dashboard · Rent & Nest" };
 

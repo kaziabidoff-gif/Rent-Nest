@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { adminApi, fullName, type AdminUserSummary, type Audience } from "../../../lib/admin-api";
-import { Feedback, PageHead, Segmented } from "../components/admin-ui";
-import { useConfirm } from "../components/confirm";
-import { useAdminAction, useAdminData } from "../components/use-admin-data";
+import { adminApi, fullName, type AdminUserSummary, type Audience } from "../../../features/admin/api";
+import { Feedback, PageHead, Segmented } from "../../../features/admin/components/admin-ui";
+import { useConfirm } from "../../../features/admin/components/confirm";
+import { useAdminAction, useAdminData } from "../../../features/admin/components/use-admin-data";
 
 type Mode = "audience" | "users";
 const AUDIENCES: Array<[Audience, string]> = [["ALL", "Everyone"], ["CUSTOMERS", "Customers"], ["PROVIDERS", "Providers"], ["ADMINS", "Admins"]];

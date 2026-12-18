@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
       { source: "/admin/providers", destination: "/admin/hosts", permanent: true },
       { source: "/provider/venues", destination: "/host/venues", permanent: true },
       { source: "/provider/venues/:path*", destination: "/host/venues/:path*", permanent: true },
+      // One route tree per role: customer lists under /dashboard, provider lists under /host.
+      // Detail pages (/bookings/:id, /inquiries/:id, /visits/:id and their /provider/* twins) are unchanged.
+      { source: "/bookings", destination: "/dashboard/bookings", permanent: true },
+      { source: "/inquiries", destination: "/dashboard/inquiries", permanent: true },
+      { source: "/visits", destination: "/dashboard/visits", permanent: true },
+      { source: "/provider/bookings", destination: "/host/bookings", permanent: true },
+      { source: "/provider/inquiries", destination: "/host/inquiries", permanent: true },
+      { source: "/provider/visits", destination: "/host/visits", permanent: true },
     ];
   },
 };
