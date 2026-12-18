@@ -1,3 +1,4 @@
+import { UserRole } from "@prisma/client";
 import { Router } from "express";
 import type { AuthenticatedRequest } from "../auth/types";
 import { requireBookingRole, requireBookingUser, type BookingUser } from "../bookings/auth";
@@ -86,4 +87,3 @@ router.post("/:id/reports", async (req, res) => {
 
 export { publicRouter as publicReviewRouter };
 export default router;
-import { UserRole } from "@prisma/client";
