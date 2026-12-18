@@ -30,10 +30,13 @@
 
 - 2026-12-19 — Dark mode recoloured: deep ink page (`--dark-page`), Charcoal+Sage-whisper surfaces (`--dark-surface`), green only in accents; backdrop shapes/blobs now faint sage/sand; fixed dark badge/admin-pill contrast. Viewed landing and listings in dark at 1440 px. Files: `app/theme.css`, `app/styles/{tokens,02-ambient-blobs,pages}.css`, `shared/ui/surfaces/surfaces.css`. Playbook §3.2 updated.
 
+- 2026-12-19 — Feature 13 (Availability, time-slot and calendar engine) built on `feature/13-availability-time-slot-engine`, spec `docs/feature-spec/13-availability-time-slot-engine.md`. API: `apps/api/src/modules/availability/` (engine, calendar/slot endpoints, host hours and blocks, agenda, `.ics`), booking/visit checks now use the engine. Web: `apps/web/features/availability/` (month calendar, slot picker, booking panel, host calendar + weekly hours editor + block dialog, visit slot field, Add to calendar). No DB migration. Fixed two existing bugs found against a real DB: a lost booking race surfaced as a raw Prisma error (now 409 via `bookings/conflict.ts`), and visit requests always failed (`$queryRaw` on a void lock call; now `$executeRaw`). Checks run: API `tsc` clean, 187/187 tests; web `tsc` clean, 23/23 tests, eslint clean on availability files; real-Postgres scenario 36/36 (local throwaway DB, never Neon); browser check of the signed-out booking panel (desktop and 390 px, keyboard nav). NOT verified: signed-in host screens (weekly hours editor, block dialog, host calendar), Bangla/dark mode on the new screens, 320 px width, Add-to-calendar in booking detail (need a Clerk session).
+
 ## In progress
 - Remaining from spec 12: card-to-pin hover link, dashboard "Search this area", phone bottom sheet, count-up stats, route transitions; browser check of signed-in dashboards, Bangla text and the 320 px width.
 
 ## Next steps
+- Feature 13: hosts must set weekly hours per listing (seeded listings have none, so they show "not open yet"); check the signed-in host screens by hand.
 - Team reviews the look in a browser and answers spec §16 (glass-on-cards vs White cards, ambient background, pin styling).
 - Finish the remaining items above.
 

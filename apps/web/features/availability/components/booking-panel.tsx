@@ -99,7 +99,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!period || !price?.available) return;
+    if (!isSignedIn || !period || !price?.available) return;
     setSaving(true); setError("");
     try {
       const token = await getToken();
@@ -117,13 +117,13 @@ export function BookingPanel({ listing }: { listing: Listing }) {
     finally { setSaving(false); }
   }
 
-  if (!isLoaded || (calendar.status === "loading" && !meta)) return <div className="avail-panel" role="status" aria-label={t("avail.loading")}><span className="skeleton" style={{ height: 260 }} aria-hidden="true" /></div>;
-  if (!isSignedIn) return <div className="avail-panel"><p>{t("avail.signInToBook")}</p><Link className="button" href={`/sign-in?redirect_url=/listings/${listing.id}`}>{t("avail.signIn")}</Link></div>;
+  if (calendar.status === "loading" && !meta) return <div className="avail-panel" role="status" aria-label={t("avail.loading")}><span className="skeleton" style={{ height: 260 }} aria-hidden="true" /></div>;
   if (calendar.status === "error" && !meta) return <div className="avail-panel avail-note" role="alert"><p>{t("avail.loadError")}</p><button type="button" className="button secondary" onClick={calendar.reload}>{t("state.retry")}</button></div>;
   if (!meta) return null;
   if (!meta.openForBooking) return <div className="avail-panel avail-note" role="status"><p>{t(`avail.notOpen.${meta.closedReason ?? "NO_HOURS"}` as never)}</p></div>;
 
-  const unitLabel = stays ? (meta.unit === "NIGHT" ? t("avail.nights", { n: end && start ? formatNumber(lang, nightsBetween(start, end)) : "" }) : t("avail.days", { n: end && start ? formatNumber(lang, nightsBetween(start, end)) : "" })) : "";
+  const spanCount = end && start ? nightsBetween(start, end) : 0;
+  const unitLabel = stays ? t(meta.unit === "NIGHT" ? (spanCount === 1 ? "avail.night1" : "avail.nights") : (spanCount === 1 ? "avail.day1" : "avail.days"), { n: formatNumber(lang, spanCount) }) : "";
   const fullDay = (key: DateKey) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
   const step = stays ? (!start ? t("avail.pickCheckIn") : !end ? t("avail.pickCheckOut") : t("avail.summary")) : !day ? t("avail.pickDay") : t("avail.pickTime");
 
@@ -158,7 +158,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
             {stays && start && end ? (<>
               <div><dt>{t("avail.checkIn")}</dt><dd>{fullDay(start)} · {formatTime(period.startAt, locale)}</dd></div>
               <div><dt>{t("avail.checkOut")}</dt><dd>{fullDay(end)} · {formatTime(period.endAt, locale)}</dd></div>
-              <div><dt>{meta.unit === "NIGHT" ? t("avail.nights", { n: "" }).trim() : t("avail.days", { n: "" }).trim()}</dt><dd>{unitLabel}</dd></div>
+              <div><dt>{meta.unit === "NIGHT" ? t("avail.nightsLabel") : t("avail.daysLabel")}</dt><dd>{unitLabel}</dd></div>
             </>) : day && (<>
               <div><dt>{t("avail.pickDay")}</dt><dd>{fullDay(day)}</dd></div>
               <div><dt>{t("avail.pickTime")}</dt><dd>{t("avail.timeRange", { start: formatTime(period.startAt, locale), end: formatTime(period.endAt, locale) })}</dd></div>
@@ -172,7 +172,9 @@ export function BookingPanel({ listing }: { listing: Listing }) {
           {price && !price.available && <p role="alert" className="avail-error">{price.reason ?? t("avail.unavailable")}</p>}
           <p className="avail-note">{t("avail.approvalNote")}</p>
           <div className="avail-actions">
-            <button className="button" type="submit" disabled={saving || checking || !price?.available}>{saving ? t("avail.sending") : t("avail.request")}</button>
+            {isLoaded && !isSignedIn
+              ? <Link className="button" href={`/sign-in?redirect_url=/listings/${listing.id}`}>{t("avail.signInToRequest")}</Link>
+              : <button className="button" type="submit" disabled={!isLoaded || saving || checking || !price?.available}>{saving ? t("avail.sending") : t("avail.request")}</button>}
             <button className="button secondary" type="button" onClick={clearSelection}>{t("avail.clear")}</button>
           </div>
         </form>

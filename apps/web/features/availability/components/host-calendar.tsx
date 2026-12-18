@@ -97,6 +97,7 @@ export function HostCalendar() {
         <button type="button" className="button" disabled={!listings.length} onClick={() => setBlockOpen(true)}>{t("host.cal.blockDates")}</button>
       </div>
 
+      <h2 className="hcal-heading">{t("host.cal.title")}</h2>
       {withoutHours.length > 0 && (
         <div className="nudge" role="status">
           <p>{t("host.cal.noHours", { title: withoutHours.length === 1 ? withoutHours[0].title : `${withoutHours.length} ${t("tab.listings").toLowerCase()}` })}</p>
