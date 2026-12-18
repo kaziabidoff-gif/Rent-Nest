@@ -2,6 +2,12 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Integration Merge (2026-12-18, branch `integration/all-features`)
+Merged into integration: `feature/reviews-ratings` (includes `feature/short-term-booking-request`), `features/ui-ux-redesign`, `feature/long-term-inquiries-visits` (`main` and the other remote branches were already contained).
+- **Verified:** `prisma validate`, API `tsc --noEmit`, API tests (158/158), web `tsc --noEmit`, web tests (12/12), web `next build`.
+- **Decisions:** `feature/long-term-inquiries-visits` carried its own older, thinner bookings/availability implementation; the fuller booking code from the reviews/booking branch was kept, and only the inquiries and visits modules, their pages, schema and migration were added. The redesign deleted `auth-status.tsx`, so the old top-nav links were dropped; `/bookings`, `/inquiries`, `/visits` and their provider pages are reachable by URL, but the new header and dashboard tabs do not yet link to inquiries/visits.
+- **Open:** web `pnpm lint` reports 10 `react-hooks` errors (set-state-in-effect) in the incoming booking/review/inquiry/visit components; DB migrations (two pairs share a timestamp prefix) have not been applied to a database; signed-in browser flows are unverified. The sections below keep both sides of the merge and have not been de-duplicated.
+
 ## Current Phase
 Module 1 — Short-Term Venue & Stay Listings (branch `maisha/short-term-venue-listings`)
 Now: Module 2 — Unified Search, Filters & Favourites (branch `maisha/search-filters-favourites`, started 2026-12-12). Step 1 (merge of `features/interactive-map`) is done; Steps 2–6 are pending. **Update 2026-12-12:** Steps 2–6 are done (search API, favourites API, filter/favourites UI, checks and `docs/MAISHA_MODULE2_WALKTHROUGH.md`); browser testing of signed-in favourites is still pending.
