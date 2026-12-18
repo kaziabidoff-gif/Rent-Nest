@@ -5,7 +5,8 @@ import { ListingServiceError } from "../listings/errors";
 import { createMediaPresenter } from "../listings/media-presenter";
 import { r2Storage, type MediaStorage } from "../listings/r2-storage";
 import { listingInclude } from "../listings/serializers";
-import type { Audience, Page, UserUpdate } from "./validation";
+import { recordAudit, type AuditAction } from "./audit";
+import type { AuditFilters, Audience, Page, UserUpdate } from "./validation";
 
 /**
  * Admin business rules. Callers (routes) have already verified that `adminId` is an active ADMIN.
@@ -55,11 +56,14 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
 
   return {
     async overview() {
-      const [users, inactiveUsers, admins, providersPending, providersVerified, listingGroups, recentDecisions] = await Promise.all([
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const [users, newUsers7d, inactiveUsers, admins, providersPending, providersVerified, listingGroups, recentDecisions] = await Promise.all([
         database.user.count(),
+        database.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
         database.user.count({ where: { isActive: false } }),
         database.user.count({ where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } } }),
-        database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.PENDING } }),
+        // Only submitted applications count: profiles auto-created by drafting a listing are not applications.
+        database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.PENDING, submittedAt: { not: null } } }),
         database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.VERIFIED } }),
         database.listing.groupBy({ by: ["status"], _count: { _all: true } }),
         database.moderationRecord.findMany({
@@ -70,7 +74,7 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       ]);
       const listings = Object.fromEntries(Object.values(ListingStatus).map((status) => [status, 0])) as Record<ListingStatus, number>;
       for (const group of listingGroups) listings[group.status] = group._count._all;
-      return { users, inactiveUsers, admins, providersPending, providersVerified, listings, recentDecisions };
+      return { users, newUsers7d, inactiveUsers, admins, providersPending, providersVerified, listings, recentDecisions };
     },
 
     async listUsers(filters: { q?: string; role?: UserRole; status?: "active" | "inactive" } & Page) {
@@ -122,7 +126,14 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
           throw new ListingServiceError(409, "LAST_ADMIN", "The last active admin cannot be deactivated.");
         }
         const wasActive = user.isActive;
+        const changes: Record<string, { from: string | boolean | null; to: string | boolean | null }> = {};
+        for (const [field, to] of Object.entries(update) as Array<[keyof UserUpdate, string | boolean | null]>) {
+          const from = user[field] ?? null;
+          if (from !== to) changes[field] = { from, to };
+        }
         const saved = await transaction.user.update({ where: { id: user.id }, data: update, select: userSummarySelect });
+        const action: AuditAction = update.isActive !== undefined && update.isActive !== wasActive ? (update.isActive ? "USER_ACTIVATED" : "USER_DEACTIVATED") : "USER_UPDATED";
+        await recordAudit(transaction, { adminId, action, targetType: "USER", targetId: user.id, summary: `${action === "USER_UPDATED" ? "Updated" : action === "USER_ACTIVATED" ? "Reactivated" : "Deactivated"} user ${user.email}`, metadata: changes });
         if (update.isActive !== undefined && update.isActive !== wasActive) {
           await transaction.notification.create({
             data: {
@@ -137,7 +148,6 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
         }
         return saved;
       });
-      console.info(`[ADMIN] ${adminId} updated user ${userId}: ${Object.keys(update).join(", ")}`);
       return toUserSummary(updated);
     },
 
@@ -160,20 +170,24 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
             data: { userId: user.id, notificationType: NotificationType.SYSTEM, title: "Your account roles changed", message: `An administrator updated your roles: ${parts}.`, relatedEntityType: "USER", relatedEntityId: user.id },
           });
         }
+        await recordAudit(transaction, { adminId, action: "USER_ROLES_CHANGED", targetType: "USER", targetId: user.id, summary: `Changed roles of ${user.email}`, metadata: { added, removed } });
         return transaction.user.findUniqueOrThrow({ where: { id: user.id }, select: userSummarySelect });
       });
-      console.info(`[ADMIN] ${adminId} set roles of user ${userId} to ${roles.join(", ")}`);
       return toUserSummary(updated);
     },
 
     async listProviders(filters: { status?: ProviderVerificationStatus } & Page) {
-      const where: Prisma.ProviderProfileWhereInput = filters.status ? { verificationStatus: filters.status } : {};
+      // The default queue is real applications only: PENDING profiles with a submission date.
+      const where: Prisma.ProviderProfileWhereInput = {
+        ...(filters.status ? { verificationStatus: filters.status } : {}),
+        ...(filters.status === ProviderVerificationStatus.PENDING ? { submittedAt: { not: null } } : {}),
+      };
       const [total, providers] = await Promise.all([
         database.providerProfile.count({ where }),
         database.providerProfile.findMany({
           where,
           include: { user: { select: { id: true, email: true, firstName: true, lastName: true, phone: true, isActive: true } }, _count: { select: { listings: true } } },
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
           skip: filters.skip,
           take: filters.limit,
         }),
@@ -189,7 +203,7 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
         const verified = decision.status === ProviderVerificationStatus.VERIFIED;
         const saved = await transaction.providerProfile.update({
           where: { id: provider.id },
-          data: { verificationStatus: decision.status, verificationNotes: decision.notes, verifiedAt: verified ? new Date() : null },
+          data: { verificationStatus: decision.status, verificationNotes: decision.notes, verifiedAt: verified ? new Date() : null, reviewedAt: new Date() },
           include: { user: { select: { id: true, email: true, firstName: true, lastName: true, phone: true, isActive: true } }, _count: { select: { listings: true } } },
         });
         // Provider endpoints need both a VERIFIED profile and the PROVIDER role.
@@ -205,10 +219,15 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
             relatedEntityId: provider.id,
           },
         });
+        const action: AuditAction = verified ? "HOST_APPROVED" : decision.status === ProviderVerificationStatus.REJECTED ? "HOST_REJECTED" : "HOST_RESET_PENDING";
+        await recordAudit(transaction, {
+          adminId, action, targetType: "PROVIDER_PROFILE", targetId: provider.id,
+          summary: `${verified ? "Approved" : decision.status === ProviderVerificationStatus.REJECTED ? "Rejected" : "Reset to pending"} host application of ${saved.user.email}`,
+          metadata: { status: { from: provider.verificationStatus, to: decision.status }, ...(decision.notes ? { notes: decision.notes } : {}) },
+        });
         const { verificationDocumentKey: _key, ...safe } = saved;
         return safe;
       });
-      console.info(`[ADMIN] ${adminId} set provider ${providerId} to ${decision.status}`);
       return result;
     },
 
@@ -285,9 +304,13 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
             relatedEntityId: listing.id,
           },
         });
+        const action: AuditAction = decision.decision === ModerationDecision.APPROVED ? "LISTING_APPROVED" : decision.decision === ModerationDecision.REJECTED ? "LISTING_REJECTED" : "LISTING_FLAGGED";
+        await recordAudit(transaction, {
+          adminId, action, targetType: "LISTING", targetId: listing.id, summary: `${decision.decision === ModerationDecision.APPROVED ? "Approved" : decision.decision === ModerationDecision.REJECTED ? "Rejected" : "Flagged"} listing "${listing.title}"`,
+          metadata: { status: { from: listing.status, to: status }, ...(decision.reason ? { reason: decision.reason } : {}) },
+        });
         return { listingId: listing.id, status, record };
       });
-      console.info(`[ADMIN] ${adminId} ${decision.decision} listing ${listingId}`);
       return result;
     },
 
@@ -296,13 +319,51 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       const where: Prisma.UserWhereInput = input.userIds
         ? { id: { in: input.userIds }, isActive: true }
         : { isActive: true, ...(input.audience && input.audience !== "ALL" ? { roles: { some: { role: roleFor[input.audience] } } } : {}) };
-      const recipients = await database.user.findMany({ where, select: { id: true } });
-      if (!recipients.length) throw new ListingServiceError(422, "NO_RECIPIENTS", "No active users match these recipients.");
-      const { count } = await database.notification.createMany({
-        data: recipients.map(({ id }) => ({ userId: id, title: input.title, message: input.message, notificationType: NotificationType.SYSTEM })),
+      return database.$transaction(async (transaction) => {
+        const recipients = await transaction.user.findMany({ where, select: { id: true } });
+        if (!recipients.length) throw new ListingServiceError(422, "NO_RECIPIENTS", "No active users match these recipients.");
+        const { count } = await transaction.notification.createMany({
+          data: recipients.map(({ id }) => ({ userId: id, title: input.title, message: input.message, notificationType: NotificationType.SYSTEM })),
+        });
+        await recordAudit(transaction, {
+          adminId, action: "NOTIFICATION_SENT", targetType: "NOTIFICATION", summary: `Sent "${input.title}" to ${count} user(s)`,
+          metadata: { title: input.title, recipients: count, ...(input.audience ? { audience: input.audience } : {}) },
+        });
+        return { sent: count };
       });
-      console.info(`[ADMIN] ${adminId} sent a notification to ${count} user(s)`);
-      return { sent: count };
+    },
+
+    /** One host application with a short-lived signed link to the private ID/photo (admins only). */
+    async getProvider(providerId: string) {
+      if (!isUuid(providerId)) notFound("PROVIDER");
+      const provider = await database.providerProfile.findUnique({
+        where: { id: providerId },
+        include: { user: { select: { id: true, email: true, firstName: true, lastName: true, phone: true, isActive: true } }, _count: { select: { listings: true } } },
+      });
+      if (!provider) notFound("PROVIDER");
+      const { verificationDocumentKey, ...safe } = provider;
+      let documentUrl: string | null = null;
+      if (verificationDocumentKey && storage.isConfigured()) {
+        try { documentUrl = await storage.createPresignedDownloadUrl(verificationDocumentKey, 300); } catch { documentUrl = null; }
+      }
+      return { ...safe, hasDocument: Boolean(verificationDocumentKey), documentUrl };
+    },
+
+    async listAudit(filters: AuditFilters) {
+      const where: Prisma.AdminAuditLogWhereInput = {
+        ...(filters.adminId ? { adminId: filters.adminId } : {}),
+        ...(filters.action ? { action: filters.action } : {}),
+        ...(filters.targetType ? { targetType: filters.targetType } : {}),
+        ...(filters.from || filters.to ? { createdAt: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } } : {}),
+      };
+      const [total, entries] = await Promise.all([
+        database.adminAuditLog.count({ where }),
+        database.adminAuditLog.findMany({
+          where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: filters.skip, take: filters.limit,
+          include: { admin: { select: { id: true, firstName: true, lastName: true, email: true } } },
+        }),
+      ]);
+      return { data: entries, pagination: pagination(filters, total) };
     },
 
     async moderationHistory(page: Page) {

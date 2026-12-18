@@ -14,7 +14,7 @@ function ListingsQueue() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const status = (STATUSES.find(([value]) => value === params.get("status"))?.[0] ?? "PENDING_REVIEW") as StatusFilter;
+  const status = (STATUSES.find(([value]) => value === params.get("status"))?.[0] ?? "ALL") as StatusFilter;
   const type = params.get("type") ?? "";
   const q = params.get("q") ?? "";
   const page = Number(params.get("page") ?? "1") || 1;

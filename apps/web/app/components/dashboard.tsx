@@ -1,49 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { useAuth, useUser } from "@clerk/nextjs";
-import { useEffect, useMemo, useState } from "react";
-import { getListings, type Listing } from "../../lib/api";
+import { useAuth } from "@clerk/nextjs";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getListings, type Listing, type ShortTermCategory } from "../../lib/api";
 import { CATEGORIES } from "../../lib/categories";
-import { ListingCard } from "./listing-card";
 import { CATEGORY_LABELS } from "../../lib/listing-format";
-import type { ShortTermCategory } from "../../lib/api";
-
-const SHORT_TERM_CATEGORIES = Object.entries(CATEGORY_LABELS) as Array<[ShortTermCategory, string]>;
+import { useT } from "../../lib/i18n/provider";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/states";
+import { ListingCard } from "./listing-card";
 import "../dashboard/dashboard.css";
 
+const SHORT_TERM_CATEGORIES = Object.entries(CATEGORY_LABELS) as Array<[ShortTermCategory, string]>;
 
+/** The customer "Explore" section: shared search, category tiles and a "More to explore" row (spec 11 §7.1). */
 export function Dashboard() {
+  const { t } = useT();
   const { isLoaded, isSignedIn } = useAuth();
-  const { user } = useUser();
   const [listings, setListings] = useState<Listing[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
+  const load = useCallback(() => {
+    setState("loading");
+    getListings("?limit=6").then((items) => { setListings(items); setState("ready"); }).catch(() => setState("error"));
+  }, []);
+
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
-    getListings().then((items) => { setListings(items); setState("ready"); }).catch(() => setState("error"));
-  }, [isLoaded, isSignedIn]);
+    // Starting a fetch from an effect is the intended pattern; state is set from its callbacks.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [isLoaded, isSignedIn, load]);
 
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) window.location.replace("/sign-in?redirect_url=/dashboard");
-  }, [isLoaded, isSignedIn]);
+  const row = useMemo(() => listings.slice(0, 6), [listings]);
 
-  const featured = useMemo(() => listings.slice(0, 3), [listings]);
-  const popular = useMemo(() => listings.slice(3, 9), [listings]);
-  if (!isLoaded || !isSignedIn) return <main className="dashboard-loading">Checking your account…</main>;
-  const firstName = user?.firstName ?? "there";
+  return (
+    <main className="dashboard-explore">
+      <form className="dashboard-search" action="/listings" method="get" role="search" aria-label={t("dash.search.submit")}>
+        <label><span>{t("dash.search.location")}</span><input name="q" placeholder={t("dash.search.placeholder")} maxLength={100} /></label>
+        <label><span>{t("dash.search.type")}</span><select name="type" defaultValue=""><option value="">{t("dash.search.all")}</option><option value="LONG_TERM">{t("dash.search.long")}</option><option value="SHORT_TERM">{t("dash.search.short")}</option></select></label>
+        <label><span>Category</span><select name="category" defaultValue=""><option value="">Any category</option>{SHORT_TERM_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <button className="button" type="submit">{t("dash.search.submit")}</button>
+      </form>
 
-  return <main className="dashboard">
-    <div className="dashboard-header"><div><div className="eyebrow">Explore Rent & Nest</div><h1>Find your next experience.</h1><p>Discover places to stay, spaces to play and things to do.</p></div><div className="dashboard-user"><span>Hi, {firstName}</span><Link href="/dashboard/listings">Manage Listings</Link><Link href="/profile">Profile</Link></div></div>
-    <form className="dashboard-search" action="/listings" method="get" role="search" aria-label="Search listings"><label><span>Location</span><input name="q" placeholder="Search a city or neighbourhood" maxLength={100} /></label><label><span>Type</span><select name="type" defaultValue=""><option value="">All spaces</option><option value="LONG_TERM">Long-term homes</option><option value="SHORT_TERM">Short-term stays &amp; venues</option></select></label><label><span>Category</span><select name="category" defaultValue=""><option value="">Any category</option>{SHORT_TERM_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><button className="button" type="submit">Search</button></form>
-    <section className="dashboard-section"><div className="section-head"><div><div className="eyebrow">Browse by interest</div><h2>What are you looking for?</h2></div></div><div className="category-grid">{CATEGORIES.map((category) => category.query !== null
-      ? <Link className="category-card" href={`/listings${category.query}`} key={category.label}><span className="category-icon" aria-hidden="true">{category.icon}</span><span>{category.label}</span></Link>
-      : <div className="category-card disabled" aria-disabled="true" key={category.label}><span className="category-icon" aria-hidden="true">{category.icon}</span><span>{category.label}</span><span className="category-soon">Coming soon</span></div>)}</div></section>
-    <DashboardListingSection eyebrow="Curated for you" title="Featured discovery" listings={featured} state={state} />
-    <DashboardListingSection eyebrow="Explore more" title="Popular near you" listings={popular.length ? popular : featured} state={state} />
-  </main>;
-}
+      <section className="dashboard-section" aria-labelledby="explore-title">
+        <h2 id="explore-title">{t("dash.explore.title")}</h2>
+        <div className="category-grid">{CATEGORIES.map((category) => category.query !== null
+          ? <Link className="category-card" href={`/listings${category.query}`} key={category.label}><span className="category-icon" aria-hidden="true">{category.icon}</span><span>{category.label}</span></Link>
+          : <div className="category-card disabled" aria-disabled="true" key={category.label}><span className="category-icon" aria-hidden="true">{category.icon}</span><span>{category.label}</span><span className="category-soon">{t("card.soon")}</span></div>)}</div>
+      </section>
 
-function DashboardListingSection({ eyebrow, title, listings, state }: { eyebrow: string; title: string; listings: Listing[]; state: "loading" | "ready" | "error" }) {
-  return <section className="dashboard-section"><div className="section-head"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2></div><Link href="/listings">View all →</Link></div>{state === "loading" && <div className="panel"><p className="muted">Loading listings…</p></div>}{state === "error" && <div className="panel"><h3>Discovery is temporarily unavailable.</h3><p className="muted">Please try again in a moment.</p></div>}{state === "ready" && !listings.length && <div className="panel"><h3>New listings are arriving soon.</h3><p className="muted">Check back soon as providers publish their spaces.</p></div>}{state === "ready" && listings.length > 0 && <div className="listing-grid">{listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>}</section>;
+      <section className="dashboard-section" aria-labelledby="more-title">
+        <div className="section-head"><h2 id="more-title">{t("dash.explore.more")}</h2><Link href="/listings">{t("dash.viewAll")} →</Link></div>
+        {state === "loading" && <div className="listing-grid" aria-busy="true">{[0, 1, 2].map((n) => <Skeleton key={n} height={220} />)}</div>}
+        {state === "error" && <ErrorState onRetry={load} />}
+        {state === "ready" && row.length === 0 && <EmptyState title="New listings are arriving soon." body="Check back soon as providers publish their spaces." />}
+        {state === "ready" && row.length > 0 && <div className="listing-grid">{row.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>}
+      </section>
+    </main>
+  );
 }

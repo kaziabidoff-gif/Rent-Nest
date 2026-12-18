@@ -1,7 +1,8 @@
-import { UserRole } from "@prisma/client";
+import { UserRole, type ProviderVerificationStatus } from "@prisma/client";
 import { clerkClient } from "@clerk/express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
+import { deriveHostStatus } from "../host/status";
 import type { ApplicationUser } from "./types";
 
 import { AuthServiceError } from "./errors";
@@ -17,6 +18,7 @@ function toApplicationUser(user: {
   profileImageUrl: string | null;
   isActive: boolean;
   roles: Array<{ role: UserRole }>;
+  providerProfile?: { verificationStatus: ProviderVerificationStatus; submittedAt: Date | null } | null;
 }): ApplicationUser {
   if (!user.isActive) {
     throw new AuthServiceError(403, "INACTIVE_USER", "The application user is inactive.");
@@ -31,10 +33,11 @@ function toApplicationUser(user: {
     profileImageUrl: user.profileImageUrl,
     isActive: user.isActive,
     roles: user.roles.map(({ role }) => role),
+    hostStatus: deriveHostStatus(user.providerProfile),
   };
 }
 
-const userInclude = { roles: { select: { role: true } } } as const;
+const userInclude = { roles: { select: { role: true } }, providerProfile: { select: { verificationStatus: true, submittedAt: true } } } as const;
 
 export async function getMappedUser(clerkUserId: string): Promise<ApplicationUser | null> {
   const user = await prisma.user.findUnique({ where: { clerkUserId }, include: userInclude });

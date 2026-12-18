@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { adminApi, fullName, type AdminUserSummary, type Audience } from "../../../lib/admin-api";
 import { Feedback, PageHead, Segmented } from "../components/admin-ui";
+import { useConfirm } from "../components/confirm";
 import { useAdminAction, useAdminData } from "../components/use-admin-data";
 
 type Mode = "audience" | "users";
@@ -38,6 +39,7 @@ function UserPicker({ selected, onAdd }: { selected: AdminUserSummary[]; onAdd: 
 
 export default function AdminNotificationsPage() {
   const action = useAdminAction();
+  const confirm = useConfirm();
   const [mode, setMode] = useState<Mode>("audience");
   const [audience, setAudience] = useState<Audience>("ALL");
   const [recipients, setRecipients] = useState<AdminUserSummary[]>([]);
@@ -51,7 +53,7 @@ export default function AdminNotificationsPage() {
       return;
     }
     const label = mode === "audience" ? AUDIENCES.find(([value]) => value === audience)?.[1].toLowerCase() : `${recipients.length} user(s)`;
-    if (!window.confirm(`Send "${title.trim()}" to ${label}?`)) return;
+    if (!(await confirm({ title: `Send "${title.trim()}" to ${label}?`, message: "People will see it in their notifications straight away.", confirmLabel: "Send" }))) return;
     const result = await action.run((token) => adminApi.notify(token, {
       title: title.trim(),
       message: message.trim(),

@@ -85,7 +85,15 @@ Provider verification is separate from authentication.
 - Unverified providers must not bypass publishing restrictions through direct API requests.
 - Verification decisions and administrative changes should be auditable.
 
-**OPEN:** Define which actions pending, rejected, suspended and verified providers can perform.
+### Host application flow (feature 11)
+Anyone signed in may apply to host; hosting covers spaces, venues, activities, skills and experiences.
+- **States** (`hostStatus` from `/auth/bootstrap`): `NONE` (never applied, including a profile auto-created by drafting a listing), `PENDING`, `REJECTED` (admin note shown, may re-apply) and `VERIFIED`.
+- **Apply:** `POST /api/v1/host/application` with hosting types, bio, city, area, phone and a private ID/photo. It notifies every active admin. A second submission while `PENDING` or after approval returns 409.
+- **Decide:** an admin approves, rejects (note required) or resets the application. Approval grants `PROVIDER`; the decision is notified and written to the audit log.
+- **Modes:** the header's Host Mode and Admin buttons are navigation only. The web guards `/host/*` for UX; the API still requires the `PROVIDER` role and a `VERIFIED` profile for host actions, and `ADMIN` for `/api/v1/admin/*`.
+- **Admin audit:** every admin write records one row in `admin_audit_logs` in the same transaction. The API offers read-only access (`GET /api/v1/admin/audit`); nothing edits or deletes rows.
+
+**OPEN:** Define which actions pending, rejected, suspended and verified providers can perform. Creating draft listings is still allowed before approval (it auto-creates a PENDING profile); only the web guards it.
 
 ## 7. Role Assignment Rules
 

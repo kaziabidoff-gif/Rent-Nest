@@ -42,7 +42,7 @@
 | Module | Tables | Purpose |
 |---|---|---|
 | Identity | `users`, `user_roles` | Application identity and role assignments |
-| Provider | `provider_profiles` | Provider business details and verification |
+| Provider | `provider_profiles` | Provider business details, verification and the host application (`hosting_types`, `bio`, `city`, `area`, `submitted_at`, `reviewed_at`; `submitted_at` null = auto-created, never applied) |
 | Listings | `listings`, `long_term_details`, `short_term_details` | Shared listing data and type-specific attributes |
 | Media | `listing_media` | R2 file references and ordering |
 | Amenities | `amenities`, `listing_amenities` | Reusable amenity catalogue and many-to-many relation |
@@ -51,7 +51,7 @@
 | Short-term booking | `bookings`, `booking_cancellations` | Booking lifecycle and cancellation requests |
 | Long-term inquiry | `rental_inquiries`, `inquiry_messages`, `property_visits` | Customer-provider inquiry and visit scheduling |
 | Payment | `payments`, `payment_events`, `refunds` | Short-term booking payment lifecycle |
-| Trust | `reviews`, `moderation_records` | Reviews and moderation decisions |
+| Trust | `reviews`, `moderation_records`, `admin_audit_logs` | Reviews, listing moderation decisions and the append-only log of every admin action (`admin_id`, `action`, `target_type`, `target_id`, `summary`, `metadata`) |
 | Communication | `notifications`, `notification_preferences` | In-app notification records and delivery preferences |
 | AI | `ai_activity_logs` | Minimal metadata about AI-assisted operations |
 
@@ -74,6 +74,7 @@ Provider analytics should initially be computed from source records (listings, b
 - `Listing` 1—many `Review`; a review may reference an eligible completed booking
 - `User` 1—many `Notification`
 - `Listing` 1—many `ModerationRecord`
+- `User` (admin) 1—many `AdminAuditLog`
 
 ## 5. Core business rules
 

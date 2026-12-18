@@ -7,7 +7,7 @@ import { r2Storage, type MediaStorage } from "../listings/r2-storage";
 import { createRequireAdmin } from "./middleware";
 import { createAdminService } from "./service";
 import {
-  parseBroadcast, parseListingDecision, parseListingFilters, parsePage, parseProviderDecision, parseProviderFilters,
+  parseAuditFilters, parseBroadcast, parseListingDecision, parseListingFilters, parsePage, parseProviderDecision, parseProviderFilters,
   parseRoles, parseUserFilters, parseUserUpdate,
 } from "./validation";
 
@@ -49,6 +49,7 @@ export function createAdminRouter(
   router.put("/users/:id/roles", handle(200, (req, res) => service.setRoles(adminId(res), param(req, "id"), parseRoles(req.body))));
 
   router.get("/providers", handle(200, (req) => service.listProviders(parseProviderFilters(query(req)))));
+  router.get("/providers/:id", handle(200, (req) => service.getProvider(param(req, "id"))));
   router.patch("/providers/:id", handle(200, (req, res) => service.decideProvider(adminId(res), param(req, "id"), parseProviderDecision(req.body))));
 
   router.get("/listings", handle(200, (req) => service.listListings(parseListingFilters(query(req)))));
@@ -56,6 +57,9 @@ export function createAdminRouter(
   router.post("/listings/:id/decision", handle(201, (req, res) => service.decideListing(adminId(res), param(req, "id"), parseListingDecision(req.body))));
 
   router.post("/notifications", handle(201, (req, res) => service.sendNotification(adminId(res), parseBroadcast(req.body))));
+
+  // Read-only by design: there is no route to edit or delete audit rows.
+  router.get("/audit", handle(200, (req) => service.listAudit(parseAuditFilters(query(req)))));
 
   router.get("/moderation", handle(200, (req) => service.moderationHistory(parsePage(query(req)))));
 

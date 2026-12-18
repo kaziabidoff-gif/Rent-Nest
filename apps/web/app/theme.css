@@ -1,0 +1,34 @@
+/*
+ * Dark theme. It only reshuffles the eight brand colours (docs/ui-context.md): Charcoal becomes the
+ * page, Forest the surfaces, Ivory the text and Sage the accent. Shades such as the soft band and the
+ * lines are mixed from those same colours. Components keep using the same variables, so nothing else
+ * needs to know which theme is on. --ink and --paper stay fixed for surfaces that are dark or light in both.
+ */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ivory:#252A27;
+  --white:#234B40;
+  --soft:color-mix(in srgb,#234B40 55%,#252A27);
+  --charcoal:#F6F4ED;
+  --muted:#A8B9A0;
+  --forest:#A8B9A0;
+  --sage:#234B40;
+  --line:color-mix(in srgb,#A8B9A0 30%,transparent);
+  --danger:#D9A66F;
+  --tint-bad:color-mix(in srgb,#D9A66F 24%,#252A27);
+  --tint-good:color-mix(in srgb,#A8B9A0 24%,#252A27);
+}
+/* Map tiles follow the theme; markers and popups are left alone. */
+:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,:root[data-theme="dark"] .leaflet-popup-tip{background:#234B40;color:#F6F4ED}
+:root[data-theme="dark"] .leaflet-popup-content a{color:#A8B9A0}
+:root[data-theme="dark"] .listing-cover img,:root[data-theme="dark"] .map-popup-cover{filter:brightness(.92)}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:var(--muted);opacity:.8}
+:root[data-theme="dark"] .site-header{box-shadow:none}
+
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--charcoal);cursor:pointer}
+.theme-toggle:hover{background:var(--soft)}
+.mobile-sheet .theme-toggle{width:auto;border-radius:10px;padding:0 12px;gap:8px;font:inherit;font-size:.9rem}
+
+:root[data-theme="dark"] .landing-num{background:var(--forest);color:var(--white)}
+:root[data-theme="dark"] .listing-cover{background:linear-gradient(135deg,#234B40,#2c3a34)}

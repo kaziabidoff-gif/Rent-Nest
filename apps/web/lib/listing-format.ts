@@ -59,3 +59,13 @@ export function formatMinutes(minutes: number): string {
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
 }
+
+const SHORT_SUFFIX: Record<PricingUnit, string> = { HOUR: "/hr", SESSION: "/session", DAY: "/day" };
+
+/** Compact price for map pins: ৳12k (monthly rent) or ৳850/hr (short-term). */
+export function shortPrice(listing: Pick<Listing, "price" | "listingType" | "shortTermDetails">): string {
+  const amount = listing.price;
+  const text = amount >= 1000 ? `${Number((amount / 1000).toFixed(1))}k` : String(Math.round(amount));
+  const suffix = listing.listingType === "SHORT_TERM" && listing.shortTermDetails ? SHORT_SUFFIX[listing.shortTermDetails.pricingUnit] : "";
+  return `৳${text}${suffix}`;
+}

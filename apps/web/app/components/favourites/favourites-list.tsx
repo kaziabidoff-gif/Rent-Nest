@@ -15,7 +15,7 @@ export function FavouritesList() {
   const { items, state, reload } = useFavourites();
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn) window.location.replace("/sign-in?redirect_url=/favourites");
+    if (isLoaded && !isSignedIn) window.location.replace("/sign-in?redirect_url=/dashboard/saved");
   }, [isLoaded, isSignedIn]);
 
   return (

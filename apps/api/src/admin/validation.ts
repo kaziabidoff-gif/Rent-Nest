@@ -1,5 +1,6 @@
 import { ListingStatus, ListingType, ModerationDecision, ProviderVerificationStatus, UserRole } from "@prisma/client";
 import { isUuid } from "../lib/uuid";
+import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES, type AuditAction, type AuditTargetType } from "./audit";
 import { ValidationError, type FieldIssue } from "../listings/errors";
 
 /** Runtime validation for admin requests. Every parser throws ValidationError (400) with field details. */
@@ -162,4 +163,25 @@ export function parseBroadcast(body: unknown) {
   if (audience && userIds) issues.push({ field: "audience", message: "Send either an audience or user IDs, not both." });
   fail(issues);
   return { title: title as string, message: message as string, audience, userIds };
+}
+
+export type AuditFilters = Page & { adminId?: string; action?: AuditAction; targetType?: AuditTargetType; from?: Date; to?: Date };
+
+export function parseAuditFilters(query: Record<string, unknown>): AuditFilters {
+  const issues: FieldIssue[] = [];
+  const adminId = text(query, "adminId");
+  if (adminId && !isUuid(adminId)) issues.push({ field: "adminId", message: "Must be a user ID." });
+  const action = enumValue(issues, text(query, "action"), "action", AUDIT_ACTIONS);
+  const targetType = enumValue(issues, text(query, "targetType"), "targetType", AUDIT_TARGET_TYPES);
+  const date = (key: string, endOfDay: boolean) => {
+    const raw = text(query, key);
+    if (!raw) return undefined;
+    const value = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) && endOfDay ? `${raw}T23:59:59.999Z` : raw);
+    if (Number.isNaN(value.getTime())) { issues.push({ field: key, message: "Must be a date such as 2026-12-31." }); return undefined; }
+    return value;
+  };
+  const from = date("from", false);
+  const to = date("to", true);
+  fail(issues);
+  return { adminId, action, targetType, from, to, ...parsePage(query) };
 }

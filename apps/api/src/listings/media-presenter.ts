@@ -11,7 +11,8 @@ import { serializeListing, serializeMedia, type ListingWithDetails, type Seriali
 export function createMediaPresenter(storage: MediaStorage) {
   async function presentMedia(media: ListingMedia) {
     const serialized = serializeMedia(media);
-    if (storage.publicUrlFor(media.storageKey) !== null || !storage.isConfigured()) return serialized;
+    // A stored URL is kept: externally hosted covers (seed/ and external/ keys) are not in the bucket, so signing them would break the image.
+    if (media.fileUrl || storage.publicUrlFor(media.storageKey) !== null || !storage.isConfigured()) return serialized;
     try {
       return { ...serialized, fileUrl: await storage.createPresignedDownloadUrl(media.storageKey) };
     } catch (error) {

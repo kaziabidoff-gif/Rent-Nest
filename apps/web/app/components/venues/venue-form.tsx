@@ -192,7 +192,7 @@ export function VenueForm(props: VenueFormProps) {
       const payload = toPayload(state);
       if (props.mode === "create") {
         await createShortTermListing(token, payload, intent === "review" ? "PENDING_REVIEW" : "DRAFT");
-        router.push(`/provider/venues?saved=${intent === "review" ? "submitted" : "draft"}`);
+        router.push(`/host/venues?saved=${intent === "review" ? "submitted" : "draft"}`);
         return;
       }
       const saved = await updateShortTermListing(token, props.listing.id, intent === "review" ? { ...payload, status: "PENDING_REVIEW" } : payload);
