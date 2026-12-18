@@ -14,6 +14,8 @@ const TABS: DashTab[] = [
   { href: "/dashboard", label: "tab.explore", exact: true },
   { href: "/dashboard/saved", label: "tab.saved" },
   { href: "/dashboard/bookings", label: "tab.bookings" },
+  { href: "/dashboard/inquiries", label: "tab.inquiries" },
+  { href: "/dashboard/visits", label: "tab.visits" },
   { href: "/dashboard/inbox", label: "tab.inbox" },
   { href: "/dashboard/profile", label: "tab.profile" },
 ];

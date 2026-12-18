@@ -2,12 +2,17 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Integration Merge (2026-12-18, branch `integration/all-features`)
+Merged into integration: `feature/reviews-ratings` (includes `feature/short-term-booking-request`), `features/ui-ux-redesign`, `feature/long-term-inquiries-visits` (`main` and the other remote branches were already contained).
+- **Verified:** `prisma validate`; all 9 migrations applied to a fresh PostgreSQL 16 container and `migrate diff` against `schema.prisma` shows no drift; seed runs; API boots against it (`/health/ready`, public listings, new routes return expected 200/400/401); API `tsc` + 158/158 tests; web `tsc`, 12/12 tests, `next build`; web lint 0 errors (10 pre-existing `<img>` warnings).
+- **Decisions:** `feature/long-term-inquiries-visits` carried an older, thinner bookings/availability implementation; the fuller booking code from the reviews/booking branch was kept and only inquiries/visits (routes, pages, schema, migration) were added. The redesign deleted `auth-status.tsx`; the placeholder "Coming soon" pages `/dashboard/bookings` and `/host/bookings` now render the real bookings lists, and new `/dashboard/inquiries`, `/dashboard/visits`, `/host/inquiries`, `/host/visits` tabs (EN/BN labels) link to inquiries and visits. Fetch-on-mount effects in the booking/review/inquiry/visit components carry a justified `eslint-disable` for `react-hooks/set-state-in-effect`.
+- **Open:** signed-in browser flows (booking, review, inquiry, visit) with a real Clerk session are unverified. Sections below keep both sides of the merge and still have duplicate headings.
+
 ## Current Phase
-Module 1 — Short-Term Venue & Stay Listings (branch `maisha/short-term-venue-listings`)
-Now: Module 2 — Unified Search, Filters & Favourites (branch `maisha/search-filters-favourites`, started 2026-12-12). Step 1 (merge of `features/interactive-map`) is done; Steps 2–6 are pending. **Update 2026-12-12:** Steps 2–6 are done (search API, favourites API, filter/favourites UI, checks and `docs/MAISHA_MODULE2_WALKTHROUGH.md`); browser testing of signed-in favourites is still pending.
+All feature branches are integrated on `integration/all-features`: listings, search/favourites, media upload, AI descriptions, admin dashboard, neighbourhood insights, role dashboards/host mode/landing/i18n, short-term bookings, reviews & ratings, and long-term inquiries & visits.
 
 ## Current Goal
-Let providers create, edit, submit for review and archive short-term venue/stay listings, and show full short-term details on the public listing page. Booking, payments, availability slots and admin approval are explicitly out of scope.
+Verify the integrated app end to end with real Clerk sessions, then merge into `main`.
 
 ## Completed
 - **Module 2 (2026-12-12):** unified search on `GET /api/v1/listings` (`apps/api/src/listings/search.ts`): `q`, `city`, `area`, `type`, `category` (list), `propertyType`, `minPrice`/`maxPrice`, `minCapacity`, `bedrooms`, `amenities` (all must match, max 10), `sort` (`newest`/`price_asc`/`price_desc`, allow-listed, `id` tie-breaker), `page`/`limit` (default 20, max 50), map bounds. Response `{ success, data, pagination: { page, limit, total, totalPages } }`; invalid filters → 400 `VALIDATION_ERROR` with field details. Only PUBLISHED listings.
@@ -132,6 +137,22 @@ Browser voice input (`SpeechRecognition`), read-aloud (`speechSynthesis`) and th
 - Initial web export reached Metro and exposed the alias issue; the follow-up verification was blocked after `pnpm install` attempted unavailable registry downloads and left local node_modules incomplete.
 - Mobile dependency installation and runtime verification are blocked until npm registry DNS/network access is available; `@clerk/expo` and Expo secure-storage/auth-session packages are declared but not installed locally.
 - Mobile TypeScript/lint, Expo startup, real Google/email auth, session persistence, and live listing rendering remain unverified for the same dependency/environment reason.
+- Review API, completed-booking eligibility, server-side Gemini audit hook, manual moderation/report queue, listing rating summaries, and customer review screens are implemented on `feature/reviews-ratings`.
+- Review domain tests, workspace typecheck, Prisma validation/generation and production build passed. PostgreSQL migration and database-backed lifecycle checks remain pending.
+- Live Gemini flag behavior and authenticated Clerk customer/admin flows require configured non-production credentials.
+- Short-term booking API, database protection, lifecycle updates, in-app notifications, customer/provider pages, and focused domain tests are implemented on `feature/short-term-booking-request`.
+- Non-production database migration and end-to-end authorization/notification/concurrency verification remain pending.
+- Analyzed the existing Clerk identity mapping, published-listing API, web listing pages, Prisma booking/cancellation models, API conventions and project role requirements for the assigned short-term booking/cancellation feature.
+- Created `docs/feature-spec/06-Short-term-booking.md`, distinguishing repository facts from booking policy decisions and recording the approved implementation scope.
+- Added long-term inquiry submission/history, provider management and message threads, plus in-app notifications using the existing inquiry/message/notification models.
+- Added long-term visit requests, listing availability checks, one-hour provider conflict protection, provider decisions and alternative-time proposals, customer reschedule/cancellation requests, idempotency and visit history.
+- Reused weekly availability validation across booking and visit flows; listing detail responses include a provider display name without provider contact data.
+- Added `docs/feature-spec/07-long-term-inquiries-visits.md`, visit schema changes and migration `20261216000000_long_term_inquiries_visits`.
+
+## In Progress
+- Short-term booking implementation: approved provider-approval, exclusive inventory, no-payment, immediate pre-start customer cancellation, 24-hour expiry, automatic completion, in-app notification and verified-provider policies. API routes, lifecycle processing, overlap migration and web customer/provider screens are implemented. Workspace typecheck and build pass. Database/browser integration remains pending because the API's configured database URL points to localhost:5432, where no PostgreSQL server is listening.
+- Booking form now previews availability and server-calculated BDT price before submission. Date/time input is interpreted explicitly in the approved Asia/Dhaka timezone and rejects invalid calendar values.
+- Long-term inquiry and visit API/web flows are implemented. Defaults: listing weekly availability, one-hour visits, and provider approval for customer cancellations/reschedules. Migration and authenticated database integration remain pending; only availability-rule unit tests are automated.
 - Dashboard UI is implemented; real Clerk-session browser verification and live API data verification remain environment-dependent.
 - Web authentication UI is wired to Clerk components but requires the environment keys to exercise sign-in/sign-up locally.
 - Core 3 email, Google OAuth, sign-out and authenticated API flows still require a real local Clerk publishable/secret-key configuration and an available browser session.
@@ -153,6 +174,13 @@ Browser voice input (`SpeechRecognition`), read-aloud (`speechSynthesis`) and th
 - Configure `apps/web/.env` from the safe placeholders and run the API plus web dev servers together.
 - Add listing API tests and seeded development records without touching production Neon data.
 - Add isolated API tests with mocked Clerk and Prisma dependencies for missing/invalid/valid tokens, bootstrap concurrency, conflicts, inactive users, and role-escalation attempts.
+- Provider listing CRUD, media, favourites and payments remain outside this implementation. No Expo/mobile app or Google Calendar integration currently exists in the workspace.
+
+## Up Next
+- Typecheck and build the API and web packages in an environment with Node.js and pnpm.
+- Validate and apply the PostgreSQL migration against a non-production database; verify Clerk customer and provider flows with configured test accounts.
+- Add focused automated tests for booking authorization, state transitions, availability and concurrent reservation conflicts.
+- Continue existing authentication/dashboard verification and test follow-up as environment access permits.
 
 ## Architecture Decisions
 - Clerk remains the only authentication provider; the backend maps the verified Clerk subject to the application `User`.
@@ -189,6 +217,47 @@ Browser voice input (`SpeechRecognition`), read-aloud (`speechSynthesis`) and th
 - The API schema's installed `PropertyType` enum is `HOUSE`, `APARTMENT`, `ROOM`, `OFFICE`, `HALL`, `VENUE`, `STAY`, `OTHER`; validation and UI follow that enum because the feature spec's example values do not match Prisma.
 - The web `.env.example` contained credential-like values during this session; restored safe Clerk placeholders and the local API URL example.
 - Interactive-map verification on 2026-12-09: Prisma client generation, API typecheck, web typecheck, and web production build passed after isolating Leaflet behind a client-only dynamic import. No live database, Nominatim, Overpass, or browser interaction test was run.
+- Provider listing CRUD, media, favourites, and payments remain outside this implementation.
+
+## Up Next
+- Apply the reviews migration in a non-production PostgreSQL database and verify duplicate, ownership, report and moderation workflows end to end.
+- Verify Gemini flag handling with a test key and confirm administrator decisions and notifications in a Clerk test session.
+- Apply and validate the booking migration in a non-production PostgreSQL database.
+- Add database-backed tests for booking ownership, cancellation, provider decisions, notifications and concurrent overlapping requests.
+- Verify the web flow with Clerk customer/provider test accounts.
+
+## Architecture Decisions
+- Clerk remains the only authentication provider; the backend maps the verified Clerk subject to the application `User`.
+- Booking persistence adds a nullable unique idempotency key and a PostgreSQL migration with booking-range and exclusive-inventory constraints.
+- Client-supplied IDs and roles are not accepted; new users receive only `CUSTOMER`.
+- Booking policy and API contract are recorded in `docs/feature-spec/06-Short-term-booking.md`.
+- Exclusive inventory uses a PostgreSQL exclusion constraint for pending-provider and confirmed bookings; online payment is not part of this implementation.
+- Reviews are limited to completed short-term bookings, one per booking. Public ratings include only published, visible, non-deleted reviews.
+- Reviews publish immediately unless Gemini flags them for manual administrator review; AI failures are logged and follow the approved immediate-publish policy. Administrator decisions are persisted separately from AI flags.
+
+## Open Questions
+- `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
+- Database-backed authorization, notification, migration, and concurrency checks require a non-production PostgreSQL database and Clerk test accounts.
+- Database-backed review authorization/moderation checks and live Gemini audit verification require a non-production PostgreSQL database, Clerk test sessions and a Gemini test key.
+
+## Session Notes
+- 2026-12-16: Implemented the review/rating feature on `feature/reviews-ratings`: completed-short-term-booking eligibility; unique booking association; review create/list/edit/soft-delete/report routes; live average/count/distribution; paginated public listing section; customer review management; AI content audit logging and flag handling; administrator moderation queue and notifications. Prisma schema validation/generation, workspace typecheck/build and 11 domain tests passed. Database migration and authenticated/Gemini integration checks remain outstanding.
+- 2026-12-16: Implemented the short-term booking flow on `feature/short-term-booking-request`: server availability/price calculation, customer create/list/detail/cancel routes, provider list/approve/reject routes, notification records, 24-hour expiry and completion lifecycle, customer/provider screens, idempotency and PostgreSQL overlap protection. Prisma generation/schema validation, workspace typecheck/build, and 6 domain tests passed. Migration has not been applied; DB/Clerk integration tests remain outstanding.
+- Booking and cancellation use existing Prisma entities and approved policy decisions documented in `docs/feature-spec/06-Short-term-booking.md`.
+- Exclusive inventory uses a PostgreSQL exclusion constraint for pending-provider and confirmed bookings; no online payment is part of this implementation.
+- Long-term visits use the existing listing weekly availability rules, blocked periods, one-hour slots and provider-scoped PostgreSQL advisory transaction locks. Feature decisions are recorded in `docs/feature-spec/07-long-term-inquiries-visits.md`.
+
+## Open Questions
+- `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.
+- Inquiry/visit end-to-end and database concurrency tests need a non-production PostgreSQL database and Clerk test session.
+
+## Session Notes
+- 2026-12-16: Implemented long-term inquiry/message and visit workflows, API routes, ownership/role checks, in-app notifications, visit state/history transitions, idempotent visit requests, one-hour provider conflict protection, shared weekly availability validation and customer/provider web pages. Added migration `20261216000000_long_term_inquiries_visits` and 3 availability unit tests. `pnpm.cmd typecheck`, `pnpm.cmd build`, API unit tests and Prisma schema validation passed. No migration was applied; database/Clerk end-to-end and authorization/state/concurrency integration tests remain outstanding. Used the recommended one-hour/provider-approval defaults after the clarification window elapsed.
+- 2026-12-16: Resumed the existing booking feature implementation. Updated the short-term booking form to show the API availability/price preview and convert `datetime-local` values from Asia/Dhaka (UTC+6), independent of the visitor's browser timezone. `pnpm.cmd typecheck` and `pnpm.cmd build` passed for API and web. Direct `pnpm` invocation was blocked by the PowerShell execution policy; `.cmd` shim worked. Automated booking tests and live database/browser flows remain outstanding; no migration was applied.
+- 2026-12-12: Replaced database and Clerk credentials found in both committed `.env.example` files with safe placeholders. Use rotated credentials in ignored local `.env` files; no database migration was applied.
+- 2026-12-11: Implemented short-term booking API, exclusive-period database protection, lifecycle expiry/completion, persisted in-app notifications, and customer/provider web flows according to the user's approved policies. `pnpm typecheck` could not run because `pnpm` is not installed; `node`, `npm`, and repository `node_modules` are also absent. No tests or database migration were run.
+- 2026-12-12: After Node/pnpm setup, fixed Express 5 route parameter type errors. `pnpm typecheck` and `pnpm build` both pass for API and web. Prisma migration status could not be read because the configured `DIRECT_URL` resolves to localhost:5432 and no local PostgreSQL server is listening. No database migration was applied.
+- 2026-12-11: Analysis/specification phase only. No application code or database changes made. The project has `docs/progress-tracker.md` and `docs/issu-sol.md`; no separate `issue-solution.md` was found. The issue log was not changed because no implementation issue/solution was encountered in this phase.
 - Verification run on 2026-12-08: `pnpm --filter @rent-nest/api typecheck` passed; `pnpm --filter @rent-nest/api build` passed.
 - Verification run on 2026-12-08: `pnpm typecheck` passed for API and web; `pnpm build` passed for API and web. `pnpm install` completed after network permission; pnpm reported the optional Clerk shared build script as ignored.
 - Core 3 verification run on 2026-12-08: official upgrade CLI completed; `pnpm typecheck` passed; `pnpm build` passed for API and web using a temporary syntactically valid publishable-key shape; no real credentials were read or committed.
@@ -378,6 +447,7 @@ Live end-to-end verification (real R2 bucket, database and Clerk sessions), then
 
 ### Git Progress
 - Branch `features/interactive-map`: the teammate's feature 06/07 commits, followed by the bug-fix commit, pushed to GitHub on 2026-12-10.
+- Short-term booking implementation and in-memory domain coverage are complete. Applying the migration and database-backed integration checks remain pending a non-production PostgreSQL/Clerk test environment.
 
 ### Feature 11 follow-up — dark mode and fixes (2026-12-13)
 - **Dark mode:** header/mobile-sheet/admin-bar toggle (`components/shell/theme-toggle.tsx`), cookie `rn_theme`, head script avoids flash, falls back to `prefers-color-scheme`. Uses only the 8 brand colours (Charcoal page, Forest surfaces, Ivory text, Sage accent) via CSS variables in `app/theme.css`.

@@ -1,0 +1,5 @@
+import { MyReviews } from "../components/my-reviews";
+
+export default function ReviewsPage() {
+  return <main className="browse"><div className="eyebrow">Customer</div><h1>My reviews</h1><p className="muted">Manage reviews you submitted for completed bookings.</p><MyReviews /></main>;
+}

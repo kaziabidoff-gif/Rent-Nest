@@ -9,6 +9,8 @@ import { getLang } from "../lib/i18n/server";
 import { FavouritesProvider } from "./components/favourites/favourites-provider";
 import "./globals.css";
 import "./auth.css";
+import "./booking.css";
+import "./review.css";
 import "./shell.css";
 import "./theme.css";
 import "./components/favourites/favourites.css";

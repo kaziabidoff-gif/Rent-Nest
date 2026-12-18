@@ -14,6 +14,10 @@ import neighbourhoodRoutes from "./neighbourhood/routes";
 import favouriteRoutes from "./favourites/routes";
 import adminRoutes from "./admin/routes";
 import notificationRoutes from "./notifications/routes";
+import bookingRoutes, { availabilityRouter } from "./bookings/routes";
+import inquiryRoutes from "./inquiries/routes";
+import visitRoutes from "./visits/routes";
+import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
 import hostRoutes from "./host/routes";
 
 const app = express();
@@ -75,6 +79,12 @@ app.get("/health/ready", async (_req, res) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/listings", listingRoutes);
+app.use("/api/v1/listings", availabilityRouter);
+app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1", publicReviewRouter);
+app.use("/api/v1/reviews", reviewRoutes);
+app.use("/api/v1/inquiries", inquiryRoutes);
+app.use("/api/v1/visits", visitRoutes);
 app.use("/api/v1/provider/listings", providerListingRoutes);
 app.use("/api/v1/amenities", amenityRoutes);
 app.use("/api/v1/favourites", favouriteRoutes);
