@@ -19,6 +19,7 @@ Merged into integration: `feature/reviews-ratings` (includes `feature/short-term
 ## Current Phase
 All feature branches are integrated on `integration/all-features`: listings, search/favourites, media upload, AI descriptions, admin dashboard, neighbourhood insights, role dashboards/host mode/landing/i18n, short-term bookings, reviews & ratings, and long-term inquiries & visits.
 AI Smart Property Matching (Cohere, `/matching`) is merged in too, ported to `modules/matching`.
+2026-12-19: also merged `feature/ai-property-matching`, `maisha/ai-chatbot-assistant` (`/api/chat`, widget) and `maisha/notifications-calendar-reminders` (`/api/notifications`, `/api/reminders`, Resend, new `Reminder` migration). Checks: API tsc + 240/240 tests, web tsc + 26/26 tests + lint (0 errors) + `next build`. Not verified: the new migration on a fresh database (Docker was down), and the chatbot, matching and reminder flows with real Gemini/Cohere/Resend keys. Maisha's two branches still live outside `modules/` and `features/` (`apps/api/src/ai-chatbot`, `apps/api/src/feature4-notifications-reminders`, `apps/web/app/components/*`); moving them is a follow-up.
 
 ## Current Goal
 Verify the integrated app end to end with real Clerk sessions, then merge into `main`.
