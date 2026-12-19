@@ -29,6 +29,7 @@
 - **Verified (steps 1–2):** 22 new tests in `analytics.test.ts`; `pnpm --filter @rent-nest/api test` 262/262; `pnpm typecheck` and `pnpm --filter @rent-nest/api build` passed. Docker was down, so the queries were **not** run against a real PostgreSQL database.
 - **Limits:** rows are aggregated in memory (fine for about a year of data; a SQL `GROUP BY` would be needed at much larger scale).
 ## Session Notes
+- 2026-12-20: New long-term listing form (`apps/web/features/host/components/long-term-form.tsx`) now defaults "Minimum lease (months, optional)" to `1` (was blank/`null`) and the input's `min` is `1` (was `0`), matching the API rule (`minimumLeaseMonths` ≥ 1) so hosts no longer hit "Enter a whole number between 1 and 2147483647". Editing an existing listing still loads its saved value. `pnpm --filter @rent-nest/web typecheck` passed; not checked in a browser. Uncommitted.
 - 2026-12-19: Fixed browser booking requests being blocked by API CORS preflight: booking POSTs include `Idempotency-Key`, so the API now allows that header. Restart the API process for the change to take effect.
 
 ## Project Structure Refactor (2026-12-19, branch `refactor/feature-structure`)
