@@ -469,3 +469,5 @@ Live end-to-end verification (real R2 bucket, database and Clerk sessions), then
 - **Landing (signed-out):** sign-in/get-started panel and a map preview (`components/landing/landing-map*.tsx`) now sit in the hero's right column; on mobile they come first, so sign-in and the map show without scrolling. i18n keys `landing.*` added (EN/BN).
 - Migrations still **not applied** (auto-mode classifier denied `prisma migrate deploy`); user must run `cd apps/api && npx prisma migrate deploy`.
 - **"Set on map" for long-term listings:** `components/host/location-picker*.tsx` under the Exact longitude field; opens at the user's location (falls back to existing coords or Dhaka), pan under a fixed pin, "Use this location" fills latitude/longitude. Not yet committed; verified with `tsc` + `eslint` only, not in a browser.
+
+- 2026-12-20: rebuilt the `rent-nest-api` Docker image (it was running pre-merge code) and restarted the web dev server on a clean `.next`. All merged API routes respond and web pages return 200. `/api/v1/matching` returns 503 until `COHERE_API_KEY` is set in `apps/api/.env`.
