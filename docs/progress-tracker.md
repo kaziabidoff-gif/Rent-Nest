@@ -18,6 +18,7 @@ Merged into integration: `feature/reviews-ratings` (includes `feature/short-term
 
 ## Current Phase
 All feature branches are integrated on `integration/all-features`: listings, search/favourites, media upload, AI descriptions, admin dashboard, neighbourhood insights, role dashboards/host mode/landing/i18n, short-term bookings, reviews & ratings, and long-term inquiries & visits.
+AI Smart Property Matching (Cohere, `/matching`) is merged in too, ported to `modules/matching`.
 
 ## Current Goal
 Verify the integrated app end to end with real Clerk sessions, then merge into `main`.
@@ -249,6 +250,7 @@ Browser voice input (`SpeechRecognition`), read-aloud (`speechSynthesis`) and th
 - Database-backed review authorization/moderation checks and live Gemini audit verification require a non-production PostgreSQL database, Clerk test sessions and a Gemini test key.
 
 ## Session Notes
+- 2026-12-18: Added isolated Cohere property matching with a public POST endpoint, published long-term listing hard filters, Cohere embed/rerank integration, responsive natural-language search UI, safe error/no-results states, and `COHERE_API_KEY` placeholder. No DB schema change; embeddings are requested per search. API and web typechecks passed. Cohere live calls require a configured key.
 - 2026-12-16: Implemented the review/rating feature on `feature/reviews-ratings`: completed-short-term-booking eligibility; unique booking association; review create/list/edit/soft-delete/report routes; live average/count/distribution; paginated public listing section; customer review management; AI content audit logging and flag handling; administrator moderation queue and notifications. Prisma schema validation/generation, workspace typecheck/build and 11 domain tests passed. Database migration and authenticated/Gemini integration checks remain outstanding.
 - 2026-12-16: Implemented the short-term booking flow on `feature/short-term-booking-request`: server availability/price calculation, customer create/list/detail/cancel routes, provider list/approve/reject routes, notification records, 24-hour expiry and completion lifecycle, customer/provider screens, idempotency and PostgreSQL overlap protection. Prisma generation/schema validation, workspace typecheck/build, and 6 domain tests passed. Migration has not been applied; DB/Clerk integration tests remain outstanding.
 - Booking and cancellation use existing Prisma entities and approved policy decisions documented in `docs/feature-spec/06-Short-term-booking.md`.

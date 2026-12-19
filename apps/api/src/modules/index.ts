@@ -11,6 +11,7 @@ import amenityRoutes from "./listings/amenity-routes";
 import listingRoutes from "./listings/routes";
 import providerListingRoutes from "./listings/provider-routes";
 import locationRoutes from "./locations/routes";
+import matchingRoutes from "./matching/routes";
 import neighbourhoodRoutes from "./neighbourhood/routes";
 import notificationRoutes from "./notifications/routes";
 import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
@@ -36,6 +37,7 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/provider/listings", providerListingRoutes],
   ["/api/v1/amenities", amenityRoutes],
   ["/api/v1/favourites", favouriteRoutes],
+  ["/api/v1/matching", matchingRoutes],
   ["/api/v1/notifications", notificationRoutes],
   ["/api/v1/host", hostRoutes],
   ["/api/v1/admin", adminRoutes],
