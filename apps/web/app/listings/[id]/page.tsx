@@ -1,3 +1,4 @@
+import { AgreementLink } from "../../../features/agreements/agreement-link";
 import { Suspense } from "react";
 import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../features/listings/api";
@@ -134,6 +135,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <div className="eyebrow" style={{ marginTop: 20 }}>Property visit</div>
               <h3>Arrange a viewing</h3>
               <VisitRequest listingId={listing.id} />
+              <AgreementLink listingId={listing.id} />
             </>
           )}
         </aside>
