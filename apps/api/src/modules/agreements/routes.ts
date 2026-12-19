@@ -7,7 +7,7 @@ import { sendAgreementError } from "./errors";
 import { createAgreementService } from "./service";
 import { MAX_BODY_BYTES } from "./validation";
 
-type Service = Pick<ReturnType<typeof createAgreementService>, "analyze">;
+type Service = { analyze(userId: string, body: unknown): Promise<unknown> };
 
 export function createAgreementsRouter({ service = createAgreementService({ db: prisma }), authenticate = requireBookingUser, perMinute = 5 }: { service?: Service; authenticate?: express.RequestHandler; perMinute?: number } = {}) {
   const router = Router();
