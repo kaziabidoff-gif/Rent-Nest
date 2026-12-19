@@ -8,6 +8,7 @@ import listingRoutes from "./listings/routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
 import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
 import matchingRoutes from "./matching/routes";
+import adminRoutes from "./admin/routes";
 
 const app = express();
 
@@ -58,5 +59,6 @@ app.use("/api/v1/listings", availabilityRouter);
 app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1", publicReviewRouter);
 app.use("/api/v1/reviews", reviewRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 export default app;

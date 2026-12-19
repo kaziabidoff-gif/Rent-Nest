@@ -1,0 +1,109 @@
+import { AiFeatureType, ListingStatus, ModerationDecision, PaymentStatus, PropertyType, ReviewReportStatus } from "@prisma/client";
+import { prisma } from "../db";
+import type { BookingUser } from "../bookings/auth";
+import { AdminError } from "./errors";
+import { validateAmenityName, validateListingDecision, validateReportDecision } from "./rules";
+
+export async function getAdminOverview() {
+  const [users, providersPending, listingsPending, listingsPublished, bookingsOpen, paymentsPending, reportsOpen, recentUsers, recentBookings, aiFailures] = await Promise.all([
+    prisma.user.count(),
+    prisma.providerProfile.count({ where: { verificationStatus: "PENDING" } }),
+    prisma.listing.count({ where: { status: ListingStatus.PENDING_REVIEW } }),
+    prisma.listing.count({ where: { status: ListingStatus.PUBLISHED } }),
+    prisma.booking.count({ where: { status: { in: ["PENDING_PROVIDER", "AWAITING_PAYMENT", "CONFIRMED"] } } }),
+    prisma.payment.count({ where: { status: PaymentStatus.PENDING } }),
+    prisma.reviewReport.count({ where: { status: ReviewReportStatus.OPEN } }),
+    prisma.user.findMany({ take: 5, orderBy: { createdAt: "desc" }, select: { id: true, email: true, firstName: true, lastName: true, isActive: true, createdAt: true, roles: { select: { role: true } } } }),
+    prisma.booking.findMany({ take: 5, orderBy: { createdAt: "desc" }, include: { listing: { select: { title: true } }, customer: { select: { email: true, firstName: true, lastName: true } }, payments: { select: { status: true, amount: true, currency: true } } } }),
+    prisma.aiActivityLog.count({ where: { featureType: AiFeatureType.CONTENT_AUDIT, status: "FAILED" } }),
+  ]);
+  return {
+    counts: { users, providersPending, listingsPending, listingsPublished, bookingsOpen, paymentsPending, reportsOpen, aiFailures },
+    recentUsers,
+    recentBookings: recentBookings.map((booking) => ({ id: booking.id, bookingReference: booking.bookingReference, listing: booking.listing.title, customer: `${booking.customer.firstName} ${booking.customer.lastName ?? ""}`.trim(), customerEmail: booking.customer.email, status: booking.status, totalPrice: booking.totalPrice.toString(), currency: booking.currency, createdAt: booking.createdAt, payments: booking.payments.map((payment) => ({ ...payment, amount: payment.amount.toString() })) })),
+  };
+}
+
+export async function listAdminBookings() {
+  const [bookings, payments] = await Promise.all([
+    prisma.booking.findMany({ take: 200, orderBy: { createdAt: "desc" }, include: { listing: { select: { id: true, title: true } }, customer: { select: { email: true, firstName: true, lastName: true } }, payments: { select: { id: true, amount: true, currency: true, status: true, paymentMethod: true, paymentType: true, createdAt: true, paidAt: true } } } }),
+    prisma.payment.findMany({ take: 200, orderBy: { createdAt: "desc" }, include: { customer: { select: { email: true, firstName: true, lastName: true } }, booking: { select: { bookingReference: true, listing: { select: { title: true } } } }, rentalAgreement: { select: { listing: { select: { title: true } } } }, refunds: { select: { status: true, amount: true } } } }),
+  ]);
+  return {
+    bookings: bookings.map((booking) => ({ ...booking, totalPrice: booking.totalPrice.toString(), customer: { ...booking.customer, name: `${booking.customer.firstName} ${booking.customer.lastName ?? ""}`.trim() }, payments: booking.payments.map((payment) => ({ ...payment, amount: payment.amount.toString() })) })),
+    payments: payments.map((payment) => ({ ...payment, amount: payment.amount.toString(), customer: { ...payment.customer, name: `${payment.customer.firstName} ${payment.customer.lastName ?? ""}`.trim() }, refunds: payment.refunds.map((refund) => ({ ...refund, amount: refund.amount.toString() })) })),
+  };
+}
+
+export async function listAdminReports() {
+  const [reviewReports, cancellations] = await Promise.all([
+    prisma.reviewReport.findMany({ where: { status: ReviewReportStatus.OPEN }, orderBy: { createdAt: "asc" }, take: 200, include: { review: { select: { id: true, rating: true, comment: true, moderationStatus: true, listing: { select: { title: true } }, reviewer: { select: { email: true } } } }, reporter: { select: { email: true } } } }),
+    prisma.bookingCancellation.findMany({ where: { status: "REQUESTED" }, orderBy: { requestedAt: "asc" }, take: 200, include: { booking: { select: { id: true, bookingReference: true, status: true, listing: { select: { title: true } }, customer: { select: { email: true } } } }, requester: { select: { email: true } } } }),
+  ]);
+  return { reviewReports, cancellations };
+}
+
+export async function decideAdminReport(reportId: string, decision: unknown) {
+  const validDecision = validateReportDecision(decision);
+  const report = await prisma.reviewReport.findUnique({ where: { id: reportId }, select: { id: true, status: true } });
+  if (!report) throw new AdminError(404, "REPORT_NOT_FOUND", "Report not found.");
+  if (report.status !== ReviewReportStatus.OPEN) throw new AdminError(409, "REPORT_ALREADY_DECIDED", "This report has already been decided.");
+  return prisma.reviewReport.update({ where: { id: reportId }, data: { status: validDecision }, select: { id: true, status: true, updatedAt: true } });
+}
+
+export async function listAdminTaxonomy() {
+  const [amenities, cityGroups] = await Promise.all([
+    prisma.amenity.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { listings: true } } } }),
+    prisma.listing.groupBy({ by: ["city"], _count: { _all: true }, orderBy: { city: "asc" } }),
+  ]);
+  return { propertyTypes: Object.values(PropertyType), amenities: amenities.map(({ _count, ...amenity }) => ({ ...amenity, listingCount: _count.listings })), locations: cityGroups.map(({ city, _count }) => ({ city, listingCount: _count._all })) };
+}
+
+export async function createAdminAmenity(nameValue: unknown) {
+  return prisma.amenity.create({ data: { name: validateAmenityName(nameValue) }, select: { id: true, name: true } });
+}
+
+export async function deleteAdminAmenity(id: string) {
+  const amenity = await prisma.amenity.findUnique({ where: { id }, select: { id: true, _count: { select: { listings: true } } } });
+  if (!amenity) throw new AdminError(404, "AMENITY_NOT_FOUND", "Amenity not found.");
+  if (amenity._count.listings) throw new AdminError(409, "AMENITY_IN_USE", "Remove this amenity from listings before deleting it.");
+  await prisma.amenity.delete({ where: { id } });
+  return { deleted: true };
+}
+
+export async function listAdminContent() {
+  const [listings, recentModeration, aiAudit] = await Promise.all([
+    prisma.listing.findMany({ where: { status: ListingStatus.PENDING_REVIEW }, orderBy: { createdAt: "asc" }, take: 200, include: { provider: { include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } } }, media: { orderBy: { displayOrder: "asc" }, take: 1 } } }),
+    prisma.moderationRecord.findMany({ take: 100, orderBy: { createdAt: "desc" }, include: { listing: { select: { title: true } }, admin: { select: { email: true, firstName: true, lastName: true } } } }),
+    prisma.aiActivityLog.findMany({ where: { featureType: AiFeatureType.CONTENT_AUDIT }, take: 100, orderBy: { createdAt: "desc" }, select: { id: true, status: true, outputSummary: true, inputReference: true, createdAt: true, listing: { select: { id: true, title: true } } } }),
+  ]);
+  return { pendingListings: listings.map((listing) => ({ id: listing.id, title: listing.title, description: listing.description, type: listing.listingType, propertyType: listing.propertyType, city: listing.city, area: listing.area, price: listing.price.toString(), status: listing.status, createdAt: listing.createdAt, provider: { id: listing.provider.user.id, name: `${listing.provider.user.firstName} ${listing.provider.user.lastName ?? ""}`.trim(), email: listing.provider.user.email, verificationStatus: listing.provider.verificationStatus }, media: listing.media.map(({ storageKey: _storageKey, ...media }) => media) })), recentModeration, aiAudit };
+}
+
+export async function decideAdminListing(user: BookingUser, listingId: string, decision: unknown, reasonValue: unknown) {
+  const validDecision = validateListingDecision(decision);
+  const reason = typeof reasonValue === "string" ? reasonValue.trim().slice(0, 1000) : "";
+  const decisionValue = validDecision === "APPROVE" ? ModerationDecision.APPROVED : ModerationDecision.REJECTED;
+  return prisma.$transaction(async (tx) => {
+    const listing = await tx.listing.findFirst({ where: { id: listingId, status: ListingStatus.PENDING_REVIEW }, select: { id: true } });
+    if (!listing) throw new AdminError(404, "LISTING_NOT_PENDING", "Pending listing not found.");
+    await tx.listing.update({ where: { id: listingId }, data: { status: validDecision === "APPROVE" ? ListingStatus.PUBLISHED : ListingStatus.REJECTED, publishedAt: validDecision === "APPROVE" ? new Date() : null } });
+    await tx.moderationRecord.create({ data: { listingId, adminId: user.id, decision: decisionValue, reason: reason || null } });
+    return { id: listingId, decision: decisionValue };
+  });
+}
+
+export async function getAdminSettingsStatus() {
+  let database = "disconnected";
+  try { await prisma.$queryRaw`SELECT 1`; database = "connected"; } catch { /* report status only */ }
+  return {
+    application: { name: "Rent & Nest", environment: process.env.NODE_ENV ?? "development" },
+    services: {
+      database,
+      authentication: process.env.CLERK_SECRET_KEY ? "configured" : "missing configuration",
+      geminiContentAudit: process.env.GEMINI_API_KEY ? "configured" : "not configured (reviews publish without automated audit)",
+      googleRoutesMatching: process.env.GOOGLE_MAPS_API_KEY ? "configured" : "not configured (live commute matching is unavailable)",
+    },
+    policies: { listingApproval: "Admin approval required for listings in pending review.", reviewAuditFailure: "Reviews publish when automated content audit is unavailable; flagged failures appear in review moderation." },
+  };
+}
