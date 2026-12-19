@@ -42,7 +42,7 @@ Give administrators one place to moderate listings, verify providers, manage use
 
 Listing decisions: `APPROVED` → `PUBLISHED` (sets `publishedAt` if empty, clears `archivedAt`); `REJECTED` → `REJECTED`; `FLAGGED` → `PENDING_REVIEW` (hidden from public until re-reviewed). `REJECTED` and `FLAGGED` need a reason.
 
-## 5. User notifications (`/api/v1/notifications`)
+## 5. User notifications (`/api/notifications`, owned by Feature 4)
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/` | Caller's latest 50 notifications and unread count |

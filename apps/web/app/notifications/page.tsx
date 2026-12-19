@@ -3,11 +3,13 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { notificationsApi, formatDate, type NotificationItem } from "../../features/admin/api";
+import { formatDate } from "../../features/admin/api";
+import { feature4Api } from "../../features/reminders/feature4-notifications-api";
+import type { AppNotification } from "../../features/reminders/feature4-notifications-types";
 import { errorMessage } from "../../features/admin/components/use-admin-data";
 import "../../features/notifications/notifications.css";
 
-type Loaded = { ownerId: string; items: NotificationItem[]; error?: string };
+type Loaded = { ownerId: string; items: AppNotification[]; error?: string };
 
 /** The signed-in user's notifications from admins and the platform. Opening the page marks nothing read; the user decides. */
 export default function NotificationsPage() {
@@ -23,7 +25,7 @@ export default function NotificationsPage() {
       try {
         const token = await getToken();
         if (!token) throw new Error("Your session has expired. Sign in again.");
-        const data = await notificationsApi.list(token);
+        const data = await feature4Api.list(token);
         if (!cancelled) setLoaded({ ownerId: userId, items: data.notifications });
       } catch (error) {
         if (!cancelled) setLoaded({ ownerId: userId, items: [], error: errorMessage(error) });
@@ -37,8 +39,8 @@ export default function NotificationsPage() {
     try {
       const token = await getToken();
       if (!token) return;
-      if (id) await notificationsApi.markRead(token, id);
-      else await notificationsApi.markAllRead(token);
+      if (id) await feature4Api.markRead(token, id);
+      else await feature4Api.markAllRead(token);
       setVersion((value) => value + 1);
       window.dispatchEvent(new Event("rentnest:notifications-changed"));
     } catch (error) {

@@ -1,6 +1,6 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
 
-export type AppNotification = { id: string; title: string; message: string; notificationType: string; isRead: boolean; createdAt: string };
+export type AppNotification = { id: string; title: string; message: string; notificationType: string; isRead: boolean; createdAt: string; relatedEntityType?: string | null; relatedEntityId?: string | null };
 export type NotificationsResponse = { notifications: AppNotification[]; unread: number };
 
 export const REMINDER_TYPES = ["VISIT", "BOOKING", "RENT_DUE", "CUSTOM"] as const;

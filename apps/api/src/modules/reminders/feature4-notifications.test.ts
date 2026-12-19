@@ -269,10 +269,10 @@ async function request(serviceOverride: object | undefined, run: (call: (method:
   }
 }
 
-test("all six endpoints need a session, and other /api routes stay public", async () => {
+test("all seven endpoints need a session, and other /api routes stay public", async () => {
   await request(undefined, async (call) => {
     const id = "e0000000-0000-4000-8000-000000000001";
-    for (const [method, path] of [["GET", "/notifications"], ["PATCH", `/notifications/${id}/read`], ["GET", "/reminders"], ["POST", "/reminders"], ["DELETE", `/reminders/${id}`], ["POST", `/reminders/${id}/send-email`]] as const) {
+    for (const [method, path] of [["GET", "/notifications"], ["POST", "/notifications/read-all"], ["PATCH", `/notifications/${id}/read`], ["GET", "/reminders"], ["POST", "/reminders"], ["DELETE", `/reminders/${id}`], ["POST", `/reminders/${id}/send-email`]] as const) {
       assert.equal((await call(method, path, undefined, false)).status, 401, `${method} ${path}`);
     }
     assert.equal((await call("GET", "/public", undefined, false)).status, 200);
@@ -293,6 +293,7 @@ test("the HTTP flow creates, lists, emails and deletes a reminder", async () => 
     assert.equal((await call("DELETE", `/reminders/${id}`)).status, 404);
     assert.equal((await call("PATCH", "/notifications/nope/read")).status, 404);
     assert.deepEqual((await call("GET", "/notifications")).body.data, { notifications: [], unread: 0 });
+    assert.deepEqual((await call("POST", "/notifications/read-all")).body.data, { updated: 0 });
   });
 });
 

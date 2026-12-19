@@ -248,5 +248,5 @@ node --import ../api/node_modules/tsx/dist/loader.mjs --test "app/components/fea
 
 - Reminders are only sent while an API server is running.
 - `reminders.user_id` has no foreign key, because adding one needs an edit to the shared `User` model. The app never hard-deletes users.
-- The bell uses the existing `/api/v1/notifications/read-all` endpoint for **Mark all as read**.
+- The bell uses `POST /api/notifications/read-all`, added to this module when the old `/api/v1/notifications` router was retired, for **Mark all as read**.
 - On phones the header bell is hidden, as before. Notifications are in the menu and Reminders is in the dashboard tabs.
