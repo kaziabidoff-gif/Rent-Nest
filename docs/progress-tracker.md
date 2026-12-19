@@ -2,6 +2,22 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Feature 15 — Provider Analytics Reports: backend only (2026-12-20, branch `feature/labiba-provider-analytics`)
+Spec steps 1–2 done; the frontend (`apps/web/features/analytics/`, `/admin/reports`) is **not started**. Nothing committed.
+- **Endpoints** (new `apps/api/src/modules/analytics/`, mounted in `modules/index.ts` at `/api/v1/admin/analytics`, before the general admin router). All use `requireClerkSession` + the shared `createRequireAdmin`:
+  - `GET /overview`: listing status breakdown, bookings by status, gross booking value, conversion rate, inquiries, visits, reviews with average rating, favourites, and trend buckets.
+  - `GET /providers`: per-provider table, paged.
+  - `GET /providers.csv`: the same table as a download.
+- **Filters:** `period` (`7d`/`30d`/`90d`/`12m`/`custom`, default `30d`), `from`/`to` (custom only, max 366 days), `providerId` (a ProviderProfile id), `listingType`. Days are Asia/Dhaka calendar days. Buckets are daily up to 31 days, 7-day up to 92 days, then monthly.
+- **Definitions:**
+  - Gross booking value is `Booking.totalPrice` for CONFIRMED and COMPLETED bookings only.
+  - Activity counts are records created in the range; the listing breakdown is current status.
+  - Visits link to listings through their inquiry.
+  - Reviews count only public ones (published, visible, not deleted).
+- **Spec deviations:** the spec asks for Zod, but the API has no Zod dependency, so validation is hand-written like the other modules. The spec gives no endpoint list or response shapes; the ones above were designed from its overview.
+- **Verified:** 22 new tests in `analytics.test.ts`; `pnpm --filter @rent-nest/api test` 262/262; `pnpm typecheck` and `pnpm --filter @rent-nest/api build` passed. Docker was down, so the queries were **not** run against a real PostgreSQL database.
+- **Limits:** rows are aggregated in memory (fine for about a year of data; a SQL `GROUP BY` would be needed at much larger scale).
+
 ## Project Structure Refactor (2026-12-19, branch `refactor/feature-structure`)
 Adopted the feature-based layout described in `docs/project-structure.md`. File moves and import rewrites only; no behaviour change.
 - **API:** `src/modules/<feature>/` (routes registry in `modules/index.ts`, `app.ts` now generic), `src/core/` (db, rate-limit, caches), `listings/` grouped into `media/`, `ai-description/`, `search/`, `short-term/`. `prisma/schema.prisma` split into `prisma/schema/*.prisma` (10 domain files + base); `prisma.config.ts` points to the folder.
