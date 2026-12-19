@@ -11,6 +11,7 @@ import { getDictionary } from "../shared/i18n";
 import { I18nProvider } from "../shared/i18n/provider";
 import { getLang } from "../shared/i18n/server";
 import { FavouritesProvider } from "../features/favourites/components/favourites-provider";
+import { AiChatbotWidget } from "../features/chatbot/ai-chatbot-widget";
 import "./globals.css";
 import "../features/auth/auth.css";
 import "../features/bookings/bookings.css";
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <SiteChrome>{children}</SiteChrome>
               </FavouritesProvider>
             </AppUserProvider>
+            <AiChatbotWidget />
           </I18nProvider>
         </ClerkProvider>
       </body>
