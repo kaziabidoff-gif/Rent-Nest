@@ -1,5 +1,6 @@
 import { ReviewModerationQueue } from "../../components/review-moderation-queue";
+import { AdminLayout } from "../admin-ui";
 
 export default function ReviewModerationPage() {
-  return <main className="browse"><div className="eyebrow">Administration</div><h1>Review moderation</h1><p className="muted">AI flags and customer reports are recommendations for administrator review.</p><ReviewModerationQueue /></main>;
+  return <AdminLayout><div className="admin-page-title"><h2>Review moderation</h2><p>Review AI flags, customer reports, and failed automated audits.</p></div><ReviewModerationQueue /></AdminLayout>;
 }
