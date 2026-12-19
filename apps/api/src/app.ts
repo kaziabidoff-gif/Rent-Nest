@@ -38,7 +38,9 @@ app.use(helmet());
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
-app.use(express.json({ limit: "1mb" }));
+// The agreement analyzer accepts large (base64 file) bodies and sets its own parser limit on its route.
+const defaultJson = express.json({ limit: "1mb" });
+app.use((req, res, next) => (req.path.startsWith("/api/v1/agreements") ? next() : defaultJson(req, res, next)));
 app.use(clerkMiddleware());
 
 app.get("/health", (_req, res) => {
