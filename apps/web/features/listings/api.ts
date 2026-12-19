@@ -228,6 +228,11 @@ export function updateLongTermListing(token: string, id: string, data: LongTermL
   return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(data) });
 }
 
+/** Sends a DRAFT or REJECTED long-term listing to admin review (status becomes PENDING_REVIEW). */
+export function submitLongTermListingForReview(token: string, id: string): Promise<Listing> {
+  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}/submit`, token, { method: "POST" });
+}
+
 export type DescriptionTone = "professional" | "family" | "student";
 export type DescriptionLanguage = "en" | "bn";
 /** Listing context sent to the AI description generator; blank fields are simply left out of the prompt. */

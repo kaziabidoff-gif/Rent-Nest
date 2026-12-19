@@ -12,6 +12,8 @@
 .venue-row p{margin:4px 0}
 .venue-actions{display:flex;gap:16px;align-items:center;white-space:nowrap}
 .venue-actions a{color:var(--forest);font-weight:700}
+.venue-actions .link-action{background:none;border:0;padding:0;font:inherit;color:var(--forest);font-weight:700;cursor:pointer;text-decoration:underline}
+.venue-actions .link-action:disabled{opacity:.6;cursor:not-allowed}
 .status-badge{display:inline-block;border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:800;letter-spacing:.04em;background:var(--soft);color:var(--charcoal)}
 .status-published{background:var(--forest);color:var(--white)}
 .status-pending_review{background:var(--sage);color:var(--charcoal)}
