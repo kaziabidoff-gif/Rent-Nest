@@ -4,10 +4,10 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { dateKeyOf, monthOf, todayKey, type DateKey, type MonthKey } from "../../../features/availability/calendar-math";
-import { localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
-import { Icon, type IconName } from "../../../shared/ui/icons/icon";
+import { dateKeyOf, monthOf, todayKey, type DateKey, type MonthKey } from "../availability/calendar-math";
+import { localeFor } from "../../shared/i18n";
+import { useT } from "../../shared/i18n/provider";
+import { Icon, type IconName } from "../../shared/ui/icons/icon";
 import { feature4Api } from "./feature4-notifications-api";
 import { FEATURE4_STRINGS, feature4ErrorText, fill } from "./feature4-notifications-strings";
 import { REMINDER_TYPES, type Reminder, type RemindersResponse, type ReminderType, type ScheduleItem } from "./feature4-notifications-types";

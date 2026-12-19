@@ -1,9 +1,9 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
 import { Router, type Request, type RequestHandler, type Response } from "express";
-import { prisma } from "../core/db";
-import { rateLimit } from "../core/rate-limit";
-import { requireClerkSession } from "../modules/auth/middleware";
-import { bootstrapUser } from "../modules/auth/user-service";
+import { prisma } from "../../core/db";
+import { rateLimit } from "../../core/rate-limit";
+import { requireClerkSession } from "../auth/middleware";
+import { bootstrapUser } from "../auth/user-service";
 import { sendFeature4Error } from "./feature4-notifications.errors";
 import { createFeature4Service, startReminderScheduler, type Feature4Service, type Feature4User } from "./feature4-notifications.service";
 

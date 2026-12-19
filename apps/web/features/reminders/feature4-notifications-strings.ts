@@ -1,6 +1,6 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
-import type { Lang } from "../../../shared/i18n";
-import { ApiError } from "../../../shared/api/client";
+import type { Lang } from "../../shared/i18n";
+import { ApiError } from "../../shared/api/client";
 import type { ReminderType } from "./feature4-notifications-types";
 
 const en = {

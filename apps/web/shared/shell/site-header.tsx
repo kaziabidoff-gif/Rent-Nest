@@ -4,7 +4,7 @@ import { SignOutAction } from "./sign-out-button";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Feature4NotificationsBell } from "../../app/components/feature4-notifications-reminders/feature4-notifications-bell";
+import { Feature4NotificationsBell } from "../../features/reminders/feature4-notifications-bell";
 import { useT } from "../i18n/provider";
 import type { DictKey } from "../i18n";
 import { CUSTOMER_HOME, HOST_APPLY, HOST_HOME, modeForPath, storeMode, useStoredMode, type Mode } from "../mode";

@@ -1,5 +1,5 @@
 // Feature: AI Chatbot Assistant (Maisha)
-import { geminiEndpoint, geminiErrorReason, geminiModel, readGeminiApiKey, thinkingConfigFor } from "../modules/listings/ai-description/description-generator";
+import { geminiEndpoint, geminiErrorReason, geminiModel, readGeminiApiKey, thinkingConfigFor } from "../listings/ai-description/description-generator";
 import { ChatbotError } from "./ai-chatbot.errors";
 import { SYSTEM_PROMPT } from "./ai-chatbot.prompt";
 import type { ChatRequest } from "./ai-chatbot.validation";

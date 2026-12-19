@@ -1,9 +1,9 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
 "use client";
 
-import { addMonths, buildMonthGrid, monthOf, todayKey, WEEK_ORDER, type DateKey, type MonthKey } from "../../../features/availability/calendar-math";
-import { formatNumber, localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
+import { addMonths, buildMonthGrid, monthOf, todayKey, WEEK_ORDER, type DateKey, type MonthKey } from "../availability/calendar-math";
+import { formatNumber, localeFor } from "../../shared/i18n";
+import { useT } from "../../shared/i18n/provider";
 import { FEATURE4_STRINGS, fill } from "./feature4-notifications-strings";
 
 type Props = { month: MonthKey; onMonthChange: (month: MonthKey) => void; counts: Record<DateKey, number>; selected: DateKey | null; onSelect: (date: DateKey | null) => void };

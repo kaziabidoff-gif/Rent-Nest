@@ -1,6 +1,6 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
-import { isUuid } from "../core/uuid";
-import { isDateKey } from "../modules/availability/dhaka-time";
+import { isUuid } from "../../core/uuid";
+import { isDateKey } from "../availability/dhaka-time";
 import { Feature4Error, type FieldIssue } from "./feature4-notifications.errors";
 
 export const REMINDER_TYPES = ["VISIT", "BOOKING", "RENT_DUE", "CUSTOM"] as const;

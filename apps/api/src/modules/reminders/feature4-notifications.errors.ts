@@ -1,7 +1,7 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
 import type { Response } from "express";
-import { AuthServiceError } from "../modules/auth/errors";
-import { ListingServiceError } from "../modules/listings/errors";
+import { AuthServiceError } from "../auth/errors";
+import { ListingServiceError } from "../listings/errors";
 
 export type FieldIssue = { field: string; message: string };
 

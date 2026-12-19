@@ -1,6 +1,6 @@
 // Feature: AI Chatbot Assistant (Maisha)
 import { ListingStatus, ListingType, type Prisma, type PrismaClient } from "@prisma/client";
-import { TtlCache } from "../core/ttl-cache";
+import { TtlCache } from "../../core/ttl-cache";
 import { resolveSearch, type KnownLocation, type LocationMatch, type SearchCriteria } from "./ai-chatbot.criteria";
 import type { ChatTurn } from "./ai-chatbot.validation";
 

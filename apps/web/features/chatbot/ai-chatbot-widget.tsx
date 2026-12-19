@@ -2,9 +2,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { useT } from "../../../shared/i18n/provider";
-import { Icon } from "../../../shared/ui/icons/icon";
+import { ApiError } from "../../shared/api/client";
+import { useT } from "../../shared/i18n/provider";
+import { Icon } from "../../shared/ui/icons/icon";
 import { sendChatMessage } from "./ai-chatbot-api";
 import { AiChatbotMessage } from "./ai-chatbot-message";
 import { CHATBOT_STRINGS } from "./ai-chatbot-strings";

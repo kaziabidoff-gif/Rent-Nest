@@ -1,5 +1,5 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
-import { addDays, dateKeyOf, minutesOf, type DateKey } from "../../../features/availability/calendar-math";
+import { addDays, dateKeyOf, minutesOf, type DateKey } from "../availability/calendar-math";
 import type { ScheduleItem } from "./feature4-notifications-types";
 
 const HOUR_MS = 3_600_000;

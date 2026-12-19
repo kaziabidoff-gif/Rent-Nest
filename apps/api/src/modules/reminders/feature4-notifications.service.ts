@@ -1,7 +1,7 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
 import { BookingStatus, NotificationType, RentalAgreementStatus, VisitStatus, type PrismaClient, type Reminder } from "@prisma/client";
-import { addMonths, dateKeyOf, datesOfMonth, instantFor, monthKeyOf } from "../modules/availability/dhaka-time";
-import { createNotificationsService } from "../modules/notifications/service";
+import { addMonths, dateKeyOf, datesOfMonth, instantFor, monthKeyOf } from "../availability/dhaka-time";
+import { createNotificationsService } from "../notifications/service";
 import { emailNotConfigured, Feature4Error, isMissingTable } from "./feature4-notifications.errors";
 import { createResendMailer, formatReminderEmail, type EmailKind, type Mailer } from "./feature4-notifications.resend";
 import { parseCreateReminder, parseReminderId, type ReminderTypeName } from "./feature4-notifications.validation";

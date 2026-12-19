@@ -1,5 +1,5 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
-import { apiRequest, jsonBody } from "../../../shared/api/client";
+import { apiRequest, jsonBody } from "../../shared/api/client";
 import type { CreateReminderInput, CreateReminderResponse, NotificationsResponse, RemindersResponse } from "./feature4-notifications-types";
 
 const path = (id: string) => encodeURIComponent(id);

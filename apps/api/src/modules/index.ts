@@ -3,6 +3,7 @@ import adminRoutes from "./admin/routes";
 import { createProviderAvailabilityRouter, createPublicAvailabilityRouter } from "./availability/routes";
 import agreementRoutes from "./agreements/routes";
 import authRoutes from "./auth/routes";
+import aiChatbotRoutes from "./chatbot/ai-chatbot.routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
 import favouriteRoutes from "./favourites/routes";
 import hostRoutes from "./host/routes";
@@ -14,6 +15,7 @@ import locationRoutes from "./locations/routes";
 import matchingRoutes from "./matching/routes";
 import neighbourhoodRoutes from "./neighbourhood/routes";
 import notificationRoutes from "./notifications/routes";
+import remindersRoutes from "./reminders/feature4-notifications.routes";
 import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
 import visitRoutes from "./visits/routes";
 
@@ -38,6 +40,8 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/amenities", amenityRoutes],
   ["/api/v1/favourites", favouriteRoutes],
   ["/api/v1/matching", matchingRoutes],
+  ["/api/chat", aiChatbotRoutes],
+  ["/api", remindersRoutes],
   ["/api/v1/notifications", notificationRoutes],
   ["/api/v1/host", hostRoutes],
   ["/api/v1/admin", adminRoutes],
