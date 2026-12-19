@@ -173,6 +173,7 @@ export const bn: Dictionary = {
   "tab.inbox": "ইনবক্স",
   "tab.inquiries": "অনুসন্ধান",
   "tab.visits": "পরিদর্শন",
+  "tab.reminders": "রিমাইন্ডার",
   "tab.profile": "প্রোফাইল",
   "tab.listings": "আমার লিস্টিং",
   "tab.venues": "ভেন্যু",
