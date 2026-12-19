@@ -13,7 +13,7 @@ html.is-loading :where(main,.site-header,.site-footer,.bottom-tabs) *{animation-
 :root[data-theme="dark"] .bl-paint.b{opacity:.2}
 :root[data-theme="dark"] .bl-paint.c{opacity:.16}
 
-.bl-center{position:relative;display:grid;justify-items:center;gap:22px;padding:34px 40px;border-radius:36px;background:color-mix(in srgb,#FFFFFF 38%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid color-mix(in srgb,#FFFFFF 66%,transparent);box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-highlight)}
+.bl-center{position:relative;display:grid;justify-items:center;gap:22px;padding:34px 40px;border-radius:36px;background:color-mix(in srgb,#FFFFFF 38%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid color-mix(in srgb,#FFFFFF 66%,transparent);box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-highlight)}
 :root[data-theme="dark"] .bl-center{background:color-mix(in srgb,var(--dark-surface) 56%,transparent);border-color:color-mix(in srgb,#A8B9A0 20%,transparent)}
 .bl-mark{position:relative;display:grid;place-items:center}
 .bl-mark .logo-mark{filter:drop-shadow(0 8px 18px color-mix(in srgb,#234B40 32%,transparent))}

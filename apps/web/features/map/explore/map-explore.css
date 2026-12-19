@@ -5,7 +5,7 @@
 html body .map-page{padding-top:clamp(28px,5vw,48px)}
 html body .map-shell{
   position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,#FFFFFF 70%,transparent);border-radius:var(--r-lg);
-  background:color-mix(in srgb,#FFFFFF 46%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  background:color-mix(in srgb,#FFFFFF 46%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-highlight);
 }
 html body .map-shell::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hydro-a) center/cover no-repeat;opacity:.3;-webkit-mask-image:radial-gradient(70% 90% at 0% 0%,#000,transparent 70%);mask-image:radial-gradient(70% 90% at 0% 0%,#000,transparent 70%)}
@@ -15,7 +15,7 @@ html body .map-toolbar input:focus{background:var(--glass-solid);box-shadow:0 0 
 html body .toggle{border-radius:var(--r-pill);min-height:44px;background:var(--glass-bg-strong);border:1px solid var(--glass-border);color:var(--forest);font-weight:700;transition:transform var(--d-fast) var(--ease-in-out),box-shadow var(--d-base) var(--ease-in-out)}
 html body .toggle:active{transform:scale(.97)}
 /* Location suggestions dropdown */
-html body .location-results{background:var(--glass-bg-strong);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:1px solid var(--glass-border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);overflow:hidden;animation:rn-drop 240ms var(--ease-out) backwards}
+html body .location-results{background:var(--glass-bg-strong);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--glass-border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);overflow:hidden;animation:rn-drop 240ms var(--ease-out) backwards}
 html body .location-results button{transition:background var(--d-base) var(--ease-in-out),padding var(--d-base) var(--ease-in-out)}
 html body .location-results button:hover,html body .location-results button:focus-visible{background:color-mix(in srgb,#A8B9A0 28%,transparent);padding-left:18px}
 /* Results column */

@@ -12,6 +12,14 @@ const TARGETS = ".icon-badge,.section-card,.landing-card,.easier-card,.stat-card
  * <html>; without it nothing is hidden, and a CSS failsafe reveals anything this component misses after 3 s.
  */
 export function MotionObserver() {
+  // While the page scrolls, the decorative backdrop pauses (CSS: html.is-scrolling) so the GPU only blurs what moves.
+  useEffect(() => {
+    let timer = 0;
+    const root = document.documentElement;
+    const onScroll = () => { root.classList.add("is-scrolling"); window.clearTimeout(timer); timer = window.setTimeout(() => root.classList.remove("is-scrolling"), 160); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); window.clearTimeout(timer); };
+  }, []);
   useEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || typeof IntersectionObserver === "undefined") {

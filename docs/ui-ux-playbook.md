@@ -470,8 +470,8 @@ Conventions: one component per file, ≤ 300 lines (extract state/helpers into `
 Behaviour: a full-screen scene (mark + wordmark over slowly flowing hydro paint, a frosted card, a progress bar) covers the app **until the page is ready**, then fades out and the page's own reveal animations play.
 
 - Head script adds `html.is-loading` before first paint (with `js-motion`). `<PageLoader/>` (client) removes it:
-  - first load: wait for `window.load` + `document.fonts.ready`, minimum 1.2 s;
-  - navigation: capture-phase `click` listener on `document` (capture, **not** bubbling: the framework's Link calls `preventDefault` first); for same-origin `<a>` without modifier keys/`target`/`download` whose pathname differs → add class; `popstate` too; remove when the pathname changes (min 0.7 s); a timer always clears it (4 s navigation, 8 s first load);
+  - first load: wait for the document + `document.fonts.ready` (not every image), minimum 0.6 s, give up waiting after 2.2 s;
+  - navigation: capture-phase `click` listener on `document` (capture, **not** bubbling: the framework's Link calls `preventDefault` first); for same-origin `<a>` without modifier keys/`target`/`download` whose pathname differs → add class; `popstate` too; remove when the pathname changes (min 0.25 s); a timer always clears it (4 s navigation, 8 s first load);
   - query/hash-only changes do not trigger it; reduced motion scales minimums to 30%.
 - CSS:
 ```css

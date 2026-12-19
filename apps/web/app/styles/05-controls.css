@@ -2,7 +2,7 @@
 input,select,textarea{transition:border-color var(--d-base) var(--ease-in-out),box-shadow var(--d-base) var(--ease-in-out)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 4px color-mix(in srgb,var(--sage) 45%,transparent)}
 .dashboard-search,.search-bar{
-  background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);backdrop-filter:blur(var(--blur)) saturate(1.4);
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
   border:1px solid var(--glass-border);box-shadow:var(--shadow-md),inset 0 1px 0 var(--glass-highlight);border-radius:var(--r-lg);flex-wrap:wrap
 }
 .dashboard-search label{min-width:min(100%,160px)}

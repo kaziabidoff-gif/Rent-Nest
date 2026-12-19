@@ -1,7 +1,7 @@
 /* ---------- 3. Shell ---------- */
 .site-header{
   background:var(--glass-bg);
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);backdrop-filter:blur(var(--blur)) saturate(1.4);
+  -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
   border-bottom:1px solid var(--glass-border);
   box-shadow:0 1px 0 var(--glass-edge-dark),var(--shadow-sm);
   min-height:var(--header-h);
@@ -20,7 +20,7 @@
 .mode-toggle{min-height:40px;background:var(--glass-bg-strong)}
 .avatar-popover,.mobile-sheet{
   background:var(--glass-bg-strong);
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);backdrop-filter:blur(var(--blur)) saturate(1.4);
+  -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
   border-color:var(--glass-border);box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-highlight);border-radius:var(--r-md)
 }
 .site-footer{background:color-mix(in srgb,var(--soft) 78%,transparent);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
