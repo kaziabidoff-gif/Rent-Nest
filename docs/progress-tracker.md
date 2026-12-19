@@ -28,6 +28,8 @@
 - **Spec deviations:** the spec asks for Zod, but the API has no Zod dependency, so validation is hand-written like the other modules. The spec gives no endpoint list or response shapes; the ones above were designed from its overview.
 - **Verified (steps 1–2):** 22 new tests in `analytics.test.ts`; `pnpm --filter @rent-nest/api test` 262/262; `pnpm typecheck` and `pnpm --filter @rent-nest/api build` passed. Docker was down, so the queries were **not** run against a real PostgreSQL database.
 - **Limits:** rows are aggregated in memory (fine for about a year of data; a SQL `GROUP BY` would be needed at much larger scale).
+## Session Notes
+- 2026-12-19: Fixed browser booking requests being blocked by API CORS preflight: booking POSTs include `Idempotency-Key`, so the API now allows that header. Restart the API process for the change to take effect.
 
 ## Project Structure Refactor (2026-12-19, branch `refactor/feature-structure`)
 Adopted the feature-based layout described in `docs/project-structure.md`. File moves and import rewrites only; no behaviour change.
