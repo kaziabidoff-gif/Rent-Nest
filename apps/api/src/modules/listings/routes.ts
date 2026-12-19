@@ -83,6 +83,15 @@ export function createListingsRouter(database: PrismaClient = prisma, authentica
     }
   });
 
+  router.post("/:id/submit", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.submitLongTermListing(res.locals.clerkUserId as string, param(req.params.id));
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 500, code: "LISTING_SUBMIT_FAILED", message: "The listing could not be submitted for review." });
+    }
+  });
+
   router.post("/:id/media/presign", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
       const data = await service.createMediaPresignedUpload(res.locals.clerkUserId as string, param(req.params.id), req.body);

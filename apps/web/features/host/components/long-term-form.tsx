@@ -8,7 +8,7 @@ import { AiDescriptionAssistant } from "../../listings/components/ai-description
 import { LocationPicker } from "./location-picker";
 import { MediaManager } from "../../listings/components/media-manager";
 import { ApiError } from "../../../shared/api/client";
-import { createLongTermListing, getMyListings, updateLongTermListing, type Listing, type ListingMediaItem, type LongTermListingPayload } from "../../listings/api";
+import { createLongTermListing, getMyListings, submitLongTermListingForReview, updateLongTermListing, type Listing, type ListingMediaItem, type LongTermListingPayload } from "../../listings/api";
 
 const emptyForm:LongTermListingPayload={title:"",description:"",propertyType:"APARTMENT",address:"",city:"",area:"",latitude:"",longitude:"",price:"",bedrooms:0,bathrooms:0,floorAreaSqft:"",furnished:false,availableFrom:"",floorNumber:null,minimumLeaseMonths:1,securityDeposit:null};
 const fields:Array<[keyof LongTermListingPayload,string,string]> = [["title","Title","text"],["description","Description","textarea"],["propertyType","Property type","select"],["address","Street address","text"],["city","City","text"],["area","Area / neighbourhood","text"],["latitude","Exact latitude","number"],["longitude","Exact longitude","number"],["price","Monthly rent (BDT)","number"],["bedrooms","Bedrooms","number"],["bathrooms","Bathrooms","number"],["floorAreaSqft","Floor area (sq ft)","number"],["availableFrom","Available from","date"],["floorNumber","Floor number (optional)","optional-number"],["minimumLeaseMonths","Minimum lease (months, optional)","optional-number"],["securityDeposit","Security deposit (optional)","optional-decimal"]];
@@ -31,6 +31,7 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
   const [form, setForm] = useState<LongTermListingPayload>(emptyForm);
   const [loading, setLoading] = useState(Boolean(listingId));
   const [saving, setSaving] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -63,13 +64,23 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true); setError(""); setNotice(""); setFieldErrors({});
+    // "Submit for review" is a second submit button, so browser validation of required fields still runs first.
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const forReview = Boolean(editing) && submitter?.value === "review";
+    if (forReview && !window.confirm("Submit this listing for review? You won't be able to edit it while an admin reviews it.")) return;
+    setSaving(true); setSubmittingReview(forReview); setError(""); setNotice(""); setFieldErrors({});
     try {
       const token = await getToken();
       if (!token) throw new Error("Your session has expired. Sign in again.");
       if (editing) {
+        // Save first so the admin reviews exactly what is on screen.
         await updateLongTermListing(token, editing, form);
-        router.push("/host/listings?saved=updated");
+        if (forReview) {
+          await submitLongTermListingForReview(token, editing);
+          router.push("/host/listings?saved=submitted");
+        } else {
+          router.push("/host/listings?saved=updated");
+        }
       } else {
         const created = await createLongTermListing(token, form);
         // Photos and videos are added on the edit page of the new draft.
@@ -79,7 +90,7 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
       if (caught instanceof ApiError) { setError(caught.message); setFieldErrors(Object.fromEntries(caught.details.map((item) => [item.field, item.message]))); }
       else setError(caught instanceof Error ? caught.message : "The listing could not be saved.");
     } finally {
-      setSaving(false);
+      setSaving(false); setSubmittingReview(false);
     }
   }
 
@@ -90,7 +101,7 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
       {error && <p role="alert" className="provider-alert">{error}</p>}
       {notice && <p role="status" className="provider-success">{notice}</p>}
       <section className="provider-panel">
-        <form className="provider-form" onSubmit={submit}>{fields.map(([key,label,kind])=><Fragment key={key}>{key==="description"&&<AiDescriptionAssistant key={editing??"new"} form={form} onGenerated={text=>updateField("description",text)}/>}<label className={`field field-${key}`}>{label}{kind==="textarea"?<textarea required value={String(form[key]??"")} onChange={e=>updateField(key,e.target.value)} maxLength={key==="description"?10000:undefined}/>:kind==="select"?<select value={String(form[key])} onChange={e=>updateField(key,e.target.value)}>{["APARTMENT","HOUSE","ROOM","OFFICE","HALL","VENUE","STAY","OTHER"].map(type=><option key={type} value={type}>{type.replaceAll("_"," ")}</option>)}</select>:<input type={kind==="optional-number"||kind==="optional-decimal"?"number":kind} required={!kind.startsWith("optional")} min={key==="latitude"?-90:key==="longitude"?-180:key==="floorNumber"?undefined:key==="minimumLeaseMonths"?1:0} max={key==="latitude"?90:key==="longitude"?180:undefined} step={key==="latitude"||key==="longitude"?"any":key==="price"||key==="floorAreaSqft"||key==="securityDeposit"?"0.01":key==="floorNumber"||key==="minimumLeaseMonths"||key==="bedrooms"||key==="bathrooms"?"1":"any"} value={String(form[key]??"")} onChange={e=>updateField(key,e.target.value)}/ >}{fieldErrors[key]&&<span className="field-error">{fieldErrors[key]}</span>}</label>{key==="longitude"&&<LocationPicker latitude={String(form.latitude??"")} longitude={String(form.longitude??"")} onPick={(lat,lng)=>{updateField("latitude",lat);updateField("longitude",lng);}}/>}</Fragment>)}<label className="furnished-field"><input type="checkbox" checked={form.furnished} onChange={e=>updateField("furnished",e.target.checked)}/> Furnished</label>{fieldErrors.furnished&&<span className="field-error">{fieldErrors.furnished}</span>}<p className="muted provider-privacy">Exact coordinates are used for provider management. Public map discovery uses the listing’s public coordinates.</p><div className="form-actions"><button className="button" disabled={saving}>{saving?"Saving…":editing?"Update draft":"Save as draft"}</button><Link className="button secondary" href="/host/listings">Cancel</Link></div></form>
+        <form className="provider-form" onSubmit={submit}>{fields.map(([key,label,kind])=><Fragment key={key}>{key==="description"&&<AiDescriptionAssistant key={editing??"new"} form={form} onGenerated={text=>updateField("description",text)}/>}<label className={`field field-${key}`}>{label}{kind==="textarea"?<textarea required value={String(form[key]??"")} onChange={e=>updateField(key,e.target.value)} maxLength={key==="description"?10000:undefined}/>:kind==="select"?<select value={String(form[key])} onChange={e=>updateField(key,e.target.value)}>{["APARTMENT","HOUSE","ROOM","OFFICE","HALL","VENUE","STAY","OTHER"].map(type=><option key={type} value={type}>{type.replaceAll("_"," ")}</option>)}</select>:<input type={kind==="optional-number"||kind==="optional-decimal"?"number":kind} required={!kind.startsWith("optional")} min={key==="latitude"?-90:key==="longitude"?-180:key==="floorNumber"?undefined:key==="minimumLeaseMonths"?1:0} max={key==="latitude"?90:key==="longitude"?180:undefined} step={key==="latitude"||key==="longitude"?"any":key==="price"||key==="floorAreaSqft"||key==="securityDeposit"?"0.01":key==="floorNumber"||key==="minimumLeaseMonths"||key==="bedrooms"||key==="bathrooms"?"1":"any"} value={String(form[key]??"")} onChange={e=>updateField(key,e.target.value)}/ >}{fieldErrors[key]&&<span className="field-error">{fieldErrors[key]}</span>}</label>{key==="longitude"&&<LocationPicker latitude={String(form.latitude??"")} longitude={String(form.longitude??"")} onPick={(lat,lng)=>{updateField("latitude",lat);updateField("longitude",lng);}}/>}</Fragment>)}<label className="furnished-field"><input type="checkbox" checked={form.furnished} onChange={e=>updateField("furnished",e.target.checked)}/> Furnished</label>{fieldErrors.furnished&&<span className="field-error">{fieldErrors.furnished}</span>}<p className="muted provider-privacy">Exact coordinates are used for provider management. Public map discovery uses the listing’s public coordinates.</p><div className="form-actions"><button className="button" type="submit" name="intent" value="save" disabled={saving}>{saving&&!submittingReview?"Saving…":editing?"Update draft":"Save as draft"}</button>{editing&&editable&&<button className="button secondary" type="submit" name="intent" value="review" disabled={saving}>{submittingReview?"Submitting…":listing?.status==="REJECTED"?"Resubmit for review":"Submit for review"}</button>}<Link className="button secondary" href="/host/listings">Cancel</Link></div></form>
       </section>
       {editing && (
         <section tabIndex={-1} id="listing-media" className="media-section" aria-labelledby="listing-media-heading">

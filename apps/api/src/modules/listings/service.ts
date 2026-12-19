@@ -150,6 +150,25 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
       return presentListing(listing, true);
     },
 
+    /** Sends the provider's own DRAFT or REJECTED long-term listing to admin moderation (PENDING_REVIEW). */
+    async submitLongTermListing(clerkUserId: string, id: string) {
+      const provider = await requireProvider(database, clerkUserId);
+      const existing = uuidPattern.test(id) ? await database.listing.findUnique({ where: { id } }) : null;
+      if (!existing || existing.listingType !== ListingType.LONG_TERM) throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
+      if (existing.providerId !== provider.id) throw new ListingServiceError(403, "FORBIDDEN", "You do not own this listing.");
+      if (existing.archivedAt || (existing.status !== ListingStatus.DRAFT && existing.status !== ListingStatus.REJECTED)) {
+        throw new ListingServiceError(409, "LISTING_NOT_SUBMITTABLE", "Only draft or rejected listings can be submitted for review.");
+      }
+      // The status condition guards against a concurrent submit or admin decision between the read and the write.
+      const { count } = await database.listing.updateMany({
+        where: { id, status: { in: [ListingStatus.DRAFT, ListingStatus.REJECTED] }, archivedAt: null },
+        data: { status: ListingStatus.PENDING_REVIEW, publishedAt: null },
+      });
+      if (count === 0) throw new ListingServiceError(409, "LISTING_NOT_SUBMITTABLE", "Only draft or rejected listings can be submitted for review.");
+      const listing = await database.listing.findUniqueOrThrow({ where: { id }, include: listingInclude });
+      return presentListing(listing, true);
+    },
+
     /** Drafts a listing description with Gemini for the provider to review; nothing is saved. */
     async generateListingDescription(clerkUserId: string, body: unknown) {
       await requireProvider(database, clerkUserId);

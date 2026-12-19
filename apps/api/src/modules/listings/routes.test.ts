@@ -169,6 +169,57 @@ test("provider PATCH updates the long-term subtype and removes any short-term su
   assert.equal(didRemoveShortTermDetails(), true);
 });
 
+const SUBMIT_ID = "3f0c2b4e-8d1a-4c5b-9e7f-1a2b3c4d5e6f";
+
+function submitSetup(status: string, extra: Record<string, unknown> = {}, count = 1) {
+  let updateArgs: { where: Record<string, unknown>; data: Record<string, unknown> } | undefined;
+  const ready = setup({
+    listing: {
+      findUnique: async () => ({ ...listing({ id: SUBMIT_ID }), status, archivedAt: null, ...extra }),
+      updateMany: async (args: { where: Record<string, unknown>; data: Record<string, unknown> }) => { updateArgs = args; return { count }; },
+      findUniqueOrThrow: async () => listing({ id: SUBMIT_ID, status: "PENDING_REVIEW", publishedAt: null }),
+    },
+  });
+  return { ready, getUpdateArgs: () => updateArgs };
+}
+
+for (const status of ["DRAFT", "REJECTED"]) {
+  test(`provider submit moves a ${status} long-term listing to PENDING_REVIEW`, async () => {
+    const { ready, getUpdateArgs } = submitSetup(status);
+    const result = await request((await ready).router, "POST", `/${SUBMIT_ID}/submit`);
+    assert.equal(result.status, 200);
+    assert.equal((result.body as { data: { status: string } }).data.status, "PENDING_REVIEW");
+    assert.deepEqual(getUpdateArgs()?.data, { status: "PENDING_REVIEW", publishedAt: null });
+    assert.deepEqual(getUpdateArgs()?.where, { id: SUBMIT_ID, status: { in: ["DRAFT", "REJECTED"] }, archivedAt: null });
+  });
+}
+
+test("provider submit rejects published, pending and archived listings", async () => {
+  for (const [status, extra] of [["PUBLISHED", {}], ["PENDING_REVIEW", {}], ["DRAFT", { archivedAt: new Date() }]] as const) {
+    const { ready, getUpdateArgs } = submitSetup(status, extra);
+    const result = await request((await ready).router, "POST", `/${SUBMIT_ID}/submit`);
+    assert.equal(result.status, 409);
+    assert.equal((result.body as { error: { code: string } }).error.code, "LISTING_NOT_SUBMITTABLE");
+    assert.equal(getUpdateArgs(), undefined);
+  }
+});
+
+test("provider submit returns 409 when the status changed before the write", async () => {
+  const { ready } = submitSetup("DRAFT", {}, 0);
+  const result = await request((await ready).router, "POST", `/${SUBMIT_ID}/submit`);
+  assert.equal(result.status, 409);
+});
+
+test("provider submit rejects other providers' listings, short-term listings and malformed IDs", async () => {
+  const other = submitSetup("DRAFT", { providerId: "another-provider" });
+  assert.equal((await request((await other.ready).router, "POST", `/${SUBMIT_ID}/submit`)).status, 403);
+  const shortTerm = submitSetup("DRAFT", { listingType: "SHORT_TERM" });
+  assert.equal((await request((await shortTerm.ready).router, "POST", `/${SUBMIT_ID}/submit`)).status, 404);
+  const malformed = submitSetup("DRAFT");
+  assert.equal((await request((await malformed.ready).router, "POST", "/not-a-uuid/submit")).status, 404);
+  assert.equal(other.getUpdateArgs() ?? shortTerm.getUpdateArgs() ?? malformed.getUpdateArgs(), undefined);
+});
+
 test("provider PATCH keeps the public coordinate stable when the exact location is unchanged", async () => {
   const { router, getUpdatedData } = await setup();
   const result = await request(router, "PATCH", "/listing-1", {
