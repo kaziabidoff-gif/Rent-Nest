@@ -16,6 +16,7 @@ const TABS: DashTab[] = [
   { href: "/dashboard/bookings", label: "tab.bookings", icon: "ticket", group: "activity" },
   { href: "/dashboard/inquiries", label: "tab.inquiries", icon: "message", group: "activity" },
   { href: "/dashboard/visits", label: "tab.visits", icon: "calendar", group: "activity" },
+  { href: "/dashboard/reminders", label: "tab.reminders", icon: "clock", group: "activity" },
   { href: "/dashboard/agreements", label: "tab.agreements", icon: "shield", group: "activity" },
   { href: "/dashboard/inbox", label: "tab.inbox", icon: "inbox", group: "activity" },
   { href: "/dashboard/profile", label: "tab.profile", icon: "user", group: "account" },

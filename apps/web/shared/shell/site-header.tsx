@@ -4,6 +4,7 @@ import { SignOutAction } from "./sign-out-button";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Feature4NotificationsBell } from "../../app/components/feature4-notifications-reminders/feature4-notifications-bell";
 import { useT } from "../i18n/provider";
 import type { DictKey } from "../i18n";
 import { CUSTOMER_HOME, HOST_APPLY, HOST_HOME, modeForPath, storeMode, useStoredMode, type Mode } from "../mode";
@@ -111,10 +112,7 @@ export function SiteHeader() {
 
         {authLoaded && isSignedIn && (
           <>
-            <Link href="/notifications" className="nav-bell" aria-label={unread ? t("nav.notificationsUnread", { count: unread }) : t("nav.notifications")} aria-current={pathname === "/notifications" ? "page" : undefined}>
-              <Icon name="bell" size={20} />
-              {unread > 0 && <span className="nav-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
-            </Link>
+            <Feature4NotificationsBell unread={unread} />
             <button type="button" className="mode-toggle" onClick={switchMode}>{modeLabel}</button>
             <LanguageSwitch />
             <ThemeToggle />
