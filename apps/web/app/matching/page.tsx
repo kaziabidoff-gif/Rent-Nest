@@ -1,2 +1,5 @@
 import MatchingForm from "./matching-form";
-export default function MatchingPage(){return <main className="browse"><div className="eyebrow">AI Smart Matching</div><h1>Find Your Perfect Home with AI</h1><p className="muted">Tell us what matters to you. We’ll rank published long-term homes against your requirements.</p><MatchingForm/></main>}
+
+export default function MatchingPage() {
+  return <main className="browse"><div className="eyebrow">Commute Smart Match</div><h1>Find a home that fits your commute</h1><p className="muted">Compare published long-term rentals by estimated travel time to work, school, or another destination.</p><MatchingForm /></main>;
+}

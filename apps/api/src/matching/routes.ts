@@ -1,34 +1,50 @@
 import { Router } from "express";
 import { prisma } from "../db";
-import { embedTexts, rerank } from "./cohere";
+import { rankByCommute, RoutesApiError } from "./routes-api";
 
 const router = Router();
 const include = { media: { orderBy: { displayOrder: "asc" as const }, take: 1 }, longTermDetails: true, amenities: { include: { amenity: true } } };
+const travelModes = ["DRIVE", "TRANSIT", "WALK", "BICYCLE"] as const;
+const requestBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function rateLimited(ip: string) {
+  const now = Date.now();
+  let bucket = requestBuckets.get(ip);
+  if (!bucket || bucket.resetAt <= now) { bucket = { count: 0, resetAt: now + 60_000 }; requestBuckets.set(ip, bucket); }
+  bucket.count += 1;
+  if (requestBuckets.size > 500) for (const [key, value] of requestBuckets) if (value.resetAt <= now) requestBuckets.delete(key);
+  return bucket.count > 5;
+}
 
 router.post("/", async (req, res) => {
-  const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
-  if (!query || query.length > 1000) return res.status(400).json({ success: false, error: { code: "INVALID_QUERY", message: "Enter search requirements (up to 1,000 characters)." } });
+  if (rateLimited(req.ip || req.socket.remoteAddress || "unknown")) return res.status(429).json({ success: false, error: { code: "RATE_LIMITED", message: "Too many commute searches. Please try again in a minute." } });
+  const destination = typeof req.body?.destination === "string" ? req.body.destination.trim() : "";
+  if (destination.length < 2 || destination.length > 300) return res.status(400).json({ success: false, error: { code: "INVALID_DESTINATION", message: "Enter a destination between 2 and 300 characters." } });
+  const travelMode = req.body?.travelMode;
+  if (typeof travelMode !== "string" || !travelModes.includes(travelMode as typeof travelModes[number])) return res.status(400).json({ success: false, error: { code: "INVALID_TRAVEL_MODE", message: "Choose driving, transit, walking or cycling." } });
   const filters = req.body?.filters ?? {};
   const maxPrice = filters.maxPrice === undefined || filters.maxPrice === "" ? undefined : Number(filters.maxPrice);
   const bedrooms = filters.bedrooms === undefined || filters.bedrooms === "" ? undefined : Number(filters.bedrooms);
   if ((maxPrice !== undefined && (!Number.isFinite(maxPrice) || maxPrice < 1)) || (bedrooms !== undefined && (!Number.isInteger(bedrooms) || bedrooms < 0 || bedrooms > 20))) return res.status(400).json({ success: false, error: { code: "INVALID_FILTER", message: "Check the budget and bedroom filters." } });
   const city = typeof filters.city === "string" ? filters.city.trim().slice(0, 100) : "";
   try {
-    const listings = await prisma.listing.findMany({ where: { status: "PUBLISHED", listingType: "LONG_TERM", ...(maxPrice === undefined ? {} : { price: { lte: maxPrice } }), ...(city ? { OR: [{ city: { contains: city, mode: "insensitive" } }, { area: { contains: city, mode: "insensitive" } }] } : {}), ...(bedrooms === undefined ? {} : { longTermDetails: { bedrooms: { gte: bedrooms } } }) }, include, orderBy: { publishedAt: "desc" }, take: 100 });
+    const listings = await prisma.listing.findMany({ where: { status: "PUBLISHED", listingType: "LONG_TERM", latitude: { not: null }, longitude: { not: null }, ...(maxPrice === undefined ? {} : { price: { lte: maxPrice } }), ...(city ? { OR: [{ city: { contains: city, mode: "insensitive" } }, { area: { contains: city, mode: "insensitive" } }] } : {}), ...(bedrooms === undefined ? {} : { longTermDetails: { bedrooms: { gte: bedrooms } } }) }, include, orderBy: { publishedAt: "desc" }, take: 20 });
     if (!listings.length) return res.json({ success: true, data: [] });
-    const docs = listings.map(l => [l.title, l.description, l.propertyType, l.area, l.city, `Rent ${l.price} ${l.currency} monthly`, `${l.longTermDetails?.bedrooms ?? "Unknown"} bedrooms`, l.longTermDetails?.furnished ? "Furnished" : "Unfurnished or unspecified", l.amenities.map(a => a.amenity.name).join(", ")].filter(Boolean).join(". "));
-    await embedTexts([`search_query: ${query}`, ...docs]);
-    const ranked = await rerank(query, docs);
-    const data = ranked.filter(r => r.index >= 0 && r.index < listings.length).map(r => {
-      const l = listings[r.index];
+    const routeListings = listings.map((listing) => ({
+      ...listing,
+      latitude: Number(listing.latitude),
+      longitude: Number(listing.longitude),
+    }));
+    const ranked = await rankByCommute(routeListings, destination, travelMode as typeof travelModes[number]);
+    const data = ranked.map(({ listing: l, route }) => {
       const amenities = l.amenities.map(a => a.amenity.name);
-      const reasons = [maxPrice !== undefined && Number(l.price) <= maxPrice ? "within your budget" : "", bedrooms !== undefined && (l.longTermDetails?.bedrooms ?? 0) >= bedrooms ? `${l.longTermDetails?.bedrooms} bedrooms` : "", city && `${l.area ? `${l.area}, ` : ""}${l.city}`, amenities.length ? `includes ${amenities.slice(0, 3).join(", ")}` : ""].filter(Boolean);
-      return { id: l.id, title: l.title, description: l.description, propertyType: l.propertyType, city: l.city, area: l.area, price: l.price.toString(), currency: l.currency, bedrooms: l.longTermDetails?.bedrooms ?? null, amenities, imageUrl: l.media[0]?.fileUrl ?? null, score: r.relevance_score, reason: reasons.length ? `Matches your search and ${reasons.join(", ")}.` : "Description and property details are semantically relevant to your search." };
+      const reasons = [maxPrice !== undefined ? "within your budget" : "", bedrooms !== undefined ? `${l.longTermDetails?.bedrooms ?? 0} bedrooms` : "", city ? `${l.area ? `${l.area}, ` : ""}${l.city}` : ""].filter(Boolean);
+      return { id: l.id, title: l.title, description: l.description, propertyType: l.propertyType, city: l.city, area: l.area, price: l.price.toString(), currency: l.currency, bedrooms: l.longTermDetails?.bedrooms ?? null, amenities, imageUrl: l.media[0]?.fileUrl ?? null, commuteSeconds: route.durationSeconds, commuteDistanceMeters: route.distanceMeters, travelMode, reason: `About ${Math.max(1, Math.round(route.durationSeconds / 60))} minutes away${reasons.length ? `; ${reasons.join(", ")}` : ""}.` };
     });
     return res.json({ success: true, data });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "COHERE_UNAVAILABLE";
-    return res.status(code === "COHERE_NOT_CONFIGURED" ? 503 : 502).json({ success: false, error: { code, message: code === "COHERE_NOT_CONFIGURED" ? "AI matching is not configured." : "AI matching is temporarily unavailable. Please try again." } });
+    if (error instanceof RoutesApiError) return res.status(error.status).json({ success: false, error: { code: error.code, message: error.message } });
+    return res.status(503).json({ success: false, error: { code: "MATCHING_UNAVAILABLE", message: "Property matches are temporarily unavailable. Please try again." } });
   }
 });
 export default router;
