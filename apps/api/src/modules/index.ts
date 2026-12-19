@@ -1,5 +1,6 @@
 import type { Router } from "express";
 import adminRoutes from "./admin/routes";
+import adminOperationsRoutes from "./admin-operations/routes";
 import { createProviderAvailabilityRouter, createPublicAvailabilityRouter } from "./availability/routes";
 import agreementRoutes from "./agreements/routes";
 import analyticsRoutes from "./analytics/routes";
@@ -46,6 +47,8 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   // Before the general admin router so /api/v1/admin/analytics is handled here and not checked twice.
   ["/api/v1/admin/analytics", analyticsRoutes],
   ["/api/v1/admin", adminRoutes],
+  // Operations pages (bookings & payments, reports, categories, content, settings); no path overlaps adminRoutes.
+  ["/api/v1/admin", adminOperationsRoutes],
   ["/api/v1", locationRoutes],
   ["/api/v1", neighbourhoodRoutes],
 ];
