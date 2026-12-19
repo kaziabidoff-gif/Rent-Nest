@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 const CLASS = "is-loading";
-const FIRST_MIN_MS = 1200;
-const NAV_MIN_MS = 700;
+const FIRST_MIN_MS = 600;
+const FIRST_WAIT_MS = 2200; // never wait for slow images/API longer than this
+const NAV_MIN_MS = 250;
 const MAX_MS = 8000; // first load
 const NAV_MAX_MS = 4000; // navigation: a stuck or cancelled navigation never traps the page
 
@@ -40,11 +41,14 @@ export function PageLoader() {
     // First load: wait for window load and web fonts.
     if (root.classList.contains(CLASS) && firstRender.current) {
       startedAt.current = 0;
-      const ready = Promise.all([
-        document.readyState === "complete" ? Promise.resolve() : new Promise<void>((resolve) => window.addEventListener("load", () => resolve(), { once: true })),
-        document.fonts?.ready ?? Promise.resolve(),
+      // Fonts and a settled document are enough: waiting for every image (window "load") made first load feel slow.
+      const ready = Promise.race([
+        Promise.all([
+          document.readyState !== "loading" ? Promise.resolve() : new Promise<void>((resolve) => document.addEventListener("DOMContentLoaded", () => resolve(), { once: true })),
+          document.fonts?.ready ?? Promise.resolve(),
+        ]),
+        new Promise<void>((resolve) => window.setTimeout(resolve, FIRST_WAIT_MS)),
       ]);
-      timers.current.push(window.setTimeout(() => root.classList.remove(CLASS), MAX_MS));
       void ready.then(() => finish(FIRST_MIN_MS));
     }
     firstRender.current = false;

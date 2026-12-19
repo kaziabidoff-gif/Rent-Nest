@@ -6,6 +6,7 @@
  *   01..14         layers: glass, backdrop, shell, cards, controls, dashboard + map, phone, motion, a11y, ...
  *   icon-motion    generated per-icon animations
  *   glass variants clear / frost glass + hydro modifiers (shared/ui/surfaces)
+ *   15             performance: scroll pause, containment, "perf-lite" mode for weak devices
  *   pages          page-level panels (forms, detail, admin, bookings...) get the same glass, hydro and motion
  */
 @import "./tokens.css";
@@ -28,3 +29,4 @@
 @import "./icon-motion.css";
 @import "../../shared/ui/surfaces/glass.css";
 @import "./pages.css";
+@import "./15-performance.css";

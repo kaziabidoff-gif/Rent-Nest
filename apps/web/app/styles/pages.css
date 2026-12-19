@@ -12,7 +12,7 @@ html body :is(.panel,.apply-card,.apply-form,.filter-drawer,.review-card,.landin
     radial-gradient(120% 95% at 0% 0%,color-mix(in srgb,#A8B9A0 20%,transparent),transparent 62%),
     radial-gradient(95% 85% at 100% 100%,color-mix(in srgb,#E5E9E0 70%,transparent),transparent 66%),
     color-mix(in srgb,#FFFFFF 58%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
   border:1px solid color-mix(in srgb,#FFFFFF 70%,transparent);
   box-shadow:var(--shadow-sm),inset 0 1px 0 var(--glass-highlight),inset 0 0 0 1px color-mix(in srgb,#234B40 6%,transparent);
   border-radius:var(--r-md);
@@ -46,14 +46,14 @@ html body .about-how{position:relative}
 /* ---- 5. Sign-in / sign-up (Clerk card) ---- */
 .cl-rootBox .cl-card,.cl-signIn-root .cl-card,.cl-signUp-root .cl-card{
   background:color-mix(in srgb,#FFFFFF 66%,transparent)!important;
-  -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   border:1px solid color-mix(in srgb,#FFFFFF 72%,transparent)!important;border-radius:var(--r-lg)!important;box-shadow:var(--shadow-lg)!important;
 }
 :root[data-theme="dark"] .cl-rootBox .cl-card{background:color-mix(in srgb,#F6F4ED 90%,transparent)!important}
 
 /* ---- 6. Admin mode: glass bar, frosted section nav with a sliding-style active pill, ink on glass ---- */
-html body .admin-bar{background:color-mix(in srgb,#252A27 86%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);position:sticky;top:0;z-index:40;box-shadow:var(--shadow-md)}
-html body .admin-nav{padding:10px;border-radius:var(--r-lg);background:color-mix(in srgb,#FFFFFF 46%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:1px solid color-mix(in srgb,#FFFFFF 70%,transparent);box-shadow:var(--shadow-md);top:calc(var(--header-h,72px) + 16px)}
+html body .admin-bar{background:color-mix(in srgb,#252A27 86%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);position:sticky;top:0;z-index:40;box-shadow:var(--shadow-md)}
+html body .admin-nav{padding:10px;border-radius:var(--r-lg);background:color-mix(in srgb,#FFFFFF 46%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,#FFFFFF 70%,transparent);box-shadow:var(--shadow-md);top:calc(var(--header-h,72px) + 16px)}
 html body .admin-nav a{transition:background var(--d-base) var(--ease-in-out),color var(--d-base) var(--ease-in-out),transform var(--d-base) var(--ease-in-out)}
 html body .admin-nav a:hover{transform:translateX(3px);background:color-mix(in srgb,#A8B9A0 30%,transparent)}
 html body .admin-nav a.is-active{background:var(--forest);color:var(--white);border-left-color:var(--sand);box-shadow:var(--shadow-sm)}

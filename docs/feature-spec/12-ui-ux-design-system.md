@@ -464,7 +464,7 @@ Water-marbling swirls built from an SVG gradient of the brand colours, displaced
 
 ## 23. Brand loading scene
 A full-screen scene shows the animated Rent & Nest mark (tile pops, roof drops, nest arcs draw, sun rises, ripple rings) over three slowly drifting hydro-painted sheets, with a frosted glass card, a marbled wordmark and a sliding progress bar. Files: `shared/ui/brand/{brand-loader.tsx,brand-loader.css,page-loader.tsx}`.
-- **When:** first load (until the window `load` event and web fonts are ready, minimum 1.2 s so it never flashes) and every in-app navigation to a different path (link click or back/forward, minimum 0.7 s, lifted when the new route has rendered). Query-only or hash changes do not trigger it.
+- **When:** first load (until the document and web fonts are ready, minimum 0.6 s so it never flashes, never waiting more than 2.2 s) and every in-app navigation to a different path (link click or back/forward, minimum 0.25 s, lifted when the new route has rendered). Query-only or hash changes do not trigger it.
 - **How it hides content:** the head script sets `html.is-loading` before first paint; `<PageLoader/>` removes it. While it is set, page animations are paused, so reveals and the route-enter play when the scene fades out (620 ms ease in/out).
 - **Safety:** a timer always clears it after 8 s; without JS the class is never added, so nothing is hidden. Reduced motion shortens the minimums to 30% and stops the paint movement; reduced transparency makes the card solid. Light and dark themes both styled (screen-blended paint in dark).
 
