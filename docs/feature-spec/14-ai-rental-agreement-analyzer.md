@@ -43,7 +43,7 @@ It is a reading aid, **not legal advice** and not a substitute for a lawyer. `pr
 
 ## 5. User flow
 
-**Entry points:** Dashboard tab **Agreement check**; long-term listing page → **Check your agreement with AI** (prefills `listingId`); inquiry detail (same link). Route: `/agreements/analyze`.
+**Entry points:** Dashboard tab **Agreement check**; long-term listing page → **Check your agreement with AI** (prefills `listingId`); inquiry detail (same link). Route: `/dashboard/agreements` (inside the customer dashboard frame; `?listingId=` prefills the comparison).
 
 1. **Input card** (white surface): two tabs — *Paste text* / *Upload files*. Upload zone supports drag-and-drop and a keyboard-operable "Choose files" button; files appear as removable chips with size; unsupported or oversize files are rejected immediately with a specific message.
 2. Options: perspective, report language, (if from a listing) a read-only chip "Comparing with: *listing title*".

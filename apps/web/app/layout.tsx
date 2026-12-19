@@ -15,6 +15,7 @@ import "./globals.css";
 import "../features/auth/auth.css";
 import "../features/bookings/bookings.css";
 import "../features/reviews/reviews.css";
+import "../features/agreements/agreements.css";
 import "../shared/shell/shell.css";
 import "./theme.css";
 import "./styles/index.css";
