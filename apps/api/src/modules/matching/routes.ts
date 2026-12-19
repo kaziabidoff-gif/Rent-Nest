@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { prisma } from "../../core/db";
-import { embedTexts, rerank } from "./cohere";
+import { rateLimit } from "../../core/rate-limit";
+import { rerank } from "./cohere";
 
 const router = Router();
 const include = { media: { orderBy: { displayOrder: "asc" as const }, take: 1 }, longTermDetails: true, amenities: { include: { amenity: true } } };
 
-router.post("/", async (req, res) => {
+// Public endpoint that calls a paid AI service, so it is rate limited per client.
+router.post("/", rateLimit({ windowMs: 60_000, max: 10 }), rateLimit({ windowMs: 60 * 60_000, max: 60 }), async (req, res) => {
   const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
   if (!query || query.length > 1000) return res.status(400).json({ success: false, error: { code: "INVALID_QUERY", message: "Enter search requirements (up to 1,000 characters)." } });
   const filters = req.body?.filters ?? {};
@@ -17,7 +19,6 @@ router.post("/", async (req, res) => {
     const listings = await prisma.listing.findMany({ where: { status: "PUBLISHED", listingType: "LONG_TERM", ...(maxPrice === undefined ? {} : { price: { lte: maxPrice } }), ...(city ? { OR: [{ city: { contains: city, mode: "insensitive" } }, { area: { contains: city, mode: "insensitive" } }] } : {}), ...(bedrooms === undefined ? {} : { longTermDetails: { bedrooms: { gte: bedrooms } } }) }, include, orderBy: { publishedAt: "desc" }, take: 100 });
     if (!listings.length) return res.json({ success: true, data: [] });
     const docs = listings.map(l => [l.title, l.description, l.propertyType, l.area, l.city, `Rent ${l.price} ${l.currency} monthly`, `${l.longTermDetails?.bedrooms ?? "Unknown"} bedrooms`, l.longTermDetails?.furnished ? "Furnished" : "Unfurnished or unspecified", l.amenities.map(a => a.amenity.name).join(", ")].filter(Boolean).join(". "));
-    await embedTexts([`search_query: ${query}`, ...docs]);
     const ranked = await rerank(query, docs);
     const data = ranked.filter(r => r.index >= 0 && r.index < listings.length).map(r => {
       const l = listings[r.index];

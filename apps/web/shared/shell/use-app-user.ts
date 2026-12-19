@@ -2,7 +2,8 @@
 
 import { useAuth, useUser } from "@clerk/nextjs";
 import { createContext, createElement, useCallback, useContext, useEffect, useState } from "react";
-import { notificationsApi, type AppUser } from "../../features/admin/api";
+import type { AppUser } from "../../features/admin/api";
+import { feature4Api } from "../../features/reminders/feature4-notifications-api";
 
 export type BootstrapState = "idle" | "loading" | "ready" | "error";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -83,7 +84,7 @@ export function useUnreadCount(enabled: boolean, pathname: string) {
       try {
         const token = await getToken();
         if (!token) return;
-        const data = await notificationsApi.list(token);
+        const data = await feature4Api.list(token);
         if (!cancelled) setUnread(data.unread);
       } catch {
         // The count is a convenience; the notifications page shows real errors.

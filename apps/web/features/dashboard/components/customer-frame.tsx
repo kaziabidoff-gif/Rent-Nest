@@ -2,7 +2,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { getFavourites } from "../../favourites/api";
-import { notificationsApi } from "../../admin/api";
+import { feature4Api } from "../../reminders/feature4-notifications-api";
 import { useT } from "../../../shared/i18n/provider";
 import { NearbyPanel } from "../../map/components/nearby-panel";
 import { NearbyProvider, useNearby } from "../../map/components/nearby-provider";
@@ -23,7 +23,7 @@ const TABS: DashTab[] = [
 ];
 
 const loadSaved = (token: string) => getFavourites(token).then((items) => items.length);
-const loadUnread = (token: string) => notificationsApi.list(token).then((data) => data.unread);
+const loadUnread = (token: string) => feature4Api.list(token).then((data) => data.unread);
 
 function CustomerCards() {
   const { t } = useT();

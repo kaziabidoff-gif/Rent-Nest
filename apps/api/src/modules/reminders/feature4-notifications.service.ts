@@ -82,6 +82,7 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
   return {
     listNotifications: (user: Feature4User) => notifications.list(user.id),
     markNotificationRead: (user: Feature4User, id: string) => notifications.markRead(user.id, id),
+    markAllNotificationsRead: (user: Feature4User) => notifications.markAllRead(user.id),
 
     async listReminders(user: Feature4User) {
       const now = clock();

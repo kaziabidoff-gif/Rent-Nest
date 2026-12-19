@@ -40,6 +40,7 @@ export function createFeature4Router({
   const id = (req: Request) => String(req.params.id);
 
   router.get("/notifications", authenticate, handle(200, (user) => service.listNotifications(user)));
+  router.post("/notifications/read-all", authenticate, handle(200, (user) => service.markAllNotificationsRead(user)));
   router.patch("/notifications/:id/read", authenticate, handle(200, (user, req) => service.markNotificationRead(user, id(req))));
 
   router.get("/reminders", authenticate, handle(200, (user) => service.listReminders(user)));

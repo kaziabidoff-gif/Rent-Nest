@@ -5,7 +5,6 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { notificationsApi } from "../admin/api";
 import { formatNumber, localeFor } from "../../shared/i18n";
 import { useT } from "../../shared/i18n/provider";
 import { Icon } from "../../shared/ui/icons/icon";
@@ -56,7 +55,7 @@ export function Feature4NotificationsBell({ unread }: { unread: number }) {
       const token = await getToken();
       if (!token) { setError(s.sessionExpired); return; }
       if (action) await action(token);
-      setItems((await feature4Api.notifications(token)).notifications);
+      setItems((await feature4Api.list(token)).notifications);
       announceChange();
     } catch (caught) {
       setError(feature4ErrorText(s, caught));
@@ -85,7 +84,7 @@ export function Feature4NotificationsBell({ unread }: { unread: number }) {
         <div className="f4-bell-panel" role="dialog" aria-label={s.bellTitle}>
           <div className="f4-bell-head">
             <h2>{s.bellTitle}</h2>
-            {unread > 0 && <button type="button" className="f4-link" disabled={busy} onClick={() => run(notificationsApi.markAllRead)}>{s.markAll}</button>}
+            {unread > 0 && <button type="button" className="f4-link" disabled={busy} onClick={() => run(feature4Api.markAllRead)}>{s.markAll}</button>}
           </div>
           {error && <p className="f4-message is-error" role="alert">{error} <button type="button" className="f4-link" onClick={() => run()}>{s.retry}</button></p>}
           {!items && !error && <p className="f4-muted" role="status">{s.loading}</p>}

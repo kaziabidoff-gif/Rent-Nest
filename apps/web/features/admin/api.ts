@@ -1,7 +1,7 @@
 import { apiEnvelope, apiRequest, type Pagination } from "../../shared/api/client";
 import { type Listing, type ListingStatus, type ListingType } from "../listings/api";
 
-/** Client for /api/v1/admin and /api/v1/notifications. The API enforces the ADMIN role; nothing here grants access. */
+/** Client for /api/v1/admin. The API enforces the ADMIN role; nothing here grants access. */
 
 export type UserRole = "CUSTOMER" | "PROVIDER" | "ADMIN";
 export type VerificationStatus = "PENDING" | "VERIFIED" | "REJECTED";
@@ -107,12 +107,6 @@ export const adminApi = {
   notify: (token: string, input: { title: string; message: string; audience?: Audience; userIds?: string[] }) =>
     apiRequest<{ sent: number }>("/api/v1/admin/notifications", token, { method: "POST", ...json(input) }),
   moderation: (token: string, pageNumber = 1) => page<ModerationRecord>(`/api/v1/admin/moderation${qs({ page: pageNumber })}`, token),
-};
-
-export const notificationsApi = {
-  list: (token: string) => apiRequest<{ notifications: NotificationItem[]; unread: number }>("/api/v1/notifications", token),
-  markRead: (token: string, id: string) => apiRequest<{ id: string }>(`/api/v1/notifications/${encodeURIComponent(id)}/read`, token, { method: "PATCH" }),
-  markAllRead: (token: string) => apiRequest<{ updated: number }>("/api/v1/notifications/read-all", token, { method: "POST" }),
 };
 
 export function fullName(person: { firstName: string; lastName: string | null } | null | undefined) {
