@@ -2,6 +2,9 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Session Notes
+- 2026-12-19: Fixed browser booking requests being blocked by API CORS preflight: booking POSTs include `Idempotency-Key`, so the API now allows that header. Restart the API process for the change to take effect.
+
 ## Project Structure Refactor (2026-12-19, branch `refactor/feature-structure`)
 Adopted the feature-based layout described in `docs/project-structure.md`. File moves and import rewrites only; no behaviour change.
 - **API:** `src/modules/<feature>/` (routes registry in `modules/index.ts`, `app.ts` now generic), `src/core/` (db, rate-limit, caches), `listings/` grouped into `media/`, `ai-description/`, `search/`, `short-term/`. `prisma/schema.prisma` split into `prisma/schema/*.prisma` (10 domain files + base); `prisma.config.ts` points to the folder.
