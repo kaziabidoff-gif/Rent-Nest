@@ -16,7 +16,7 @@
 
 ## AI audit and administrator decision
 
-- The API sends review text to the server-side Gemini Content Audit when `GEMINI_API_KEY` is configured (`GEMINI_MODEL` defaults to `gemini-2.5-flash`).
+- The API sends review text to the server-side Gemini Content Audit when `GEMINI_API_KEY` is configured (`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`). Failed or unavailable audits are recorded for administrator review while preserving the documented fail-open publication policy.
 - An AI flag hides the review and puts it in `PENDING_REVIEW`; it does not reject or delete it. API failure is logged and the review publishes under the selected publish-immediately policy.
 - An administrator can approve or reject flagged or reported reviews. The decision is persisted on the review and notification records inform the author. Open reports are resolved with the decision.
 - AI audit results and admin decisions are stored separately. An AI result cannot write the administrator decision fields.

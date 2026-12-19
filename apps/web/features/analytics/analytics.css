@@ -1,0 +1,37 @@
+/* Provider analytics report (spec 15). Builds on admin.css and uses only existing colour variables. */
+.analytics-filters{margin-bottom:16px}
+.analytics-filters .admin-toolbar{margin-bottom:10px}
+.analytics-filters .admin-filters{margin-bottom:10px}
+.analytics-type{margin-bottom:0!important}
+.analytics-range-error{color:var(--admin-danger);font-weight:700;flex-basis:100%;margin:0}
+
+.analytics-kpis{margin-bottom:18px}
+.analytics-kpi strong{font-size:1.9rem;line-height:1.1;word-break:break-word}
+.analytics-kpi.is-wide-value strong{font-size:1.5rem}
+.analytics-kpi small{color:var(--muted);font-size:.8rem;line-height:1.35}
+
+.analytics-chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.analytics-chart-total{color:var(--muted);font-size:.88rem}
+.analytics-chart-total strong{color:var(--admin-ink)}
+.analytics-svg{width:100%;height:auto;display:block}
+.analytics-grid{stroke:var(--admin-line);stroke-width:1}
+.analytics-axis{fill:var(--muted);font-size:11px}
+.analytics-bar{fill:var(--forest)}
+.analytics-bar:hover{fill:var(--admin-accent)}
+.analytics-bar.is-zero{fill:var(--soft)}
+.analytics-data{margin-top:10px}
+.analytics-data summary{cursor:pointer;color:var(--forest);font-weight:700;font-size:.86rem;margin-bottom:8px}
+
+.analytics-bars{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.analytics-bars li{display:grid;grid-template-columns:minmax(110px,170px) 1fr auto;gap:10px;align-items:center;font-size:.88rem}
+.analytics-bars-label{color:var(--admin-ink);font-weight:700}
+.analytics-bars-track{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}
+.analytics-bars-track span{display:block;height:100%;border-radius:999px;background:var(--sage)}
+.analytics-bars-value{font-variant-numeric:tabular-nums;font-weight:700;min-width:2ch;text-align:right}
+
+.analytics-table td{white-space:nowrap}
+.analytics-table td:first-child{white-space:normal;min-width:180px}
+.analytics-num{font-variant-numeric:tabular-nums;font-weight:700}
+.analytics-provider{padding:0;text-align:left;font-weight:800}
+
+@media(max-width:520px){.analytics-bars li{grid-template-columns:1fr auto}.analytics-bars-track{grid-column:1/-1;grid-row:2}}

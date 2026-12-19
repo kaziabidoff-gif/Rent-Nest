@@ -1,7 +1,9 @@
 import type { Router } from "express";
 import adminRoutes from "./admin/routes";
+import adminOperationsRoutes from "./admin-operations/routes";
 import { createProviderAvailabilityRouter, createPublicAvailabilityRouter } from "./availability/routes";
 import agreementRoutes from "./agreements/routes";
+import analyticsRoutes from "./analytics/routes";
 import authRoutes from "./auth/routes";
 import aiChatbotRoutes from "./chatbot/ai-chatbot.routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
@@ -42,7 +44,11 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/chat", aiChatbotRoutes],
   ["/api", remindersRoutes],
   ["/api/v1/host", hostRoutes],
+  // Before the general admin router so /api/v1/admin/analytics is handled here and not checked twice.
+  ["/api/v1/admin/analytics", analyticsRoutes],
   ["/api/v1/admin", adminRoutes],
+  // Operations pages (bookings & payments, reports, categories, content, settings); no path overlaps adminRoutes.
+  ["/api/v1/admin", adminOperationsRoutes],
   ["/api/v1", locationRoutes],
   ["/api/v1", neighbourhoodRoutes],
 ];
