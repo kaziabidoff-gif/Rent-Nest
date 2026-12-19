@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { clerkMiddleware } from "@clerk/express";
 import { prisma } from "./core/db";
 import { moduleRoutes } from "./modules";
+import aiChatbotRoutes from "./ai-chatbot/ai-chatbot.routes";
 
 const app = express();
 
@@ -67,6 +68,7 @@ app.get("/health/ready", async (_req, res) => {
 });
 
 for (const [path, router] of moduleRoutes) app.use(path, router);
+app.use("/api/chat", aiChatbotRoutes);
 
 // Unknown routes get the same JSON error envelope as every other response, not Express's HTML page.
 app.use((_req, res) => {
