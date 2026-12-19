@@ -2,6 +2,33 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Feature 15 — Provider Analytics Reports (2026-12-20, branch `feature/labiba-provider-analytics`)
+**Status:** spec steps 1–2 (backend) and step 3 (frontend) done; waiting for the user's confirmation before any further step. Steps 1–2 were committed by the user; step 3 is uncommitted.
+- **Step 3 frontend:** `/admin/reports` now renders the report instead of the "Coming soon" card. The admin nav entry is renamed from "Reports & disputes" (marked soon) to **Provider reports**; disputes are not part of this feature.
+  - **Files:** new `apps/web/features/analytics/`: `api.ts` (typed client for the three endpoints), `format.ts` (query, BDT/percent/rating formatting, bucket labels, chart scaling), `format.test.ts` (8 tests), `components/analytics-report.tsx`, `components/trend-chart.tsx`, `analytics.css`. Modified: `apps/web/app/admin/reports/page.tsx`, `apps/web/features/admin/components/admin-shell.tsx`.
+  - **Filters:** date range segmented control (7d / 30d / 90d / 12m / Custom), listing type select, and a provider filter set by clicking a provider in the table (removable chip). A custom range waits for **Apply** and is checked in the browser with the API's rules (both dates, from ≤ to, ≤ 366 days).
+  - **Export CSV:** fetches `providers.csv` with the Bearer token and saves it under the server's filename (a plain link cannot send the token).
+  - **Summary cards:** listings, bookings, gross booking value (BDT), conversion rate, inquiries, visits, reviews and average rating, favourites.
+  - **Charts:** SVG bar chart with a metric switcher (bookings, gross value, inquiries, visits, new listings, reviews, favourites), hover titles and a "Show data table" fallback. No chart library was added. Also status-share bars for listings and bookings.
+  - **Top providers table:** paged at 10 rows, ranked by gross booking value.
+  - **States:** loading, error with "Try again", empty table, "no activity" notice, per-metric "none in this period" chart state, and export errors.
+  - **Reuse:** `PageHead`, `LoadState`, `Feedback`, `Pager`, `Segmented`, `StatusBadge`, `useAdminData`/`useAdminAction` and existing admin CSS classes and colour variables.
+  - **Not built:** a Top Listings table, because the API returns no per-listing data. Adding it needs a backend change.
+  - **Verified (step 3):** `pnpm typecheck` (API, web, mobile) and `pnpm --filter @rent-nest/web build` passed (`/admin/reports` built). `pnpm --filter @rent-nest/web test` 39/39 passed. ESLint on the changed files gave 0 problems. Not verified: the page in a browser with a real admin Clerk session and data.
+- **Endpoints** (new `apps/api/src/modules/analytics/`, mounted in `modules/index.ts` at `/api/v1/admin/analytics`, before the general admin router). All use `requireClerkSession` + the shared `createRequireAdmin`:
+  - `GET /overview`: listing status breakdown, bookings by status, gross booking value, conversion rate, inquiries, visits, reviews with average rating, favourites, and trend buckets.
+  - `GET /providers`: per-provider table, paged.
+  - `GET /providers.csv`: the same table as a download.
+- **Filters:** `period` (`7d`/`30d`/`90d`/`12m`/`custom`, default `30d`), `from`/`to` (custom only, max 366 days), `providerId` (a ProviderProfile id), `listingType`. Days are Asia/Dhaka calendar days. Buckets are daily up to 31 days, 7-day up to 92 days, then monthly.
+- **Definitions:**
+  - Gross booking value is `Booking.totalPrice` for CONFIRMED and COMPLETED bookings only.
+  - Activity counts are records created in the range; the listing breakdown is current status.
+  - Visits link to listings through their inquiry.
+  - Reviews count only public ones (published, visible, not deleted).
+- **Spec deviations:** the spec asks for Zod, but the API has no Zod dependency, so validation is hand-written like the other modules. The spec gives no endpoint list or response shapes; the ones above were designed from its overview.
+- **Verified (steps 1–2):** 22 new tests in `analytics.test.ts`; `pnpm --filter @rent-nest/api test` 262/262; `pnpm typecheck` and `pnpm --filter @rent-nest/api build` passed. Docker was down, so the queries were **not** run against a real PostgreSQL database.
+- **Limits:** rows are aggregated in memory (fine for about a year of data; a SQL `GROUP BY` would be needed at much larger scale).
+
 ## Project Structure Refactor (2026-12-19, branch `refactor/feature-structure`)
 Adopted the feature-based layout described in `docs/project-structure.md`. File moves and import rewrites only; no behaviour change.
 - **API:** `src/modules/<feature>/` (routes registry in `modules/index.ts`, `app.ts` now generic), `src/core/` (db, rate-limit, caches), `listings/` grouped into `media/`, `ai-description/`, `search/`, `short-term/`. `prisma/schema.prisma` split into `prisma/schema/*.prisma` (10 domain files + base); `prisma.config.ts` points to the folder.
