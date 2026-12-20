@@ -3,6 +3,7 @@ import { Router } from "express";
 import type { AuthenticatedRequest } from "../auth/types";
 import { requireBookingRole, requireBookingUser, type BookingUser } from "../bookings/auth";
 import { ReviewError, createReview, decideReviewModeration, deleteReview, editReview, getListingReviews, getReviewEligibility, listMyReviews, listReviewModerationQueue, reportReview } from "./service";
+import { parseReviewSort } from "./rules";
 
 const publicRouter = Router();
 const router = Router();
@@ -19,8 +20,10 @@ publicRouter.get("/listings/:listingId/reviews", async (req, res) => {
   const listingId = pathId(req.params.listingId);
   const cursor = typeof req.query.cursor === "string" ? req.query.cursor : undefined;
   const limit = typeof req.query.limit === "string" && /^\d{1,2}$/.test(req.query.limit) ? Math.min(Number(req.query.limit), 50) : 10;
+  const sort = parseReviewSort(req.query.sort);
   if (!uuidPattern.test(listingId) || (cursor !== undefined && !uuidPattern.test(cursor))) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Valid listing and cursor IDs are required." } });
-  try { return res.json({ success: true, data: await getListingReviews(listingId, cursor, limit) }); }
+  if (!sort) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Sort must be newest, oldest, highest, or lowest." } });
+  try { return res.json({ success: true, data: await getListingReviews(listingId, cursor, limit, sort) }); }
   catch (error) { return sendError(res, error); }
 });
 

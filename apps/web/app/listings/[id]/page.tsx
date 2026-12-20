@@ -140,7 +140,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           )}
         </aside>
       </div>
-      <ReviewsSection listingId={listing.id} />
+      <ReviewsSection listingId={listing.id} listingTitle={listing.title} />
     </main>
   );
 }

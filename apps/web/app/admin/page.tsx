@@ -37,7 +37,6 @@ export default function AdminOverviewPage() {
   const approvals = useAdminData("overview-approvals", (token) => adminApi.listings(token, { status: "PENDING_REVIEW" }));
   const health = useHealth();
   const data = overview.data;
-  const soon = t("card.soon");
 
   return (
     <>
@@ -49,8 +48,13 @@ export default function AdminOverviewPage() {
         <Card label="Pending host applications" href="/admin/hosts" urgent value={data?.providersPending} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
         <Card label="Listings awaiting review" href="/admin/listings?status=PENDING_REVIEW" urgent value={data?.listings.PENDING_REVIEW} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
         <Card label="New users (7 days)" href="/admin/users" value={data?.newUsers7d} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
-        <Card label="Open reports" soon={soon} />
-        <Card label="Bookings & revenue" soon={soon} />
+        <Card label="Property owners" href="/admin/users?role=PROVIDER" value={data?.owners} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
+        <Card label="Tenants" href="/admin/users?role=CUSTOMER" value={data?.tenants} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
+        <Card label="Properties" href="/admin/listings?status=ALL" value={data ? Object.values(data.listings).reduce((sum, count) => sum + count, 0) : undefined} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
+        <Card label="Bookings" href="/admin/bookings" value={data?.bookings} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
+        <Card label="Payments" href="/admin/bookings" value={data?.payments} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
+        <Card label="Open reports & cancellations" href="/admin/disputes" urgent value={data ? data.openReports + data.openCancellations : undefined} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
+        <Card label="Reviews awaiting moderation" href="/admin/reviews" urgent value={data?.flaggedReviews} loading={overview.loading} error={Boolean(overview.error)} onRetry={overview.reload} />
         <div className="admin-stat"><span>System health</span><strong className={`admin-health${health === "down" ? " is-down" : ""}`}>{health === "checking" ? "…" : health === "ready" ? "Ready" : "Not ready"}</strong></div>
       </section>
 

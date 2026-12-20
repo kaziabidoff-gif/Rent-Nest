@@ -1,4 +1,4 @@
-import { ListingStatus, ModerationDecision, NotificationType, Prisma, ProviderVerificationStatus, UserRole, type PrismaClient } from "@prisma/client";
+import { ListingStatus, ModerationDecision, NotificationType, Prisma, ProviderVerificationStatus, ReviewModerationStatus, ReviewReportStatus, UserRole, type PrismaClient } from "@prisma/client";
 import { prisma } from "../../core/db";
 import { isUuid } from "../../core/uuid";
 import { ListingServiceError } from "../listings/errors";
@@ -57,15 +57,22 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
   return {
     async overview() {
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const [users, newUsers7d, inactiveUsers, admins, providersPending, providersVerified, listingGroups, recentDecisions] = await Promise.all([
+      const [users, newUsers7d, inactiveUsers, admins, owners, tenants, providersPending, providersVerified, listingGroups, bookings, payments, openReports, openCancellations, flaggedReviews, recentDecisions] = await Promise.all([
         database.user.count(),
         database.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
         database.user.count({ where: { isActive: false } }),
         database.user.count({ where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } } }),
+        database.user.count({ where: { roles: { some: { role: UserRole.PROVIDER } } } }),
+        database.user.count({ where: { roles: { some: { role: UserRole.CUSTOMER } } } }),
         // Only submitted applications count: profiles auto-created by drafting a listing are not applications.
         database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.PENDING, submittedAt: { not: null } } }),
         database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.VERIFIED } }),
         database.listing.groupBy({ by: ["status"], _count: { _all: true } }),
+        database.booking.count(),
+        database.payment.count(),
+        database.reviewReport.count({ where: { status: ReviewReportStatus.OPEN } }),
+        database.bookingCancellation.count({ where: { status: "REQUESTED" } }),
+        database.review.count({ where: { moderationStatus: ReviewModerationStatus.PENDING_REVIEW, deletedAt: null } }),
         database.moderationRecord.findMany({
           orderBy: { createdAt: "desc" },
           take: 8,
@@ -74,7 +81,7 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       ]);
       const listings = Object.fromEntries(Object.values(ListingStatus).map((status) => [status, 0])) as Record<ListingStatus, number>;
       for (const group of listingGroups) listings[group.status] = group._count._all;
-      return { users, newUsers7d, inactiveUsers, admins, providersPending, providersVerified, listings, recentDecisions };
+      return { users, newUsers7d, inactiveUsers, admins, owners, tenants, providersPending, providersVerified, listings, bookings, payments, openReports, openCancellations, flaggedReviews, recentDecisions };
     },
 
     async listUsers(filters: { q?: string; role?: UserRole; status?: "active" | "inactive" } & Page) {

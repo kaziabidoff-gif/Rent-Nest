@@ -158,12 +158,11 @@ function ApplyForm({ initial, onSubmitted, onConflict }: { initial: HostApplicat
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(""); setFieldErrors({});
-    if (!documentKey) { setFieldErrors({ documentKey: t("apply.error.document") }); return; }
     setSubmitting(true);
     try {
       const token = await getToken();
       if (!token) throw new Error("expired");
-      const input: HostApplicationInput = { hostingTypes: types, bio, city, area, phone, documentKey };
+      const input: HostApplicationInput = { hostingTypes: types, bio, city, area, phone, ...(documentKey ? { documentKey } : {}) };
       onSubmitted(await hostApi.submit(token, input));
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) { onConflict(); return; }
@@ -211,7 +210,7 @@ function ApplyForm({ initial, onSubmitted, onConflict }: { initial: HostApplicat
         <span className="apply-label">{t("apply.field.document")}</span>
         <input ref={fileInput} type="file" accept={FILE_TYPES.join(",")} className="sr-only" id="apply-file" onChange={(event) => void onFile(event.target.files?.[0])} />
         <label className="button secondary" htmlFor="apply-file">{documentKey || fileName ? t("apply.upload.replace") : t("apply.upload.choose")}</label>
-        <span className="muted" role="status">{uploading ? t("apply.upload.uploading", { percent: progress ?? 0 }) : documentKey ? `${t("apply.upload.done")}: ${fileName}` : t("apply.upload.hint")}</span>
+        <span className="muted" role="status">{uploading ? t("apply.upload.uploading", { percent: progress ?? 0 }) : documentKey ? `${t("apply.upload.done")}: ${fileName}` : previous?.hasDocument ? t("apply.upload.existing") : t("apply.upload.hint")}</span>
         <span className="muted">{t("apply.docPrivacy")}</span>
         {fieldErrors.documentKey && <span className="field-error">{fieldErrors.documentKey}</span>}
       </div>

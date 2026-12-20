@@ -40,9 +40,12 @@ export function createHostService(database: PrismaClient = prisma, storage: Medi
   }
 
   async function submit(userId: string, input: ApplicationInput) {
-    // The key was validated to be under the caller's prefix; make sure the file was actually uploaded.
-    if (storage.isConfigured() && !(await storage.headObject(input.documentKey))) {
-      throw new ListingServiceError(422, "DOCUMENT_NOT_UPLOADED", "The ID or photo has not finished uploading.");
+    if (input.documentKey) {
+      if (!storage.isConfigured()) throw new ListingServiceError(503, "STORAGE_NOT_CONFIGURED", "File uploads are not available right now.");
+      // The key was validated to be under the caller's prefix; make sure the file was actually uploaded.
+      if (!(await storage.headObject(input.documentKey))) {
+        throw new ListingServiceError(422, "DOCUMENT_NOT_UPLOADED", "The ID or photo has not finished uploading.");
+      }
     }
     try {
       await database.$transaction(async (transaction) => {
@@ -58,7 +61,7 @@ export function createHostService(database: PrismaClient = prisma, storage: Medi
           bio: input.bio,
           city: input.city,
           area: input.area,
-          verificationDocumentKey: input.documentKey,
+          verificationDocumentKey: input.documentKey ?? existing?.verificationDocumentKey ?? null,
           verificationStatus: ProviderVerificationStatus.PENDING,
           verificationNotes: null,
           verifiedAt: null,

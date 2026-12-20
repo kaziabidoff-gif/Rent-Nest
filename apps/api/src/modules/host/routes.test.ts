@@ -98,6 +98,14 @@ test("a valid application is saved as PENDING, updates the phone and notifies ad
   assert.deepEqual(env.state.notifications.map((row) => [row.userId, row.title]), [[ADMIN_ID, "New host application"]]);
 });
 
+test("a host application can be submitted without an ID or photo", async () => {
+  const { documentKey: _documentKey, ...withoutDocument } = valid;
+  const env = setup(null);
+  const result = await call(env, "POST", "/application", withoutDocument);
+  assert.equal(result.status, 201);
+  assert.equal(env.state.profile?.verificationDocumentKey, null);
+});
+
 test("duplicate and already-approved submissions are refused with 409", async () => {
   const pending = await call(setup(profile({ submittedAt: new Date() })), "POST", "/application", valid);
   assert.equal(pending.status, 409);
@@ -113,6 +121,14 @@ test("re-applying after a rejection clears the admin note and goes back to PENDI
   assert.equal(env.state.profile?.verificationStatus, "PENDING");
   assert.equal(env.state.profile?.verificationNotes, null);
   assert.equal(env.state.profile?.reviewedAt, null);
+});
+
+test("re-applying without a new document preserves the existing uploaded document", async () => {
+  const { documentKey: _documentKey, ...withoutDocument } = valid;
+  const env = setup(profile({ submittedAt: new Date(), verificationStatus: "REJECTED", verificationDocumentKey: GOOD_KEY }));
+  const result = await call(env, "POST", "/application", withoutDocument);
+  assert.equal(result.status, 201);
+  assert.equal(env.state.profile?.verificationDocumentKey, GOOD_KEY);
 });
 
 test("the document must be uploaded before submitting", async () => {

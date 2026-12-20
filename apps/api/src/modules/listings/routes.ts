@@ -73,6 +73,15 @@ export function createListingsRouter(database: PrismaClient = prisma, authentica
     }
   });
 
+  router.post("/price-coach", authenticate, generationLimit, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.generatePriceCoachAdvice(res.locals.clerkUserId as string, req.body);
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, { status: 502, code: "AI_PRICE_COACH_FAILED", message: "The price coach could not generate guidance. Please try again." });
+    }
+  });
+
   router.patch("/:id", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;

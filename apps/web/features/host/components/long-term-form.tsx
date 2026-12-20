@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { AiDescriptionAssistant } from "../../listings/components/ai-description-assistant";
+import { AiPriceCoach } from "../../listings/components/ai-price-coach";
 import { LocationPicker } from "./location-picker";
 import { MediaManager } from "../../listings/components/media-manager";
 import { ApiError } from "../../../shared/api/client";
@@ -12,6 +13,11 @@ import { createLongTermListing, getMyListings, updateLongTermListing, type Listi
 
 const emptyForm:LongTermListingPayload={title:"",description:"",propertyType:"APARTMENT",address:"",city:"",area:"",latitude:"",longitude:"",price:"",bedrooms:0,bathrooms:0,floorAreaSqft:"",furnished:false,availableFrom:"",floorNumber:null,minimumLeaseMonths:null,securityDeposit:null};
 const fields:Array<[keyof LongTermListingPayload,string,string]> = [["title","Title","text"],["description","Description","textarea"],["propertyType","Property type","select"],["address","Street address","text"],["city","City","text"],["area","Area / neighbourhood","text"],["latitude","Exact latitude","number"],["longitude","Exact longitude","number"],["price","Monthly rent (BDT)","number"],["bedrooms","Bedrooms","number"],["bathrooms","Bathrooms","number"],["floorAreaSqft","Floor area (sq ft)","number"],["availableFrom","Available from","date"],["floorNumber","Floor number (optional)","optional-number"],["minimumLeaseMonths","Minimum lease (months, optional)","optional-number"],["securityDeposit","Security deposit (optional)","optional-decimal"]];
+
+function positiveNumber(value: string): number | undefined {
+  const parsed = Number(value);
+  return value.trim() && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
 
 function toForm(listing: Listing): LongTermListingPayload {
   const details = listing.longTermDetails;
@@ -90,7 +96,53 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
       {error && <p role="alert" className="provider-alert">{error}</p>}
       {notice && <p role="status" className="provider-success">{notice}</p>}
       <section className="provider-panel">
-        <form className="provider-form" onSubmit={submit}>{fields.map(([key,label,kind])=><Fragment key={key}>{key==="description"&&<AiDescriptionAssistant key={editing??"new"} form={form} onGenerated={text=>updateField("description",text)}/>}<label className={`field field-${key}`}>{label}{kind==="textarea"?<textarea required value={String(form[key]??"")} onChange={e=>updateField(key,e.target.value)} maxLength={key==="description"?10000:undefined}/>:kind==="select"?<select value={String(form[key])} onChange={e=>updateField(key,e.target.value)}>{["APARTMENT","HOUSE","ROOM","OFFICE","HALL","VENUE","STAY","OTHER"].map(type=><option key={type} value={type}>{type.replaceAll("_"," ")}</option>)}</select>:<input type={kind==="optional-number"||kind==="optional-decimal"?"number":kind} required={!kind.startsWith("optional")} min={key==="latitude"?-90:key==="longitude"?-180:key==="floorNumber"?undefined:0} max={key==="latitude"?90:key==="longitude"?180:undefined} step={key==="latitude"||key==="longitude"?"any":key==="price"||key==="floorAreaSqft"||key==="securityDeposit"?"0.01":key==="floorNumber"||key==="minimumLeaseMonths"||key==="bedrooms"||key==="bathrooms"?"1":"any"} value={String(form[key]??"")} onChange={e=>updateField(key,e.target.value)}/ >}{fieldErrors[key]&&<span className="field-error">{fieldErrors[key]}</span>}</label>{key==="longitude"&&<LocationPicker latitude={String(form.latitude??"")} longitude={String(form.longitude??"")} onPick={(lat,lng)=>{updateField("latitude",lat);updateField("longitude",lng);}}/>}</Fragment>)}<label className="furnished-field"><input type="checkbox" checked={form.furnished} onChange={e=>updateField("furnished",e.target.checked)}/> Furnished</label>{fieldErrors.furnished&&<span className="field-error">{fieldErrors.furnished}</span>}<p className="muted provider-privacy">Exact coordinates are used for provider management. Public map discovery uses the listing’s public coordinates.</p><div className="form-actions"><button className="button" disabled={saving}>{saving?"Saving…":editing?"Update draft":"Save as draft"}</button><Link className="button secondary" href="/host/listings">Cancel</Link></div></form>
+        <form className="provider-form" onSubmit={submit}>
+          {fields.map(([key, label, kind]) => (
+            <Fragment key={key}>
+              {key === "description" && <AiDescriptionAssistant key={editing ?? "new"} form={form} onGenerated={(text) => updateField("description", text)} />}
+              <label className={`field field-${key}`}>
+                {label}
+                {kind === "textarea" ? (
+                  <textarea required value={String(form[key] ?? "")} onChange={(event) => updateField(key, event.target.value)} maxLength={key === "description" ? 10000 : undefined} />
+                ) : kind === "select" ? (
+                  <select value={String(form[key])} onChange={(event) => updateField(key, event.target.value)}>
+                    {["APARTMENT", "HOUSE", "ROOM", "OFFICE", "HALL", "VENUE", "STAY", "OTHER"].map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
+                  </select>
+                ) : (
+                  <input
+                    type={kind === "optional-number" || kind === "optional-decimal" ? "number" : kind}
+                    required={!kind.startsWith("optional")}
+                    min={key === "latitude" ? -90 : key === "longitude" ? -180 : key === "floorNumber" ? undefined : 0}
+                    max={key === "latitude" ? 90 : key === "longitude" ? 180 : undefined}
+                    step={key === "latitude" || key === "longitude" ? "any" : key === "price" || key === "floorAreaSqft" || key === "securityDeposit" ? "0.01" : key === "floorNumber" || key === "minimumLeaseMonths" || key === "bedrooms" || key === "bathrooms" ? "1" : "any"}
+                    value={String(form[key] ?? "")}
+                    onChange={(event) => updateField(key, event.target.value)}
+                  />
+                )}
+                {fieldErrors[key] && <span className="field-error">{fieldErrors[key]}</span>}
+              </label>
+              {key === "price" && (
+                <AiPriceCoach
+                  request={{
+                    listingType: "LONG_TERM",
+                    propertyType: form.propertyType,
+                    city: form.city,
+                    ...(form.area.trim() ? { area: form.area } : {}),
+                    ...(positiveNumber(form.price) !== undefined ? { currentPrice: positiveNumber(form.price) } : {}),
+                    bedrooms: form.bedrooms,
+                    ...(positiveNumber(form.floorAreaSqft) !== undefined ? { floorAreaSqft: positiveNumber(form.floorAreaSqft) } : {}),
+                  }}
+                  onUsePrice={(price) => updateField("price", String(price))}
+                />
+              )}
+              {key === "longitude" && <LocationPicker latitude={String(form.latitude ?? "")} longitude={String(form.longitude ?? "")} onPick={(latitude, longitude) => { updateField("latitude", latitude); updateField("longitude", longitude); }} />}
+            </Fragment>
+          ))}
+          <label className="furnished-field"><input type="checkbox" checked={form.furnished} onChange={(event) => updateField("furnished", event.target.checked)} /> Furnished</label>
+          {fieldErrors.furnished && <span className="field-error">{fieldErrors.furnished}</span>}
+          <p className="muted provider-privacy">Exact coordinates are used for provider management. Public map discovery uses the listing’s public coordinates.</p>
+          <div className="form-actions"><button className="button" disabled={saving}>{saving ? "Saving…" : editing ? "Update draft" : "Save as draft"}</button><Link className="button secondary" href="/host/listings">Cancel</Link></div>
+        </form>
       </section>
       {editing && (
         <section tabIndex={-1} id="listing-media" className="media-section" aria-labelledby="listing-media-heading">

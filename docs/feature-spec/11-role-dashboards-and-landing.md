@@ -44,6 +44,7 @@ Give each role its own home after sign-in, make "become a host" a clear flow ope
 7. English + Bangla, with a language switch in the header on every page.
 8. Mostly professional with light fun. Optional **Fun fact** card per dashboard (last phase, drop if it causes trouble).
 9. Audit items in `docs/ui-ux-audit.md` are kept and folded in (IDs referenced below).
+10. Host applicants may submit without an ID/photo. If a re-application omits a replacement, keep the existing document.
 
 ### Implementation decisions made in this spec (change if you disagree)
 - Remembered mode is `customer | host` only, stored in `localStorage` key `rn.mode`. Admin mode is never auto-entered; it is always a deliberate click.
@@ -224,9 +225,9 @@ Endpoints (`/api/v1/host`, authenticated, rate-limited like other writes):
 |---|---|---|
 | GET | `/application` | Caller's `{ status: NONE\|PENDING\|VERIFIED\|REJECTED, notes, submittedAt, application }`. NONE when no profile or `submitted_at` null (and not VERIFIED). |
 | POST | `/application/document/presign` | Presigned PUT for ID/photo (image/jpeg, png, webp, pdf ≤ 5 MB), key under `verification/<userId>/…`. Reuse `r2-storage.ts`. |
-| POST | `/application` | Submit or re-apply. Body `{ hostingTypes[], bio, city, area, phone, documentKey }`. Upserts profile, sets `verificationStatus=PENDING`, `submitted_at=now()`, clears notes, updates `users.phone`. 409 `ALREADY_VERIFIED` if VERIFIED; 409 `APPLICATION_PENDING` if already PENDING with `submitted_at`. Notifies all active admins (`SYSTEM` notification "New host application"). |
+| POST | `/application` | Submit or re-apply. Body `{ hostingTypes[], bio, city, area, phone, documentKey? }`. The ID/photo is optional; when omitted on re-application, an existing document is retained. Upserts profile, sets `verificationStatus=PENDING`, `submitted_at=now()`, clears notes, updates `users.phone`. 409 `ALREADY_VERIFIED` if VERIFIED; 409 `APPLICATION_PENDING` if already PENDING with `submitted_at`. Notifies all active admins (`SYSTEM` notification "New host application"). |
 
-Validation: `hostingTypes` 1–5 known values; `bio` 20–600 chars; `city` and `area` 2–100; `phone` BD format `^(\+?880|0)1[3-9]\d{8}$`; `documentKey` must start with the caller's prefix. Errors follow `api-conventions.md`.
+Validation: `hostingTypes` 1–5 known values; `bio` 20–600 chars; `city` and `area` 2–100; `phone` BD format `^(\+?880|0)1[3-9]\d{8}$`; when present, `documentKey` must start with the caller's prefix and refer to an uploaded file. Errors follow `api-conventions.md`.
 
 Also:
 - `/auth/bootstrap` and `/auth/me` add `hostStatus` (same derivation as GET `/application`). Small change to `user-service.ts`.
@@ -272,7 +273,7 @@ Form fields (grouped, one column on phone):
 2. Short bio — textarea, counter `0/600`.
 3. City + Area — text inputs; reuse `GET /locations/search` suggestions if convenient.
 4. Phone — pre-filled from profile.
-5. ID or photo — upload via presign (§9.1), preview, replace. Privacy line: "Only admins can see this."
+5. ID or photo — optional upload via presign (§9.1), preview, replace. If a re-application has an existing document, it remains attached unless replaced. Privacy line: "Only admins can see this."
 6. Submit (disabled while uploading). Inline field errors from the API `details`.
 
 Admin side (`/admin/hosts/[id]`): applicant, hosting types, bio, city/area, phone, document (signed link), history; **Approve** / **Reject** (note required, shown to the user). Both write audit rows and notify the user (existing notification code).
@@ -355,7 +356,7 @@ Note: no Experiences listing type exists yet, so "Explore Experiences" points at
 | apply.reapply | Re-apply | আবার আবেদন করুন |
 | apply.docPrivacy | Only admins can see this. | এটি শুধু অ্যাডমিনরা দেখতে পারবেন। |
 
-Form labels (EN / BN): What will you host? / আপনি কী হোস্ট করবেন? · Space / জায়গা · Venue / ভেন্যু · Activity / আয়োজন · Skill or class / দক্ষতা বা ক্লাস · Experience / অভিজ্ঞতা · Short bio / সংক্ষিপ্ত পরিচিতি · City / শহর · Area / এলাকা · Phone / ফোন · ID or photo / পরিচয়পত্র বা ছবি · Submit application / আবেদন জমা দিন.
+Form labels (EN / BN): What will you host? / আপনি কী হোস্ট করবেন? · Space / জায়গা · Venue / ভেন্যু · Activity / আয়োজন · Skill or class / দক্ষতা বা ক্লাস · Experience / অভিজ্ঞতা · Short bio / সংক্ষিপ্ত পরিচিতি · City / শহর · Area / এলাকা · Phone / ফোন · ID or photo (optional) / পরিচয়পত্র বা ছবি (ঐচ্ছিক) · Submit application / আবেদন জমা দিন.
 
 ### 13.7 Dashboards (light fun, mostly professional)
 | Key | EN | BN |
@@ -480,7 +481,6 @@ Bookings, messaging, payments/earnings, reviews, listing view tracking, reports/
 
 ## 21. Open questions
 1. Should the API also block creating draft venues/listings until the host is VERIFIED? Today anyone can create drafts (auto-creates a PENDING profile). This spec only guards the web.
-2. Is the uploaded ID/photo required or optional on the application? Spec assumes **required**.
 
 ## 22. Ready-to-paste Claude Code prompt
 ```

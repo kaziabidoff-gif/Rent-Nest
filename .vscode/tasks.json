@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Rent & Nest API",
+      "type": "shell",
+      "command": "$env:DOTENV_CONFIG_PATH = 'src/.env'; pnpm.cmd dev",
+      "options": {
+        "cwd": "${workspaceFolder}\\apps\\api"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Rent & Nest Web",
+      "type": "shell",
+      "command": "$envFile = Join-Path (Get-Location) '..\\api\\src\\.env'; if (-not (Test-Path $envFile)) { throw 'Missing apps/api/src/.env.' }; $line = Get-Content $envFile | Where-Object { $_ -match '^\\s*(NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY|CLERK_PUBLISHABLE_KEY)\\s*=' } | Select-Object -First 1; if (-not $line) { throw 'Missing Clerk publishable key in apps/api/src/.env.' }; $key = ($line -replace '^\\s*(NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY|CLERK_PUBLISHABLE_KEY)\\s*=', '').Trim().Trim([char]34).Trim([char]39); if ([string]::IsNullOrWhiteSpace($key)) { throw 'Missing Clerk publishable key in apps/api/src/.env.' }; $env:CLERK_PUBLISHABLE_KEY = $key; $env:NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = $key; $secretLine = Get-Content $envFile | Where-Object { $_ -match '^\\s*CLERK_SECRET_KEY\\s*=' } | Select-Object -First 1; if ($secretLine) { $env:CLERK_SECRET_KEY = ($secretLine -replace '^\\s*CLERK_SECRET_KEY\\s*=', '').Trim().Trim([char]34).Trim([char]39) }; $env:NEXT_PUBLIC_API_URL = 'http://localhost:4000'; pnpm.cmd dev",
+      "options": {
+        "cwd": "${workspaceFolder}\\apps\\web"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Rent & Nest Web and API",
+      "dependsOn": [
+        "Rent & Nest API",
+        "Rent & Nest Web"
+      ],
+      "dependsOrder": "parallel"
+    }
+  ]
+}

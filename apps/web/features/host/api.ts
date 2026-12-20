@@ -14,7 +14,7 @@ export type HostApplication = {
   application: { hostingTypes: HostingType[]; bio: string | null; city: string | null; area: string | null; hasDocument: boolean } | null;
 };
 
-export type HostApplicationInput = { hostingTypes: HostingType[]; bio: string; city: string; area: string; phone: string; documentKey: string };
+export type HostApplicationInput = { hostingTypes: HostingType[]; bio: string; city: string; area: string; phone: string; documentKey?: string };
 
 export const hostApi = {
   application: (token: string) => apiRequest<HostApplication>("/api/v1/host/application", token),

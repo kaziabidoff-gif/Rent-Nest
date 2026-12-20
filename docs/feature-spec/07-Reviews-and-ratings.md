@@ -2,7 +2,7 @@
 
 **Status:** Implementation in progress  
 **Eligibility:** One review per completed short-term booking  
-**Moderation:** Publish immediately unless AI flags content for manual administrator review
+**Moderation:** Publish when AI returns a clean result; flagged or unavailable/failed audits require manual administrator review
 
 ## Customer flow and rules
 
@@ -16,8 +16,8 @@
 
 ## AI audit and administrator decision
 
-- The API sends review text to the server-side Gemini Content Audit when `GEMINI_API_KEY` is configured (`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`). Failed or unavailable audits are recorded for administrator review while preserving the documented fail-open publication policy.
-- An AI flag hides the review and puts it in `PENDING_REVIEW`; it does not reject or delete it. API failure is logged and the review publishes under the selected publish-immediately policy.
+- The API sends review text to the server-side Gemini Content Audit using the shared `geminiModel()` and `readGeminiApiKey()` helpers. Failed or unavailable audits are recorded and held for administrator review; they are never treated as successful moderation.
+- An AI flag or failed/unavailable audit hides the review and puts it in `PENDING_REVIEW`; it does not reject or delete it. An administrator must decide whether to publish a held review.
 - An administrator can approve or reject flagged or reported reviews. The decision is persisted on the review and notification records inform the author. Open reports are resolved with the decision.
 - AI audit results and admin decisions are stored separately. An AI result cannot write the administrator decision fields.
 
@@ -25,7 +25,7 @@
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/api/v1/listings/:listingId/reviews?limit=&cursor=` | Public rating summary and paginated reviews |
+| GET | `/api/v1/listings/:listingId/reviews?limit=&cursor=&sort=` | Public rating summary and paginated reviews (`newest`, `oldest`, `highest`, or `lowest`; defaults to `newest`) |
 | GET | `/api/v1/reviews/eligibility?listingId=` | Return the authenticated customer's eligible unreviewed completed bookings |
 | POST | `/api/v1/reviews` | Submit review using `{ bookingId, rating, comment }` |
 | GET | `/api/v1/reviews/mine` | List the authenticated customer's own reviews |

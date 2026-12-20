@@ -102,6 +102,7 @@ Access Admin Dashboard → Review Provider Information → Verify Providers → 
 ## AI Capabilities
 
 - **AI Property Description Generator:** Helps providers create listing descriptions.
+- **AI Rent Price Coach:** Helps verified hosts compare a draft price with similar published listings and understand a data-derived typical range.
 - **AI Rental Agreement Analyzer:** Helps users understand and review rental agreement content.
 - **AI Chatbot Assistant:** Helps customers discover properties, venues and platform information.
 - **AI Content Audit:** Assists administrators in identifying potentially inappropriate or problematic listing content.
@@ -124,6 +125,7 @@ AI-generated information is assistive and must not replace user decisions, admin
 - Notifications, reminders and payment history.
 - Provider analytics, reviews and administration.
 - AI-assisted descriptions, discovery, agreement analysis and content moderation.
+- AI price guidance for hosts, based on published asking prices rather than completed transactions.
 - Website and separate mobile application.
 - Google Calendar integration.
 

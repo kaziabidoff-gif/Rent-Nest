@@ -1,7 +1,14 @@
 export const MIN_REVIEW_LENGTH = 20;
 export const MAX_REVIEW_LENGTH = 2000;
 
+export type ReviewSort = "newest" | "oldest" | "highest" | "lowest";
+
 export class ReviewValidationError extends Error { constructor(message: string, readonly code = "INVALID_REVIEW") { super(message); } }
+
+export function parseReviewSort(value: unknown): ReviewSort | null {
+  if (value === undefined) return "newest";
+  return value === "newest" || value === "oldest" || value === "highest" || value === "lowest" ? value : null;
+}
 
 export function validateReviewInput(rating: unknown, comment: unknown): { rating: number; comment: string } {
   if (!Number.isInteger(rating) || (rating as number) < 1 || (rating as number) > 5) throw new ReviewValidationError("Rating must be a whole number from 1 to 5.", "INVALID_RATING");

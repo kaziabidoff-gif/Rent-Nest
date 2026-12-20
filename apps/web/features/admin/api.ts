@@ -37,8 +37,8 @@ export type ModerationRecord = {
 };
 
 export type AdminOverview = {
-  users: number; newUsers7d: number; inactiveUsers: number; admins: number; providersPending: number; providersVerified: number;
-  listings: Record<ListingStatus, number>; recentDecisions: ModerationRecord[];
+  users: number; newUsers7d: number; inactiveUsers: number; admins: number; owners: number; tenants: number; providersPending: number; providersVerified: number;
+  listings: Record<ListingStatus, number>; bookings: number; payments: number; openReports: number; openCancellations: number; flaggedReviews: number; recentDecisions: ModerationRecord[];
 };
 
 export type AdminProvider = {

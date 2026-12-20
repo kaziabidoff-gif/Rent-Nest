@@ -3,6 +3,7 @@ import { prisma } from "../../core/db";
 import type { BookingUser } from "../bookings/auth";
 import { AdminError } from "./errors";
 import { validateAmenityName, validateListingDecision, validateReportDecision } from "./rules";
+import { recordAudit } from "../admin/audit";
 
 export async function listAdminBookings() {
   const [bookings, payments] = await Promise.all([
@@ -23,12 +24,18 @@ export async function listAdminReports() {
   return { reviewReports, cancellations };
 }
 
-export async function decideAdminReport(reportId: string, decision: unknown) {
+export async function decideAdminReport(adminId: string, reportId: string, decision: unknown) {
   const validDecision = validateReportDecision(decision);
-  const report = await prisma.reviewReport.findUnique({ where: { id: reportId }, select: { id: true, status: true } });
-  if (!report) throw new AdminError(404, "REPORT_NOT_FOUND", "Report not found.");
-  if (report.status !== ReviewReportStatus.OPEN) throw new AdminError(409, "REPORT_ALREADY_DECIDED", "This report has already been decided.");
-  return prisma.reviewReport.update({ where: { id: reportId }, data: { status: validDecision }, select: { id: true, status: true, updatedAt: true } });
+  return prisma.$transaction(async (tx) => {
+    const report = await tx.reviewReport.findUnique({ where: { id: reportId }, select: { id: true, status: true, reason: true } });
+    if (!report) throw new AdminError(404, "REPORT_NOT_FOUND", "Report not found.");
+    if (report.status !== ReviewReportStatus.OPEN) throw new AdminError(409, "REPORT_ALREADY_DECIDED", "This report has already been decided.");
+    const changed = await tx.reviewReport.updateMany({ where: { id: reportId, status: ReviewReportStatus.OPEN }, data: { status: validDecision } });
+    if (changed.count !== 1) throw new AdminError(409, "REPORT_ALREADY_DECIDED", "This report has already been decided.");
+    const result = await tx.reviewReport.findUniqueOrThrow({ where: { id: reportId }, select: { id: true, status: true, updatedAt: true } });
+    await recordAudit(tx, { adminId, action: validDecision === "RESOLVED" ? "REPORT_RESOLVED" : "REPORT_DISMISSED", targetType: "REVIEW_REPORT", targetId: reportId, summary: `${validDecision === "RESOLVED" ? "Resolved" : "Dismissed"} review report`, metadata: { reason: report.reason } });
+    return result;
+  });
 }
 
 export async function listAdminTaxonomy() {
@@ -39,16 +46,24 @@ export async function listAdminTaxonomy() {
   return { propertyTypes: Object.values(PropertyType), amenities: amenities.map(({ _count, ...amenity }) => ({ ...amenity, listingCount: _count.listings })), locations: cityGroups.map(({ city, _count }) => ({ city, listingCount: _count._all })) };
 }
 
-export async function createAdminAmenity(nameValue: unknown) {
-  return prisma.amenity.create({ data: { name: validateAmenityName(nameValue) }, select: { id: true, name: true } });
+export async function createAdminAmenity(adminId: string, nameValue: unknown) {
+  const name = validateAmenityName(nameValue);
+  return prisma.$transaction(async (tx) => {
+    const amenity = await tx.amenity.create({ data: { name }, select: { id: true, name: true } });
+    await recordAudit(tx, { adminId, action: "AMENITY_CREATED", targetType: "AMENITY", targetId: amenity.id, summary: `Created amenity ${name}` });
+    return amenity;
+  });
 }
 
-export async function deleteAdminAmenity(id: string) {
-  const amenity = await prisma.amenity.findUnique({ where: { id }, select: { id: true, _count: { select: { listings: true } } } });
-  if (!amenity) throw new AdminError(404, "AMENITY_NOT_FOUND", "Amenity not found.");
-  if (amenity._count.listings) throw new AdminError(409, "AMENITY_IN_USE", "Remove this amenity from listings before deleting it.");
-  await prisma.amenity.delete({ where: { id } });
-  return { deleted: true };
+export async function deleteAdminAmenity(adminId: string, id: string) {
+  return prisma.$transaction(async (tx) => {
+    const amenity = await tx.amenity.findUnique({ where: { id }, select: { id: true, name: true, _count: { select: { listings: true } } } });
+    if (!amenity) throw new AdminError(404, "AMENITY_NOT_FOUND", "Amenity not found.");
+    if (amenity._count.listings) throw new AdminError(409, "AMENITY_IN_USE", "Remove this amenity from listings before deleting it.");
+    await tx.amenity.delete({ where: { id } });
+    await recordAudit(tx, { adminId, action: "AMENITY_DELETED", targetType: "AMENITY", targetId: amenity.id, summary: `Deleted amenity ${amenity.name}` });
+    return { deleted: true };
+  });
 }
 
 export async function listAdminContent() {
@@ -69,6 +84,7 @@ export async function decideAdminListing(user: BookingUser, listingId: string, d
     if (!listing) throw new AdminError(404, "LISTING_NOT_PENDING", "Pending listing not found.");
     await tx.listing.update({ where: { id: listingId }, data: { status: validDecision === "APPROVE" ? ListingStatus.PUBLISHED : ListingStatus.REJECTED, publishedAt: validDecision === "APPROVE" ? new Date() : null } });
     await tx.moderationRecord.create({ data: { listingId, adminId: user.id, decision: decisionValue, reason: reason || null } });
+    await recordAudit(tx, { adminId: user.id, action: validDecision === "APPROVE" ? "LISTING_APPROVED" : "LISTING_REJECTED", targetType: "LISTING", targetId: listingId, summary: `${validDecision === "APPROVE" ? "Approved" : "Rejected"} listing`, metadata: { status: validDecision === "APPROVE" ? ListingStatus.PUBLISHED : ListingStatus.REJECTED, ...(reason ? { reason } : {}) } });
     return { id: listingId, decision: decisionValue };
   });
 }
@@ -81,9 +97,9 @@ export async function getAdminSettingsStatus() {
     services: {
       database,
       authentication: process.env.CLERK_SECRET_KEY ? "configured" : "missing configuration",
-      geminiContentAudit: process.env.GEMINI_API_KEY ? "configured" : "not configured (reviews publish without automated audit)",
+      geminiContentAudit: process.env.GEMINI_API_KEY ? "configured" : "not configured (reviews require manual moderation until automated audit is configured)",
       googleRoutesMatching: process.env.GOOGLE_MAPS_API_KEY ? "configured" : "not configured (live commute matching is unavailable)",
     },
-    policies: { listingApproval: "Admin approval required for listings in pending review.", reviewAuditFailure: "Reviews publish when automated content audit is unavailable; flagged failures appear in review moderation." },
+    policies: { listingApproval: "Admin approval required for listings in pending review.", reviewAuditFailure: "Reviews are held for manual moderation when automated content audit is unavailable." },
   };
 }
