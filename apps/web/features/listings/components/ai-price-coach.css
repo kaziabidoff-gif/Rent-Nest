@@ -1,0 +1,16 @@
+.ai-price-coach{grid-column:1/-1;display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+.ai-price-coach-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ai-price-coach-head h3{margin:0 0 4px;color:var(--forest);font-size:1rem}
+.ai-price-coach-head p,.ai-price-coach-result p{margin:0;font-size:.84rem}
+.ai-price-coach-head .button,.ai-price-coach-result .button{white-space:nowrap}
+.ai-price-coach button:disabled{opacity:.55;cursor:not-allowed}
+.ai-price-coach-result{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.ai-price-coach-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.ai-price-coach-stats div{padding:10px;border-radius:10px;background:var(--ivory)}
+.ai-price-coach-stats dt{color:var(--muted);font-size:.76rem}
+.ai-price-coach-stats dd{margin:5px 0 0;color:var(--forest);font-weight:800;font-size:.95rem}
+.ai-price-coach-summary,.ai-price-coach-position{font-weight:700}
+.ai-price-coach-insight{line-height:1.55}
+.ai-price-coach-hint{margin:0;color:var(--muted);font-size:.78rem}
+.ai-price-coach-error{margin:0;padding:10px 12px;border-radius:10px;background:var(--tint-bad);font-size:.84rem}
+@media(max-width:560px){.ai-price-coach{grid-column:1;padding:13px}.ai-price-coach-stats{grid-template-columns:1fr}}

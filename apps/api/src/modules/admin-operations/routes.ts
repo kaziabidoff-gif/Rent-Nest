@@ -20,17 +20,17 @@ router.use(requireBookingUser, requireBookingRole(UserRole.ADMIN));
 
 router.get("/bookings", async (_req, res) => { try { return res.json({ success: true, data: await listAdminBookings() }); } catch (error) { return sendError(res, error); } });
 router.get("/reports", async (_req, res) => { try { return res.json({ success: true, data: await listAdminReports() }); } catch (error) { return sendError(res, error); } });
-router.patch("/reports/:id", async (req, res) => {
+router.patch("/reports/:id", async (req: AuthenticatedRequest, res) => {
   const id = pathId(req.params.id);
   if (!uuidPattern.test(id)) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A valid report ID is required." } });
-  try { return res.json({ success: true, data: await decideAdminReport(id, req.body?.decision) }); } catch (error) { return sendError(res, error); }
+  try { return res.json({ success: true, data: await decideAdminReport((res.locals.bookingUser as BookingUser).id, id, req.body?.decision) }); } catch (error) { return sendError(res, error); }
 });
 router.get("/taxonomy", async (_req, res) => { try { return res.json({ success: true, data: await listAdminTaxonomy() }); } catch (error) { return sendError(res, error); } });
-router.post("/amenities", async (req, res) => { try { return res.status(201).json({ success: true, data: await createAdminAmenity(req.body?.name) }); } catch (error) { return sendError(res, error); } });
-router.delete("/amenities/:id", async (req, res) => {
+router.post("/amenities", async (req: AuthenticatedRequest, res) => { try { return res.status(201).json({ success: true, data: await createAdminAmenity((res.locals.bookingUser as BookingUser).id, req.body?.name) }); } catch (error) { return sendError(res, error); } });
+router.delete("/amenities/:id", async (req: AuthenticatedRequest, res) => {
   const id = pathId(req.params.id);
   if (!uuidPattern.test(id)) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A valid amenity ID is required." } });
-  try { return res.json({ success: true, data: await deleteAdminAmenity(id) }); } catch (error) { return sendError(res, error); }
+  try { return res.json({ success: true, data: await deleteAdminAmenity((res.locals.bookingUser as BookingUser).id, id) }); } catch (error) { return sendError(res, error); }
 });
 router.get("/content", async (_req, res) => { try { return res.json({ success: true, data: await listAdminContent() }); } catch (error) { return sendError(res, error); } });
 router.patch("/content/:id", async (req: AuthenticatedRequest, res) => {

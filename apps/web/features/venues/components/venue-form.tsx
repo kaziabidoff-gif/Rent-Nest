@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, type FieldIssue } from "../../../shared/api/client";
+import { AiPriceCoach } from "../../listings/components/ai-price-coach";
 import { createShortTermListing, getAmenities, updateShortTermListing, type Amenity, type DurationUnit, type ExtraChargeType, type PricingUnit, type ShortTermCategory } from "../../listings/api";
 import {
   CATEGORY_LABELS,
@@ -15,6 +16,15 @@ import { type ChargeRow, type FormState, type Intent, type VenueFormProps, CATEG
 import { FieldError } from "./field-error";
 
 
+function positiveNumber(value: string): number | undefined {
+  const parsed = Number(value);
+  return value.trim() && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function positiveInteger(value: string): number | undefined {
+  const parsed = positiveNumber(value);
+  return parsed !== undefined && Number.isInteger(parsed) ? parsed : undefined;
+}
 
 export function VenueForm(props: VenueFormProps) {
   const { getToken } = useAuth();
@@ -180,6 +190,20 @@ export function VenueForm(props: VenueFormProps) {
             </div>
           )}
         </div>
+        <AiPriceCoach
+          request={{
+            listingType: "SHORT_TERM",
+            city: state.city,
+            ...(state.area.trim() ? { area: state.area } : {}),
+            ...(positiveNumber(state.price) !== undefined ? { currentPrice: positiveNumber(state.price) } : {}),
+            category: state.category,
+            pricingUnit: state.pricingUnit,
+            durationUnit: state.durationUnit,
+            ...(positiveInteger(state.sessionDurationMinutes) !== undefined ? { sessionDurationMinutes: positiveInteger(state.sessionDurationMinutes) } : {}),
+            ...(positiveInteger(state.capacity) !== undefined ? { capacity: positiveInteger(state.capacity) } : {}),
+          }}
+          onUsePrice={(price) => update("price", String(price))}
+        />
 
         <div className="subsection-head">
           <h3>Extra charges</h3>

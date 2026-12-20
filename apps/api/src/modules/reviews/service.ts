@@ -1,9 +1,12 @@
-import { AiActivityStatus, AiFeatureType, BookingStatus, NotificationType, ReviewModerationStatus, ReviewReportStatus, UserRole } from "@prisma/client";
+import { AiActivityStatus, AiFeatureType, BookingStatus, NotificationType, ReviewModerationStatus, ReviewReportStatus, UserRole, type Prisma } from "@prisma/client";
 import { prisma } from "../../core/db";
 import { geminiModel, readGeminiApiKey } from "../../core/gemini-config";
 import type { BookingUser } from "../bookings/auth";
-import { ReviewValidationError, buildRatingSummary, validateReviewInput } from "./rules";
+import { createMediaPresenter } from "../listings/media/media-presenter";
+import { r2Storage } from "../listings/media/r2-storage";
+import { ReviewValidationError, buildRatingSummary, validateReviewInput, type ReviewSort } from "./rules";
 import { auditReviewContent } from "./gemini-audit";
+import { recordAudit } from "../admin/audit";
 const publicWhere = { moderationStatus: ReviewModerationStatus.PUBLISHED, isVisible: true, deletedAt: null } as const;
 
 export class ReviewError extends Error {
@@ -26,8 +29,8 @@ async function writeAuditLog(userId: string, listingId: string, reviewId: string
 async function auditReview(userId: string, listingId: string, reviewId: string, comment: string) {
   const apiKey = readGeminiApiKey();
   if (!apiKey) {
-    await writeAuditLog(userId, listingId, reviewId, "AI moderation skipped: GEMINI_API_KEY is not configured; review published under the fail-open policy.", AiActivityStatus.FAILED);
-    return { flagged: false, reason: null as string | null };
+    await writeAuditLog(userId, listingId, reviewId, "AI moderation unavailable: GEMINI_API_KEY is not configured; manual review required.", AiActivityStatus.FAILED);
+    return { flagged: true, reason: "AI moderation unavailable; manual review required." };
   }
   try {
     const model = geminiModel();
@@ -35,13 +38,13 @@ async function auditReview(userId: string, listingId: string, reviewId: string, 
     await writeAuditLog(userId, listingId, reviewId, flagged ? `Flagged for manual review: ${reason ?? "policy concern"}` : "No policy concern identified.", AiActivityStatus.SUCCESS);
     return { flagged, reason };
   } catch {
-    await writeAuditLog(userId, listingId, reviewId, "AI moderation request failed; review published under the fail-open policy and needs administrator visibility.", AiActivityStatus.FAILED);
-    console.warn("[review-audit] Gemini review moderation failed; applied the configured fail-open policy.");
-    return { flagged: false, reason: null as string | null };
+    await writeAuditLog(userId, listingId, reviewId, "AI moderation request failed; manual review required.", AiActivityStatus.FAILED);
+    console.error("[review-audit] Gemini review moderation failed; review held for manual review.");
+    return { flagged: true, reason: "AI moderation failed; manual review required." };
   }
 }
 
-function serializeReview(review: { id: string; rating: number; comment: string | null; createdAt: Date; updatedAt: Date; moderationStatus: ReviewModerationStatus; aiFlagReason?: string | null; moderationReason?: string | null; listing?: { id: string; title: string }; reviewer?: { firstName: string; lastName: string | null } }) {
+function serializeReview(review: { id: string; rating: number; comment: string | null; createdAt: Date; updatedAt: Date; moderationStatus: ReviewModerationStatus; aiFlagReason?: string | null; moderationReason?: string | null; listing?: { id: string; title: string; media?: Array<{ fileUrl: string | null }> }; reviewer?: { firstName: string; lastName: string | null } }) {
   return { id: review.id, rating: review.rating, comment: review.comment, createdAt: review.createdAt, updatedAt: review.updatedAt, moderationStatus: review.moderationStatus, aiFlagReason: review.aiFlagReason ?? null, moderationReason: review.moderationReason ?? null, listing: review.listing, reviewer: review.reviewer ? { displayName: [review.reviewer.firstName, review.reviewer.lastName?.[0] ? `${review.reviewer.lastName[0]}.` : null].filter(Boolean).join(" ") } : undefined };
 }
 
@@ -49,14 +52,21 @@ function serializePublicReview(review: { id: string; rating: number; comment: st
   return { id: review.id, rating: review.rating, comment: review.comment, createdAt: review.createdAt, updatedAt: review.updatedAt, reviewer: { displayName: [review.reviewer.firstName, review.reviewer.lastName?.[0] ? `${review.reviewer.lastName[0]}.` : null].filter(Boolean).join(" ") } };
 }
 
-export async function getListingReviews(listingId: string, cursor?: string, limit = 10) {
+export async function getListingReviews(listingId: string, cursor?: string, limit = 10, sort: ReviewSort = "newest") {
   const listing = await prisma.listing.findFirst({ where: { id: listingId, status: "PUBLISHED" }, select: { id: true } });
   if (!listing) throw new ReviewError(404, "LISTING_NOT_FOUND", "Published listing not found.");
   const where = { listingId, ...publicWhere };
+  const orderByBySort: Record<ReviewSort, Prisma.ReviewOrderByWithRelationInput[]> = {
+    newest: [{ createdAt: "desc" }, { id: "desc" }],
+    oldest: [{ createdAt: "asc" }, { id: "asc" }],
+    highest: [{ rating: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    lowest: [{ rating: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+  };
+  const orderBy = orderByBySort[sort];
   const [aggregate, distribution, reviews] = await Promise.all([
     prisma.review.aggregate({ where, _sum: { rating: true }, _count: { _all: true } }),
     prisma.review.groupBy({ by: ["rating"], where, _count: { _all: true } }),
-    prisma.review.findMany({ where, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: limit + 1, select: { id: true, rating: true, comment: true, createdAt: true, updatedAt: true, moderationStatus: true, reviewer: { select: { firstName: true, lastName: true } } } }),
+    prisma.review.findMany({ where, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), orderBy, take: limit + 1, select: { id: true, rating: true, comment: true, createdAt: true, updatedAt: true, moderationStatus: true, reviewer: { select: { firstName: true, lastName: true } } } }),
   ]);
   const hasMore = reviews.length > limit;
   const page = reviews.slice(0, limit);
@@ -88,11 +98,16 @@ export async function createReview(user: BookingUser, input: { bookingId: string
 
 export async function listMyReviews(user: BookingUser) {
   if (!user.roles.includes(UserRole.CUSTOMER)) throw new ReviewError(403, "FORBIDDEN", "A customer account is required.");
-  const reviews = await prisma.review.findMany({ where: { reviewerId: user.id, deletedAt: null }, orderBy: { createdAt: "desc" }, include: { listing: { select: { id: true, title: true } } } });
-  return reviews.map((review) => serializeReview(review));
+  const reviews = await prisma.review.findMany({ where: { reviewerId: user.id, deletedAt: null }, orderBy: { createdAt: "desc" }, include: { listing: { select: { id: true, title: true, media: { where: { mediaType: "IMAGE" }, orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }], take: 1 } } } } });
+  const { presentMedia } = createMediaPresenter(r2Storage);
+  return Promise.all(reviews.map(async (review) => serializeReview({
+    ...review,
+    listing: { ...review.listing, media: await Promise.all(review.listing.media.map(presentMedia)) },
+  })));
 }
 
 async function ensureReviewOwner(user: BookingUser, reviewId: string) {
+  if (!user.roles.includes(UserRole.CUSTOMER)) throw new ReviewError(403, "FORBIDDEN", "A customer account is required.");
   const review = await prisma.review.findFirst({ where: { id: reviewId, reviewerId: user.id, deletedAt: null }, include: { booking: { select: { id: true, status: true } }, listing: { select: { id: true, title: true } } } });
   if (!review) throw new ReviewError(404, "REVIEW_NOT_FOUND", "Review not found.");
   return review;
@@ -149,10 +164,19 @@ export async function decideReviewModeration(user: BookingUser, reviewId: string
   const review = await prisma.review.findFirst({ where: { id: reviewId, deletedAt: null }, include: { listing: { select: { title: true } } } });
   if (!review) throw new ReviewError(404, "REVIEW_NOT_FOUND", "Review not found.");
   const approved = decision === "APPROVE";
+  const nextStatus = approved ? ReviewModerationStatus.PUBLISHED : ReviewModerationStatus.REJECTED;
+  if (review.moderationStatus === nextStatus) throw new ReviewError(409, "REVIEW_ALREADY_DECIDED", "This review already has that moderation decision.");
   const updated = await prisma.$transaction(async (tx) => {
-    const result = await tx.review.update({ where: { id: reviewId }, data: { moderationStatus: approved ? ReviewModerationStatus.PUBLISHED : ReviewModerationStatus.REJECTED, isVisible: approved, moderatedById: user.id, moderatedAt: new Date(), moderationReason: reason || null }, include: { listing: { select: { id: true, title: true } }, reviewer: { select: { firstName: true, lastName: true } } } });
+    const decidedAt = new Date();
+    const changed = await tx.review.updateMany({
+      where: { id: reviewId, deletedAt: null, moderationStatus: review.moderationStatus, moderatedAt: review.moderatedAt },
+      data: { moderationStatus: nextStatus, isVisible: approved, moderatedById: user.id, moderatedAt: decidedAt, moderationReason: reason || null },
+    });
+    if (changed.count !== 1) throw new ReviewError(409, "REVIEW_ALREADY_DECIDED", "This review was already handled by another administrator.");
+    const result = await tx.review.findUniqueOrThrow({ where: { id: reviewId }, include: { listing: { select: { id: true, title: true } }, reviewer: { select: { firstName: true, lastName: true } } } });
     await tx.reviewReport.updateMany({ where: { reviewId, status: ReviewReportStatus.OPEN }, data: { status: ReviewReportStatus.RESOLVED } });
     await tx.notification.create({ data: { userId: review.reviewerId, title: approved ? "Review approved" : "Review not published", message: approved ? `Your review of ${review.listing.title} has been approved and is public.` : `Your review of ${review.listing.title} was not approved.${reason ? ` Reason: ${reason}` : ""}`, notificationType: NotificationType.REVIEW, relatedEntityType: "REVIEW", relatedEntityId: reviewId } });
+    await recordAudit(tx, { adminId: user.id, action: approved ? "REVIEW_APPROVED" : "REVIEW_REJECTED", targetType: "REVIEW", targetId: reviewId, summary: `${approved ? "Approved" : "Rejected"} review for ${review.listing.title}`, metadata: { previousStatus: review.moderationStatus, status: nextStatus, ...(reason ? { reason } : {}) } });
     return result;
   });
   return serializeReview(updated);

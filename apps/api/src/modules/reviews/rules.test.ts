@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ReviewValidationError, buildRatingSummary, calculateRatingSummary, validateReviewInput } from "./rules";
+import { ReviewValidationError, buildRatingSummary, calculateRatingSummary, parseReviewSort, validateReviewInput } from "./rules";
+
+test("review sorting accepts supported orders and defaults to newest", () => {
+  assert.equal(parseReviewSort(undefined), "newest");
+  for (const sort of ["newest", "oldest", "highest", "lowest"]) assert.equal(parseReviewSort(sort), sort);
+  for (const sort of ["rating", "", ["newest"]]) assert.equal(parseReviewSort(sort), null);
+});
 
 test("valid review text is trimmed and rating is preserved", () => {
   assert.deepEqual(validateReviewInput(5, "  A useful review with more than twenty characters.  "), { rating: 5, comment: "A useful review with more than twenty characters." });

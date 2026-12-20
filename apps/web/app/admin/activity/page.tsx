@@ -6,14 +6,17 @@ import { adminApi, formatDate, fullName } from "../../../features/admin/api";
 import { LoadState, PageHead, Pager } from "../../../features/admin/components/admin-ui";
 import { useAdminData } from "../../../features/admin/components/use-admin-data";
 
-const ACTIONS = ["USER_UPDATED", "USER_ROLES_CHANGED", "USER_ACTIVATED", "USER_DEACTIVATED", "HOST_APPROVED", "HOST_REJECTED", "HOST_RESET_PENDING", "LISTING_APPROVED", "LISTING_REJECTED", "LISTING_FLAGGED", "NOTIFICATION_SENT"];
-const TARGETS = ["USER", "PROVIDER_PROFILE", "LISTING", "NOTIFICATION"];
+const ACTIONS = ["USER_UPDATED", "USER_ROLES_CHANGED", "USER_ACTIVATED", "USER_DEACTIVATED", "HOST_APPROVED", "HOST_REJECTED", "HOST_RESET_PENDING", "LISTING_APPROVED", "LISTING_REJECTED", "LISTING_FLAGGED", "REVIEW_APPROVED", "REVIEW_REJECTED", "REPORT_RESOLVED", "REPORT_DISMISSED", "AMENITY_CREATED", "AMENITY_DELETED", "NOTIFICATION_SENT"];
+const TARGETS = ["USER", "PROVIDER_PROFILE", "LISTING", "NOTIFICATION", "REVIEW", "REVIEW_REPORT", "AMENITY"];
 
 const targetHref = (type: string, id: string | null) => {
   if (!id) return null;
   if (type === "USER") return `/admin/users/${id}`;
   if (type === "LISTING") return `/admin/listings/${id}`;
   if (type === "PROVIDER_PROFILE") return `/admin/hosts/${id}`;
+  if (type === "REVIEW") return "/admin/reviews";
+  if (type === "REVIEW_REPORT") return "/admin/disputes";
+  if (type === "AMENITY") return "/admin/categories";
   return null;
 };
 

@@ -7,7 +7,7 @@ export const DOCUMENT_TYPES: Record<string, string> = { "image/jpeg": "jpg", "im
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const BD_PHONE = /^(\+?880|0)1[3-9]\d{8}$/;
 
-export type ApplicationInput = { hostingTypes: HostingType[]; bio: string; city: string; area: string; phone: string; documentKey: string };
+export type ApplicationInput = { hostingTypes: HostingType[]; bio: string; city: string; area: string; phone: string; documentKey: string | null };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -21,7 +21,7 @@ function bounded(issues: FieldIssue[], body: Record<string, unknown>, field: str
   return trimmed;
 }
 
-/** Validates a host application. `documentKey` must live under the caller's own private prefix. */
+/** Validates a host application. Optional `documentKey` values must live under the caller's private prefix. */
 export function parseApplication(body: unknown, userId: string): ApplicationInput {
   if (!isRecord(body)) throw new ValidationError([{ field: "body", message: "Must be a JSON object." }]);
   const issues: FieldIssue[] = [];
@@ -38,9 +38,16 @@ export function parseApplication(body: unknown, userId: string): ApplicationInpu
   const phone = typeof body.phone === "string" ? body.phone.trim().replace(/[\s-]/g, "") : "";
   if (!BD_PHONE.test(phone)) issues.push({ field: "phone", message: "Must be a Bangladesh mobile number, for example 01712345678." });
 
-  const documentKey = typeof body.documentKey === "string" ? body.documentKey : "";
-  if (!documentKey) issues.push({ field: "documentKey", message: "Upload an ID or photo first." });
-  else if (!documentKey.startsWith(`verification/${userId}/`) || documentKey.includes("..")) issues.push({ field: "documentKey", message: "This file does not belong to your account." });
+  let documentKey: string | null = null;
+  if (body.documentKey !== undefined && body.documentKey !== null) {
+    if (typeof body.documentKey !== "string") {
+      issues.push({ field: "documentKey", message: "Must be a string when provided." });
+    } else if (body.documentKey.trim()) {
+      const key = body.documentKey.trim();
+      if (!key.startsWith(`verification/${userId}/`) || key.includes("..")) issues.push({ field: "documentKey", message: "This file does not belong to your account." });
+      else documentKey = key;
+    }
+  }
 
   if (issues.length) throw new ValidationError(issues);
   return { hostingTypes, bio, city, area, phone, documentKey };

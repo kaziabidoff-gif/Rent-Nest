@@ -17,7 +17,7 @@
 | Web Maps | Leaflet, OpenStreetMap | Interactive web maps |
 | Geocoding | Nominatim | Location lookup |
 | Nearby Facilities | Overpass API | Nearby places and facilities |
-| AI | Google Gemini API | AI-powered features |
+| AI | Google Gemini API and Anthropic Claude API | AI-powered features |
 | Email | Resend | Transactional emails |
 | Payments | SSLCommerz API | Initial payment gateway candidate |
 | Web Hosting | Vercel | Website deployment |
@@ -44,7 +44,7 @@ Web (Next.js) ──────┐
 Mobile (Expo) ──────┘        │
                              ├── Clerk
                              ├── Cloudflare R2
-                             ├── Gemini / Resend
+                             ├── Gemini / Claude / Resend
                              ├── SSLCommerz
                              └── Nominatim / Overpass
 ## 3. Data Ownership and Responsibilities
@@ -92,7 +92,7 @@ Agree on shared API contracts and database models before parallel implementation
 
 ## 6. AI Architecture
 
-Keep Gemini integrations in server-side services.
+Keep AI integrations in server-side services. The listing description, agreement analysis, and moderation features use Gemini; the AI Rent Price Coach uses Anthropic Claude.
 
 - Validate inputs and AI outputs.
 - Separate prompts and model logic from UI.

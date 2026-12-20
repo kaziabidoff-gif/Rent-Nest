@@ -2,6 +2,31 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Full project health check — 2026-12-20
+- Root `pnpm.cmd typecheck` passed for API, web, and mobile. API tests passed 282/282; web tests passed 39/39. API build passed.
+- Prisma schema validation passed; all 10 migrations are applied. Local web and API health endpoints returned HTTP 200; API readiness reported the database connected.
+- Root lint completed with 0 errors and 13 warnings in unchanged web files. API and mobile have no lint tasks; mobile has no test script.
+- Did not run the Next.js production build because a dev server is already using the shared `.next` output directory. Existing worktree changes were preserved.
+
+## Local development run — 2026-12-20
+- Added a VS Code `Run Rent & Nest Web and API` task using the existing API environment file without copying credentials into task configuration. Verified the web home/sign-in pages and API health endpoints return HTTP 200; database readiness is healthy.
+
+## Dependency review - 2026-12-20
+**Status:** Manifest and lockfile inspection complete; registry-based outdated/security checks could not be completed in this environment.
+- Confirmed root, web, mobile, and API workspace importers are present in `pnpm-lock.yaml` and locked versions satisfy their declared ranges, including Expo SDK 58 and matching Prisma CLI/client 7.10.1.
+- No `node_modules` directories were available, so installed dependency state could not be inspected.
+- `pnpm.cmd --version` reported 12.26.0. `pnpm list -r --depth -1` found all four workspaces. `pnpm outdated -r` and `pnpm audit --prod` stalled while attempting registry access and were interrupted; current update and vulnerability status remains unknown.
+
+## Host application optional ID/photo — 2026-12-20
+- Kept the host ID/photo upload available but optional in the form and API. Re-applications that omit a replacement retain the existing document; admin document access is unchanged. The existing Prisma field is nullable, so no migration is needed.
+- Added API regression tests for submitting without a document and retaining a document during re-application. API typecheck and all 272 API tests passed; web typecheck, all 39 web tests, and ESLint on changed host UI/localization files passed.
+- Uploading/replacing a document still requires configured storage credentials; optional submissions do not.
+
+## AI Rent Price Coach — Claude provider
+- Switched only the coach explanation from Gemini to Anthropic Claude's Messages API; other Gemini-powered features are unchanged. The API still computes quartiles from other providers' active published BDT listings and requires at least three comps. Hosts can explicitly copy the typical median; prices are never changed automatically.
+- Added the coach to both host listing forms and documented its comparison rules and limitations. No schema migration or dependency was needed.
+- Verified API typecheck, all 282 API tests, focused coach tests (10/10), and `git diff --check`; API health still reports ready with the database connected. No live Claude call was made because `ANTHROPIC_API_KEY` is not configured in the local API environment. Add it privately to `apps/api/src/.env` and restart the API before using coach explanations.
+
 ## Feature 15 — Provider Analytics Reports (2026-12-20, branch `feature/labiba-provider-analytics`)
 **Status:** spec steps 1–2 (backend) and step 3 (frontend) done; waiting for the user's confirmation before any further step. Steps 1–2 were committed by the user; step 3 is uncommitted.
 - **Step 3 frontend:** `/admin/reports` now renders the report instead of the "Coming soon" card. The admin nav entry is renamed from "Reports & disputes" (marked soon) to **Provider reports**; disputes are not part of this feature.
@@ -179,6 +204,8 @@ Browser voice input (`SpeechRecognition`), read-aloud (`speechSynthesis`) and th
 - Mobile dependency installation and runtime verification are blocked until npm registry DNS/network access is available; `@clerk/expo` and Expo secure-storage/auth-session packages are declared but not installed locally.
 - Mobile TypeScript/lint, Expo startup, real Google/email auth, session persistence, and live listing rendering remain unverified for the same dependency/environment reason.
 - Review API, completed-booking eligibility, server-side Gemini audit hook, manual moderation/report queue, listing rating summaries, and customer review screens are implemented on `feature/reviews-ratings`.
+- 2026-12-20 customer review follow-up: added a dashboard My Reviews entry with approval-status totals and listing cover images; added public review sorting and report reason categories; surfaced eligibility lookup failures. Reused the existing review API, schema, media presenter and moderation workflow; no database migration. Final checks: API typecheck/build and 270/270 tests; web typecheck, 39/39 tests and changed-file ESLint passed. Live Clerk/database/Gemini flows and web production build remain unverified (the local Next dev server is using `.next`).
+- 2026-12-20 host ID/photo upload diagnosis: `r2Storage.isConfigured()` is false with the documented `src/.env` path because required storage configuration is absent. Host application document presigning therefore returns `503 STORAGE_NOT_CONFIGURED`. Retest after storage credentials are added privately and the API is restarted.
 - Review domain tests, workspace typecheck, Prisma validation/generation and production build passed. PostgreSQL migration and database-backed lifecycle checks remain pending.
 - Live Gemini flag behavior and authenticated Clerk customer/admin flows require configured non-production credentials.
 - Short-term booking API, database protection, lifecycle updates, in-app notifications, customer/provider pages, and focused domain tests are implemented on `feature/short-term-booking-request`.
@@ -274,7 +301,7 @@ Browser voice input (`SpeechRecognition`), read-aloud (`speechSynthesis`) and th
 - Booking policy and API contract are recorded in `docs/feature-spec/06-Short-term-booking.md`.
 - Exclusive inventory uses a PostgreSQL exclusion constraint for pending-provider and confirmed bookings; online payment is not part of this implementation.
 - Reviews are limited to completed short-term bookings, one per booking. Public ratings include only published, visible, non-deleted reviews.
-- Reviews publish immediately unless Gemini flags them for manual administrator review; AI failures are logged and follow the approved immediate-publish policy. Administrator decisions are persisted separately from AI flags.
+- Reviews publish when Gemini returns a clean result; flagged or failed/unavailable audits are logged and held for manual administrator review. Administrator decisions are persisted separately from AI flags.
 
 ## Open Questions
 - `docs/features/authentication-and-login.md` is referenced by the feature spec but is missing from the repository.

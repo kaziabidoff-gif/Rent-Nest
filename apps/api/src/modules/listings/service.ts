@@ -10,6 +10,12 @@ import { createMediaPresenter } from "./media/media-presenter";
 import { ListingSearchError, parseListingSearch } from "./search/search";
 import { generateListingDescription, validateDescriptionRequest } from "./ai-description/description-generator";
 import {
+  calculatePriceCoachAnalysis,
+  generatePriceCoachInsight,
+  PRICE_COACH_MAX_COMPARABLES,
+  validatePriceCoachRequest,
+} from "./ai-pricing-coach";
+import {
   MAX_MEDIA_PER_LISTING, MAX_VIDEOS_PER_LISTING, PRESIGNED_UPLOAD_TTL_SECONDS, MediaStorageNotConfiguredError,
   mediaRuleFor, r2Storage, sanitizeFileName, validateMediaUpload, type MediaStorage,
 } from "./media/r2-storage";
@@ -175,6 +181,48 @@ export function createListingsService(database: PrismaClient = prisma, storage: 
       const result = validateDescriptionRequest(body);
       if (!result.data) throw new ListingServiceError(400, "VALIDATION_ERROR", "Please add the listing details needed to write a description.", result.errors);
       return { description: await generateListingDescription(result.data) };
+    },
+
+    async generatePriceCoachAdvice(clerkUserId: string, body: unknown) {
+      const provider = await requireProvider(database, clerkUserId);
+      const result = validatePriceCoachRequest(body);
+      if (!result.data) throw new ListingServiceError(400, "VALIDATION_ERROR", "Please provide valid listing details for price guidance.", result.errors);
+      const input = result.data;
+      const where: Prisma.ListingWhereInput = {
+        providerId: { not: provider.id },
+        status: ListingStatus.PUBLISHED,
+        archivedAt: null,
+        listingType: input.listingType === ListingType.LONG_TERM ? ListingType.LONG_TERM : ListingType.SHORT_TERM,
+        currency: "BDT",
+        city: { equals: input.city, mode: "insensitive" },
+        ...(input.listingType === ListingType.LONG_TERM
+          ? { propertyType: input.propertyType }
+          : {
+              shortTermDetails: {
+                is: {
+                  category: input.category,
+                  pricingUnit: input.pricingUnit,
+                  durationUnit: input.durationUnit,
+                  ...(input.sessionDurationMinutes !== undefined ? { sessionDurationMinutes: input.sessionDurationMinutes } : {}),
+                },
+              },
+            }),
+      };
+      const comparables = await database.listing.findMany({
+        where,
+        select: {
+          price: true,
+          area: true,
+          longTermDetails: { select: { bedrooms: true, floorAreaSqft: true } },
+          shortTermDetails: { select: { capacity: true } },
+        },
+        orderBy: { publishedAt: "desc" },
+        take: PRICE_COACH_MAX_COMPARABLES,
+      });
+      const analysis = calculatePriceCoachAnalysis(input, comparables);
+      const unit = input.listingType === ListingType.LONG_TERM ? "month" : input.pricingUnit.toLowerCase();
+      if (!analysis.sufficientData) return { ...analysis, unit, insight: null };
+      return { ...analysis, unit, insight: await generatePriceCoachInsight(input, analysis) };
     },
 
     async createMediaPresignedUpload(clerkUserId: string, listingId: string, body: unknown) {

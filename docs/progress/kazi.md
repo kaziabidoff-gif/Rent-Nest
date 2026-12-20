@@ -3,6 +3,42 @@
 **Assigned features:** 11 (role dashboards), 12 (UI/UX design system)
 **Current branch:** `feature/12-ui-ux-design-system` (not committed)
 
+## Full project health check — 2026-12-20
+- API, web and mobile typechecks passed; API tests 282/282 and web tests 39/39 passed. API build passed.
+- Prisma schema is valid and all 10 migrations are applied. Local web/API smoke checks returned HTTP 200; API reported the database connected.
+- Root lint passed with 0 errors and 13 warnings in unchanged web files. API/mobile have no lint tasks; mobile has no test script.
+- Next.js production build was skipped because the active dev server is using the shared `.next` directory. Existing worktree changes were preserved.
+
+## Local run — 2026-12-20
+- Installed workspace dependencies with `pnpm.cmd install` and generated the Prisma client.
+- Started API on `http://localhost:4000` and web on `http://localhost:3000`. API env file is currently at `apps/api/src/.env`; launch API from `apps/api` with `DOTENV_CONFIG_PATH=src/.env` (PowerShell: `$env:DOTENV_CONFIG_PATH='src/.env'`). Web has no env file; used the existing API Clerk values for this local process and `NEXT_PUBLIC_API_URL=http://localhost:4000`.
+- Verified web HTTP 200 and API `/health/ready` reports database connected.
+- Added a VS Code `Run Rent & Nest Web and API` background task; verified `/`, `/sign-in`, `/health`, and `/health/ready` returned HTTP 200 with the database connected.
+
+## Admin integration — 2026-12-20
+- Reused the existing Clerk/PostgreSQL ADMIN checks, user role controls, admin audit table, listings, bookings/payments, review reports, listing moderation, taxonomy, and review AI audit flow.
+- Changed review moderation failures and missing Gemini configuration to hold reviews for manual review; they no longer publish on AI failure. Admin review decisions now use conditional updates and write append-only audit entries. Review report decisions, listing decisions in the CMS endpoint, and amenity create/delete now also write audit entries transactionally.
+- Replaced the overview's placeholder report and booking cards with database counts for users, owners, tenants, listings, bookings, payments, open reports/cancellations, and reviews awaiting moderation. Added the new audit actions/targets to the existing audit filters and confirmations for review/report decisions.
+- Checks: API and web typecheck passed; API tests 269/269, web tests 39/39; web lint completed with 0 errors and 13 warnings in existing files; production API/web build passed after allowing Next.js to fetch its existing Google Fonts.
+- Still limited by existing data model: property types are a Prisma enum, locations are values on listings, no standalone dispute case/evidence model exists, and settings are read-only service/policy status. These requested management workflows still need product/schema decisions before safe implementation; booking/payment lists also remain read-only and capped at 200 records.
+
+## Customer review follow-up — 2026-12-20
+- Added a dashboard My Reviews entry and status totals, property cover images, public review sorting, categorized reporting, and visible eligibility lookup errors. Reused the existing review models, eligibility rules, media presenter, Gemini audit and admin moderation workflow. No schema migration was needed.
+- Checks: API typecheck/build and 270/270 tests passed; web typecheck, 39/39 tests and targeted ESLint passed. The web production build and live authenticated database/Gemini flows were not run because the existing local Next dev server is using `.next` and these flows require configured credentials.
+
+## Host ID/photo upload diagnosis — 2026-12-20
+- Confirmed `r2Storage.isConfigured()` is false when the API loads the documented `src/.env` path. The file lacks the required storage configuration, so the presign endpoint cannot issue an upload URL and returns `503 STORAGE_NOT_CONFIGURED`.
+- Blocked on adding valid storage credentials privately and restarting the API; no credentials were requested or written.
+
+## Host application optional ID/photo — 2026-12-20
+- Kept ID/photo upload available but optional in the host application; no-file submissions now pass API validation, and re-applications preserve an existing document unless replaced. Updated the English/Bangla labels and host application spec. The nullable Prisma field requires no migration.
+- Added regression tests for no-document submissions and re-application preservation. API typecheck and 272/272 API tests passed; web typecheck, 39/39 web tests, and changed-file ESLint passed. Optional submission does not depend on storage configuration; uploading/replacing a document still requires configured storage credentials.
+
+## AI Rent Price Coach — Claude provider
+- Switched the coach explanation from Gemini to Anthropic Claude's Messages API; other Gemini-powered features remain unchanged. The API requires an active verified provider, compares only other providers' active published BDT asking prices, and returns a calculated range only when at least three comparable listings exist. Hosts must explicitly choose whether to use the typical median.
+- Added focused API regression tests and a feature specification. No schema migration or dependency was needed.
+- Verified API typecheck, all 282 API tests, focused coach tests (10/10), and `git diff --check`; API health remained ready with the database connected. `ANTHROPIC_API_KEY` is not configured locally, so the live Claude call and authenticated coach flow are unverified. Add the key privately to `apps/api/src/.env` and restart the API before using the explanation feature.
+
 ## Completed
 - 2026-12-19 — Wrote `docs/feature-spec/12-ui-ux-design-system.md`: research (Apple Liquid Glass/HIG, Baymard map split view, WCAG/Chrome reduced-transparency, Laws of UX), glass rules, card/tile system, map-first dashboard layout, motion tokens, no-overflow contract, a11y fallbacks, phased plan and acceptance checklist.
 
