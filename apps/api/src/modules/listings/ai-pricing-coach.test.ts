@@ -11,11 +11,14 @@ import {
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/rentnest_test";
 
 const realFetch = globalThis.fetch;
-const realKey = process.env.ANTHROPIC_API_KEY;
+const realAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+const realApiToken = process.env.CLOUDFLARE_API_TOKEN;
 afterEach(() => {
   globalThis.fetch = realFetch;
-  if (realKey === undefined) delete process.env.ANTHROPIC_API_KEY;
-  else process.env.ANTHROPIC_API_KEY = realKey;
+  if (realAccountId === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  else process.env.CLOUDFLARE_ACCOUNT_ID = realAccountId;
+  if (realApiToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN;
+  else process.env.CLOUDFLARE_API_TOKEN = realApiToken;
 });
 
 const longTermRequest = {
@@ -38,8 +41,8 @@ function comparable(price: number, overrides: Partial<PriceCoachComparable> = {}
   };
 }
 
-function claudeResponse(text: string, stopReason = "end_turn"): globalThis.Response {
-  return new Response(JSON.stringify({ content: [{ type: "text", text }], stop_reason: stopReason }), { status: 200 });
+function cloudflareResponse(text: string, success = true): globalThis.Response {
+  return new Response(JSON.stringify({ success, result: { response: text }, errors: [] }), { status: 200 });
 }
 
 function appDatabase(comparables: PriceCoachComparable[], roles = ["PROVIDER"]) {
@@ -153,20 +156,20 @@ test("short-term comparisons use matching capacity when enough listings exist", 
   assert.ok(result.basis.includes("similar capacity"));
 });
 
-test("price coach route uses only other providers' published BDT comps and returns a grounded Claude insight", async () => {
-  process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+test("price coach route uses only other providers' published BDT comps and returns a grounded Workers AI insight", async () => {
+  process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+  process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-token";
   let modelCalls = 0;
   globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
     modelCalls += 1;
-    assert.equal(String(url), "https://api.anthropic.com/v1/messages");
-    assert.equal(new Headers(init?.headers).get("x-api-key"), "test-anthropic-key");
-    assert.equal(new Headers(init?.headers).get("anthropic-version"), "2023-06-01");
-    const body = JSON.parse(String(init?.body)) as { model: string; max_tokens: number; system: string; messages: Array<{ role: string; content: string }> };
-    assert.equal(body.model, "claude-haiku-5-5");
+    assert.equal(String(url), "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/meta/llama-3.1-8b-instruct");
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer test-cloudflare-token");
+    const body = JSON.parse(String(init?.body)) as { prompt: string; max_tokens: number; temperature: number };
     assert.equal(body.max_tokens, 256);
-    assert.match(body.system, /published asking prices, not completed transactions/);
-    assert.match(body.messages[0]!.content, /"medianPrice":30000/);
-    return claudeResponse("Your range reflects similar published rentals, not completed deals.");
+    assert.equal(body.temperature, 0.2);
+    assert.match(body.prompt, /published asking prices, not completed transactions/);
+    assert.match(body.prompt, /"medianPrice":30000/);
+    return cloudflareResponse("Your range reflects similar published rentals, not completed deals.");
   }) as typeof fetch;
   const { database, getFindManyArgs } = appDatabase([10000, 20000, 30000, 40000, 50000].map((price) => comparable(price)));
   const result = await postPriceCoach(database, longTermRequest);
@@ -182,8 +185,9 @@ test("price coach route uses only other providers' published BDT comps and retur
 });
 
 test("short-term route queries matching category, pricing unit, duration unit, and session length", async () => {
-  process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
-  globalThis.fetch = (async () => claudeResponse("These are similar hourly asking prices; compare inclusions as well.")) as typeof fetch;
+  process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+  process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-token";
+  globalThis.fetch = (async () => cloudflareResponse("These are similar hourly asking prices; compare inclusions as well.")) as typeof fetch;
   const { database, getFindManyArgs } = appDatabase([1000, 2000, 3000].map((price) => comparable(price, {
     longTermDetails: null,
     shortTermDetails: { capacity: 50 },
@@ -205,9 +209,9 @@ test("short-term route queries matching category, pricing unit, duration unit, a
   assert.deepEqual(where.shortTermDetails.is, { category: "SPORTS_TURF", pricingUnit: "SESSION", durationUnit: "HOUR", sessionDurationMinutes: 60 });
 });
 
-test("does not call Claude or return a price range for insufficient market data", async () => {
+test("does not call Workers AI or return a price range for insufficient market data", async () => {
   let modelCalls = 0;
-  globalThis.fetch = (async () => { modelCalls += 1; return claudeResponse("Unused."); }) as typeof fetch;
+  globalThis.fetch = (async () => { modelCalls += 1; return cloudflareResponse("Unused."); }) as typeof fetch;
   const { database } = appDatabase([comparable(20000), comparable(30000)]);
   const result = await postPriceCoach(database, longTermRequest);
   assert.equal(result.status, 200);
@@ -228,10 +232,21 @@ test("rejects customers and malformed inputs before reading market data", async 
   assert.equal(getFindManyArgs(), undefined);
 });
 
-test("reports missing Anthropic configuration explicitly when comparable data exists", async () => {
-  delete process.env.ANTHROPIC_API_KEY;
+test("reports missing Cloudflare configuration explicitly when comparable data exists", async () => {
+  delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  delete process.env.CLOUDFLARE_API_TOKEN;
   const { database } = appDatabase([10000, 20000, 30000].map((price) => comparable(price)));
   const result = await postPriceCoach(database, longTermRequest);
   assert.equal(result.status, 503);
   assert.equal(result.body.error?.code, "AI_SERVICE_NOT_CONFIGURED");
+});
+
+test("rejects unsuccessful Cloudflare Workers AI responses", async () => {
+  process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+  process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-token";
+  globalThis.fetch = (async () => cloudflareResponse("", false)) as typeof fetch;
+  const { database } = appDatabase([10000, 20000, 30000].map((price) => comparable(price)));
+  const result = await postPriceCoach(database, longTermRequest);
+  assert.equal(result.status, 502);
+  assert.equal(result.body.error?.code, "AI_PRICE_COACH_FAILED");
 });

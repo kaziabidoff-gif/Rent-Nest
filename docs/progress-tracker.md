@@ -22,10 +22,10 @@
 - Added API regression tests for submitting without a document and retaining a document during re-application. API typecheck and all 272 API tests passed; web typecheck, all 39 web tests, and ESLint on changed host UI/localization files passed.
 - Uploading/replacing a document still requires configured storage credentials; optional submissions do not.
 
-## AI Rent Price Coach — Claude provider
-- Switched only the coach explanation from Gemini to Anthropic Claude's Messages API; other Gemini-powered features are unchanged. The API still computes quartiles from other providers' active published BDT listings and requires at least three comps. Hosts can explicitly copy the typical median; prices are never changed automatically.
+## AI Rent Price Coach — Cloudflare Workers AI free allocation
+- Switched the coach explanation from Anthropic to Cloudflare Workers AI using `@cf/meta/llama-3.1-8b-instruct`; Gemini and other AI features are unchanged. The API still computes quartiles from other providers' active published BDT listings and requires at least three comps. Hosts can explicitly copy the typical median; prices are never changed automatically.
 - Added the coach to both host listing forms and documented its comparison rules and limitations. No schema migration or dependency was needed.
-- Verified API typecheck, all 282 API tests, focused coach tests (10/10), and `git diff --check`; API health still reports ready with the database connected. No live Claude call was made because `ANTHROPIC_API_KEY` is not configured in the local API environment. Add it privately to `apps/api/src/.env` and restart the API before using coach explanations.
+- Cloudflare Workers AI provides 10,000 free Neurons per day; the free plan fails requests after the daily allocation is exhausted. The API needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `apps/api/src/.env`. API typecheck, focused coach tests (11/11), and `git diff --check` passed; live provider calls remain unverified.
 
 ## Feature 15 — Provider Analytics Reports (2026-12-20, branch `feature/labiba-provider-analytics`)
 **Status:** spec steps 1–2 (backend) and step 3 (frontend) done; waiting for the user's confirmation before any further step. Steps 1–2 were committed by the user; step 3 is uncommitted.
