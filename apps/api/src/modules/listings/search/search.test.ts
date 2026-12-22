@@ -105,3 +105,9 @@ test("map bounds still filter public coordinates and reject incomplete or invert
   assert.throws(() => parseListingSearch({ north: "24", south: "23" }), (error) => error instanceof ListingSearchError && error.code === "INVALID_BOUNDS");
   assert.throws(() => parseListingSearch({ north: "23", south: "24", east: "91", west: "90" }), (error) => error instanceof ListingSearchError && error.code === "INVALID_BOUNDS");
 });
+
+test("type accepts a comma list and rejects the whole list when one value is unknown", () => {
+  assert.deepEqual(parseListingSearch({ type: "EXPERIENCE,SHORT_TERM" }).where.listingType, { in: ["EXPERIENCE", "SHORT_TERM"] });
+  assert.equal(parseListingSearch({ type: "EXPERIENCE" }).where.listingType, "EXPERIENCE");
+  assert.deepEqual(issuesFor({ type: "EXPERIENCE,WEEKLY" }), ["type"]);
+});

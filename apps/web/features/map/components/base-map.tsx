@@ -8,9 +8,9 @@ import { DHAKA } from "./geo";
 import "./map-pins.css";
 
 /** Map container with OpenStreetMap tiles and attribution. Everything else is passed as children. */
-export function BaseMap({ children, className = "leaflet-map" }: { children?: React.ReactNode; className?: string }) {
+export function BaseMap({ children, className = "leaflet-map", scrollWheelZoom = true }: { children?: React.ReactNode; className?: string; scrollWheelZoom?: boolean }) {
   return (
-    <MapContainer center={DHAKA} zoom={12} scrollWheelZoom className={className}>
+    <MapContainer center={DHAKA} zoom={12} scrollWheelZoom={scrollWheelZoom} className={className}>
       <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <InvalidateOnResize />
       {children}

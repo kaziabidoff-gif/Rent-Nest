@@ -15,6 +15,7 @@ import {
 } from "../../listings/listing-format";
 import { type ChargeRow, type FormState, type Intent, type VenueFormProps, CATEGORY_OPTIONS, PRICING_OPTIONS, CHARGE_OPTIONS, emptyState, stateFromListing, toPayload } from "./venue-form-state";
 import { FieldError } from "./field-error";
+import { LocationPicker } from "../../host/components/location-picker";
 
 
 function positiveNumber(value: string): number | undefined {
@@ -175,6 +176,9 @@ export function VenueForm(props: VenueFormProps) {
             <FieldError issues={issues} field="area" />
           </div>
         </div>
+        <p className="hint" role="status">{state.latitude && state.longitude ? `Map location set (${state.latitude}, ${state.longitude}). Guests only see an approximate position.` : "No map location yet. Without it, guests cannot find this place on the map."}</p>
+        <LocationPicker latitude={state.latitude} longitude={state.longitude} onPick={(latitude, longitude) => setState((current) => ({ ...current, latitude, longitude }))} />
+        <FieldError issues={issues} field="latitude" />
       </fieldset>
 
       <fieldset className="panel">

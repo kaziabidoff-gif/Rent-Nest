@@ -10,6 +10,8 @@ export type FormState = {
   address: string;
   city: string;
   area: string;
+  latitude: string;
+  longitude: string;
   price: string;
   pricingUnit: PricingUnit;
   sessionDurationMinutes: string;
@@ -39,7 +41,7 @@ export const CHARGE_OPTIONS = Object.keys(CHARGE_TYPE_LABELS) as ExtraChargeType
 
 export function emptyState(): FormState {
   return {
-    title: "", description: "", category: "SPORTS_TURF", address: "", city: "", area: "",
+    title: "", description: "", category: "SPORTS_TURF", address: "", city: "", area: "", latitude: "", longitude: "",
     price: "", pricingUnit: "HOUR", sessionDurationMinutes: "", capacity: "",
     durationUnit: "HOUR", minimumDuration: "1", maximumDuration: "", checkInTime: "", checkOutTime: "",
     rulesText: "", cancellationPolicy: "", coverPhotoUrl: "", amenityIds: [], extraCharges: [],
@@ -55,6 +57,8 @@ export function stateFromListing(listing: Listing): FormState {
     address: listing.address,
     city: listing.city,
     area: listing.area ?? "",
+    latitude: listing.latitude == null ? "" : String(listing.latitude),
+    longitude: listing.longitude == null ? "" : String(listing.longitude),
     price: String(listing.price),
     pricingUnit: details?.pricingUnit ?? "HOUR",
     sessionDurationMinutes: details?.sessionDurationMinutes ? String(details.sessionDurationMinutes) : "",
@@ -87,6 +91,8 @@ export function toPayload(state: FormState): ShortTermListingPayload {
     address: state.address,
     city: state.city,
     area: optional(state.area),
+    latitude: optional(state.latitude),
+    longitude: optional(state.longitude),
     price: state.price,
     pricingUnit: state.pricingUnit,
     sessionDurationMinutes: state.pricingUnit === "SESSION" ? state.sessionDurationMinutes : null,

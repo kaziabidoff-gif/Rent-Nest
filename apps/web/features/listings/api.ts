@@ -110,6 +110,9 @@ export type ShortTermListingPayload = {
   address: string;
   city: string;
   area: string | null;
+  /** Exact map position; the public only ever sees an approximate one. Null means no pin on the map. */
+  latitude: string | null;
+  longitude: string | null;
   price: string;
   category: ShortTermCategory;
   pricingUnit: PricingUnit;

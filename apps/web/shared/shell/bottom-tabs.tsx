@@ -13,7 +13,7 @@ type Tab = { href: string; label: DictKey; icon: IconName };
 
 
 const CUSTOMER_TABS: Tab[] = [
-  { href: "/dashboard", label: "nav.home", icon: "home" },
+  { href: "/", label: "nav.home", icon: "home" },
   { href: "/listings", label: "nav.explore", icon: "search" },
   { href: "/map", label: "nav.map", icon: "map" },
   { href: "/dashboard/saved", label: "nav.saved", icon: "heart" },

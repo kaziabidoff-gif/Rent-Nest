@@ -92,10 +92,12 @@ export function parseListingSearch(query: Query): ListingSearch {
   if (city && city.length <= MAX_TEXT_LENGTH) where.city = insensitive(city);
   if (area && area.length <= MAX_TEXT_LENGTH) where.area = insensitive(area);
 
-  // Listing type.
+  // Listing type: one value or a comma list (e.g. "EXPERIENCE,SHORT_TERM" for the map home).
   if (present(query, "type")) {
-    const type = single(query, "type");
-    if ((Object.values(ListingType) as string[]).includes(type ?? "")) where.listingType = type as ListingType;
+    const values = list(single(query, "type")!);
+    if (values.length && values.every((value) => (Object.values(ListingType) as string[]).includes(value))) {
+      where.listingType = values.length === 1 ? (values[0] as ListingType) : { in: values as ListingType[] };
+    }
     else issues.push({ field: "type", message: `Listing type must be one of: ${Object.values(ListingType).join(", ")}.` });
   }
 

@@ -20,7 +20,8 @@
 .landing-easier li{background:var(--white);border-radius:18px;padding:22px}
 .landing-easier h3{margin:0 0 8px;font-size:1.02rem;color:var(--forest)}
 .landing-easier p{margin:0;color:var(--muted);line-height:1.6;font-size:.94rem}
-.landing-host{margin:20px 8vw;background:var(--forest);color:var(--white);border-radius:26px;padding:34px 38px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.landing-host{position:relative;overflow:hidden;margin:20px 8vw;background:var(--forest);color:var(--white);border-radius:26px;padding:34px 38px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.landing-host>*{position:relative;z-index:1}
 .landing-host h2{margin:0 0 6px;font-size:1.6rem}
 .landing-host p{margin:0;max-width:560px;line-height:1.6;color:var(--white);opacity:.92}
 .button.sand{background:var(--sand);color:var(--ink)!important}
@@ -36,8 +37,9 @@
 .landing-signin p{margin:0 0 16px;color:var(--muted);line-height:1.5;font-size:.95rem}
 .landing-signin-actions{display:flex;gap:10px;flex-wrap:wrap}
 .landing-signin-actions .button{flex:1;text-align:center;min-width:120px}
-.landing-map{background:var(--white);border:1px solid var(--line);border-radius:24px;overflow:hidden}
-.landing-map-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:10px}
-.landing-map-head a{color:var(--forest);font-weight:700;text-decoration:none;font-size:.88rem}
-.landing-map-box{height:240px;background:var(--soft)}
-.landing-map-box .landing-leaflet{height:100%;width:100%}
+/* The sign-in strip under the map home: text beside the buttons. */
+.landing-signin-row.ui-card{max-width:1440px;margin:12px max(16px,3vw) 0;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px 32px;flex-wrap:wrap;border-radius:24px}
+.landing-signin-row .button{white-space:nowrap}
+.landing-signin-row h2{margin:0;font-size:1.15rem}
+.landing-signin-row p{margin:4px 0 0}
+@media(max-width:560px){.landing-signin-row .landing-signin-actions{width:100%}}
