@@ -1,9 +1,10 @@
-"use client";
-
-import { ComingSoonPage } from "../../../shared/ui/states";
-import { useT } from "../../../shared/i18n/provider";
+import { EarningsPage } from "../../../features/earnings/earnings-page";
 
 export default function HostEarningsPage() {
-  const { t } = useT();
-  return <ComingSoonPage title={t("tab.earnings")} />;
+  return (
+    <>
+      <div className="provider-head"><div><h1>Earnings</h1><p className="muted">From paid bookings of your experiences.</p></div></div>
+      <EarningsPage />
+    </>
+  );
 }

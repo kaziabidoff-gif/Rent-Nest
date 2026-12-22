@@ -25,6 +25,15 @@
 .host-session-count small{display:block}
 .guest-rows{list-style:none;margin:0;padding:0;width:100%}
 .guest-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 18px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.check-in{margin-bottom:14px;display:grid;gap:10px}
+.check-in h2,.check-in p{margin:0}
+.check-in-row{display:flex;gap:10px;flex-wrap:wrap}
+.check-in-row input{flex:1 1 200px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--ivory);color:var(--charcoal);font:inherit;font-size:1.2rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.check-in-row input::placeholder{font-weight:400;letter-spacing:.06em}
+.check-in-answer{padding:14px 16px;border-radius:14px;background:var(--soft);border-left:5px solid var(--sand)}
+.check-in-answer.is-good{border-left-color:var(--forest)}
+.check-in-answer strong{display:block;font-size:1.15rem}
+.ticket-code{font-size:2rem;font-weight:800;letter-spacing:.1em;color:var(--forest);font-variant-numeric:tabular-nums}
 .host-session-cancel{display:grid;gap:8px;width:100%}
 .host-session-cancel input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--ivory);color:var(--charcoal);font:inherit}
 .host-session.is-cancelled h2{text-decoration:line-through}

@@ -4,6 +4,8 @@ import { isUuid } from "../../core/uuid";
 import { requireBookingRole, requireBookingUser, type BookingUser } from "../bookings/auth";
 import { parseDate, parseExtraIds, sendError } from "../bookings/http";
 import { BookingError } from "../bookings/service";
+import { checkIn, completeByGuest } from "./tickets";
+import { rateLimit } from "../../core/rate-limit";
 import { cancelSession, checkSeats, confirmWithoutPayment, holdSeats, listHostSessions, simulatedPaymentsOn, type SeatRequest } from "./service";
 
 /** Mounted under /listings: the public seat and price check. */
@@ -41,6 +43,21 @@ seatBookingRouter.post("/seats", requireBookingUser, requireBookingRole(UserRole
 seatBookingRouter.post("/:id/confirm-simulated", requireBookingUser, requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
   try { return res.json({ success: true, data: await confirmWithoutPayment(res.locals.bookingUser as BookingUser, pathId(req.params.id)) }); }
   catch (error) { return sendError(res, error); }
+});
+
+seatBookingRouter.post("/:id/complete", requireBookingUser, requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
+  try { return res.json({ success: true, data: await completeByGuest(res.locals.bookingUser as BookingUser, pathId(req.params.id)) }); }
+  catch (error) { return sendError(res, error); }
+});
+
+/** Mounted under /provider/check-ins. */
+export const checkInRouter = Router();
+checkInRouter.post("/", rateLimit({ windowMs: 60_000, max: 60 }), requireBookingUser, async (req, res) => {
+  try {
+    const { code, sessionId } = req.body ?? {};
+    if (typeof code !== "string" || code.length > 40 || (sessionId !== undefined && (typeof sessionId !== "string" || !isUuid(sessionId)))) throw new BookingError(400, "VALIDATION_ERROR", "A ticket code is required.");
+    return res.json({ success: true, data: await checkIn(res.locals.bookingUser as BookingUser, code, sessionId) });
+  } catch (error) { return sendError(res, error); }
 });
 
 hostSessionRouter.use(requireBookingUser);

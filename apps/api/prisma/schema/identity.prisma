@@ -83,6 +83,7 @@ model ProviderProfile {
 
   user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   listings         Listing[]
+  payouts          Payout[]
   rentalAgreements RentalAgreement[]
 
   @@index([verificationStatus])

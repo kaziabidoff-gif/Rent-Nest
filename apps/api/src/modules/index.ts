@@ -7,7 +7,8 @@ import analyticsRoutes from "./analytics/routes";
 import authRoutes from "./auth/routes";
 import aiChatbotRoutes from "./chatbot/ai-chatbot.routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
-import { hostSessionRouter, seatBookingRouter, seatCheckRouter } from "./sessions/routes";
+import earningsRoutes from "./earnings/routes";
+import { checkInRouter, hostSessionRouter, seatBookingRouter, seatCheckRouter } from "./sessions/routes";
 import favouriteRoutes from "./favourites/routes";
 import hostRoutes from "./host/routes";
 import inquiryRoutes from "./inquiries/routes";
@@ -34,6 +35,8 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/listings", availabilityRouter],
   ["/api/v1/listings", seatCheckRouter],
   ["/api/v1/provider/sessions", hostSessionRouter],
+  ["/api/v1/provider/check-ins", checkInRouter],
+  ["/api/v1/provider/earnings", earningsRoutes],
   ["/api/v1/bookings", seatBookingRouter],
   ["/api/v1/checkouts", checkoutRouter],
   ["/api/v1/payments", paymentRouter],

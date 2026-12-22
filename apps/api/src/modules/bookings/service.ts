@@ -14,6 +14,8 @@ import { isBookingConflict } from "./conflict";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./rules";
 
 const activeStatuses: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED];
+/** How long after an experience ends its host's money is released, unless the guest confirms sooner. */
+export const AUTO_COMPLETE_HOURS = 24;
 const cancellableStatuses: BookingStatus[] = activeStatuses;
 export const bookingInclude = {
   listing: { select: { id: true, title: true, city: true, area: true, price: true, currency: true, address: true, listingType: true, experienceDetails: { select: { meetingPoint: true } }, provider: { select: { userId: true } } } },
@@ -34,9 +36,10 @@ function meetingPlace({ status, listing }: BookingResult) {
   return { address: listing.address, meetingPoint: listing.experienceDetails.meetingPoint };
 }
 
+/** `includeCustomer` is the host's view: it names the guest and leaves out the ticket code, which only the guest may show. */
 export function serialize(booking: BookingResult, includeCustomer = false) {
-  const { listing, customer, lines, payments, idempotencyKey: _idempotencyKey, ...data } = booking;
-  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, listingType: listing.listingType, price: listing.price.toString(), currency: listing.currency }, meetingPlace: meetingPlace(booking), payment: paymentSummary(payments), ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
+  const { listing, customer, lines, payments, ticketCode, commissionRate: _commissionRate, payoutId: _payoutId, idempotencyKey: _idempotencyKey, ...data } = booking;
+  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, listingType: listing.listingType, price: listing.price.toString(), currency: listing.currency }, meetingPlace: meetingPlace(booking), payment: paymentSummary(payments), ...(includeCustomer ? {} : { ticketCode: booking.status === BookingStatus.CONFIRMED ? ticketCode : null }), ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
 }
 function overlapConflict(message = "This time is no longer available."): never { throw new BookingError(409, "BOOKING_PERIOD_UNAVAILABLE", message); }
 function matchesConfiguredTime(value: Date, configured: Date | null) { return !configured || localMinutesAfterMidnight(value) === configured.getUTCHours() * 60 + configured.getUTCMinutes(); }
@@ -146,10 +149,11 @@ export async function cancelBooking(user: BookingUser, id: string, reason?: stri
   if (!booking) throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found.");
   const now = new Date();
   if (!cancellableStatuses.includes(booking.status) || booking.startAt <= now || (booking.status !== BookingStatus.CONFIRMED && booking.expiresAt && booking.expiresAt <= now)) throw new BookingError(409, "CANCELLATION_NOT_ALLOWED", "This booking can no longer be cancelled.");
+  if (booking.checkedInAt) throw new BookingError(409, "CANCELLATION_NOT_ALLOWED", "You are already checked in, so this booking can no longer be cancelled.");
   if (!canTransitionBooking(booking.status, BookingStatus.CANCELLED)) throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This booking cannot transition to cancelled.");
   const updated = await prisma.$transaction(async (tx) => {
     if (booking.sessionId) await lockSession(tx, booking.sessionId);
-    const changed = await tx.booking.updateMany({ where: { id, customerId: user.id, status: booking.status, startAt: { gt: now }, ...(booking.status !== BookingStatus.CONFIRMED ? { expiresAt: { gt: now } } : {}) }, data: { status: BookingStatus.CANCELLED, expiresAt: null } });
+    const changed = await tx.booking.updateMany({ where: { id, customerId: user.id, status: booking.status, checkedInAt: null, startAt: { gt: now }, ...(booking.status !== BookingStatus.CONFIRMED ? { expiresAt: { gt: now } } : {}) }, data: { status: BookingStatus.CANCELLED, expiresAt: null } });
     if (!changed.count) throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This booking has already changed.");
     if (booking.sessionId) await returnSeats(tx, booking.sessionId, booking.guestCount);
     const refund = await refundBooking(tx, id, guestRefundShare(booking.startAt, now), "The guest cancelled.");
@@ -188,7 +192,8 @@ export async function expireAndCompleteBookings() {
     const changed = await tx.booking.updateMany({ where: { id: booking.id, status: BookingStatus.PENDING_PROVIDER, expiresAt: { lte: now } }, data: { status: BookingStatus.EXPIRED, expiresAt: null } });
     if (changed.count) await tx.notification.createMany({ data: [booking.customerId, booking.listing.provider.userId].map((userId) => ({ userId, title: "Booking request expired", message: `The request for ${booking.listing.title} expired without a decision.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: booking.id })) });
   });
-  const completed = await prisma.booking.findMany({ where: { status: BookingStatus.CONFIRMED, endAt: { lte: now } }, select: { id: true, customerId: true, listing: { select: { title: true, provider: { select: { userId: true } } } } } });
+  // An experience completes by itself only after a check-in, a day after it ended. Until then its guest can do it.
+  const completed = await prisma.booking.findMany({ where: { status: BookingStatus.CONFIRMED, OR: [{ sessionId: null, endAt: { lte: now } }, { sessionId: { not: null }, checkedInAt: { not: null }, endAt: { lte: new Date(now.getTime() - AUTO_COMPLETE_HOURS * 60 * 60 * 1000) } }] }, select: { id: true, customerId: true, listing: { select: { title: true, provider: { select: { userId: true } } } } } });
   for (const booking of completed) await prisma.$transaction(async (tx) => {
     if (!canTransitionBooking(BookingStatus.CONFIRMED, BookingStatus.COMPLETED)) return;
     const changed = await tx.booking.updateMany({ where: { id: booking.id, status: BookingStatus.CONFIRMED, endAt: { lte: now } }, data: { status: BookingStatus.COMPLETED } });

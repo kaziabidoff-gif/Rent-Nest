@@ -9,6 +9,7 @@ import { bookingInclude, BookingError, serialize, type BookingResult } from "../
 import { refundBooking } from "../payments/refunds";
 import { quote, QuoteError, serializeQuoteLine } from "../pricing/quote";
 import { expireSessionHolds, HOLD_MINUTES, lockSession, returnSeats, SEAT_TRANSACTION, sessionSeatsBetween, takeSeats } from "./seats";
+import { issueTicket } from "./tickets";
 
 const MINUTE_MS = 60_000;
 export type SeatRequest = { listingId: string; startAt: Date; guestCount: number; extraChargeIds?: string[] };
@@ -104,8 +105,9 @@ export async function holdSeats(user: BookingUser, input: SeatRequest, idempoten
   }
 }
 
-/** Tells the guest and the host that seats are confirmed. */
+/** Gives a newly confirmed booking its ticket, and tells the guest and the host. */
 export async function announceConfirmed(tx: Prisma.TransactionClient, booking: BookingResult) {
+  await issueTicket(tx, booking.id);
   await tx.notification.createMany({ data: [
     { userId: booking.customerId, title: "Booking confirmed", message: `Your seats for ${booking.listing.title} are confirmed.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: booking.id },
     { userId: booking.listing.provider.userId, title: "New guests", message: `${booking.guestCount} ${booking.guestCount === 1 ? "guest" : "guests"} joined ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: booking.id },
@@ -143,7 +145,7 @@ export async function listHostSessions(user: BookingUser, now = new Date()) {
     where: { listing: { provider: { userId: user.id } }, endAt: { gt: now }, OR: [{ cancelledAt: { not: null } }, { seatsTaken: { gt: 0 } }] },
     include: {
       listing: { select: { id: true, title: true } },
-      bookings: { where: { OR: [{ status: BookingStatus.CONFIRMED }, { status: BookingStatus.AWAITING_PAYMENT, expiresAt: { gt: now } }] }, orderBy: { createdAt: "asc" }, select: { id: true, status: true, guestCount: true, bookingReference: true, customer: { select: { firstName: true, lastName: true } } } },
+      bookings: { where: { OR: [{ status: BookingStatus.CONFIRMED }, { status: BookingStatus.AWAITING_PAYMENT, expiresAt: { gt: now } }] }, orderBy: { createdAt: "asc" }, select: { id: true, status: true, guestCount: true, bookingReference: true, checkedInAt: true, customer: { select: { firstName: true, lastName: true } } } },
     },
     orderBy: { startAt: "asc" }, take: 100,
   });
@@ -153,7 +155,7 @@ export async function listHostSessions(user: BookingUser, now = new Date()) {
     return {
       id: session.id, listing: session.listing, startAt: session.startAt, endAt: session.endAt, capacity: session.capacity, cancelled: session.cancelledAt !== null,
       confirmedSeats: seats(confirmed), heldSeats: seats(session.bookings) - seats(confirmed),
-      guests: confirmed.map((booking) => ({ bookingId: booking.id, reference: booking.bookingReference, name: [booking.customer.firstName, booking.customer.lastName].filter(Boolean).join(" "), guestCount: booking.guestCount })),
+      guests: confirmed.map((booking) => ({ bookingId: booking.id, reference: booking.bookingReference, name: [booking.customer.firstName, booking.customer.lastName].filter(Boolean).join(" "), guestCount: booking.guestCount, checkedInAt: booking.checkedInAt })),
     };
   });
 }

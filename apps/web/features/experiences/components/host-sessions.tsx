@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ErrorState, Skeleton } from "../../../shared/ui/states";
 import { seatsApi, type HostSession } from "../seats-api";
+import { CheckInForm } from "./check-in-form";
 import "../experiences.css";
 
 const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" });
@@ -27,7 +28,7 @@ export function HostSessions() {
   if (failed) return <ErrorState onRetry={() => void load()} />;
   if (!sessions) return <Skeleton height={160} />;
   if (!sessions.length) return <div className="panel"><h2>Nobody has booked yet</h2><p className="muted">Sessions show up here as soon as the first guest holds a seat.</p><Link className="button secondary" href="/host/experiences">Back to your experiences</Link></div>;
-  return <ul className="host-sessions">{sessions.map((session) => <SessionCard key={session.id} session={session} onChange={() => void load()} />)}</ul>;
+  return <><CheckInForm onLetIn={() => void load()} /><ul className="host-sessions">{sessions.map((session) => <SessionCard key={session.id} session={session} onChange={() => void load()} />)}</ul></>;
 }
 
 export function SessionCard({ session, onChange }: { session: HostSession; onChange: () => void }) {
@@ -53,7 +54,7 @@ export function SessionCard({ session, onChange }: { session: HostSession; onCha
         <div><h2>{session.listing.title}</h2><p><time dateTime={session.startAt}>{when.format(new Date(session.startAt))}</time></p></div>
         {session.cancelled ? <span className="status-pill">Called off</span> : <p className="host-session-count"><strong>{session.confirmedSeats}</strong> of {session.capacity} seats{session.heldSeats > 0 && <small>{session.heldSeats} more on hold</small>}</p>}
       </div>
-      {session.guests.length > 0 && <ul className="guest-rows">{session.guests.map((guest) => <li key={guest.bookingId}><span>{guest.name}</span><span>{guest.guestCount} {guest.guestCount === 1 ? "seat" : "seats"}</span><small>{guest.reference}</small></li>)}</ul>}
+      {session.guests.length > 0 && <ul className="guest-rows">{session.guests.map((guest) => <li key={guest.bookingId}><span>{guest.name}</span><span>{guest.guestCount} {guest.guestCount === 1 ? "seat" : "seats"}</span><small>{guest.checkedInAt ? "✓ Checked in" : guest.reference}</small></li>)}</ul>}
       {!session.cancelled && !asking && new Date(session.startAt) > new Date() && <button type="button" className="link-button" onClick={() => setAsking(true)}>Call off this session</button>}
       {asking && !session.cancelled && (
         <form className="host-session-cancel" onSubmit={cancel}>

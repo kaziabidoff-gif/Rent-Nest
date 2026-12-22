@@ -7,7 +7,7 @@ import { recordAudit } from "../admin/audit";
 
 export async function listAdminBookings() {
   const [bookings, payments] = await Promise.all([
-    prisma.booking.findMany({ take: 200, orderBy: { createdAt: "desc" }, include: { listing: { select: { id: true, title: true } }, customer: { select: { email: true, firstName: true, lastName: true } }, payments: { select: { id: true, amount: true, currency: true, status: true, paymentMethod: true, paymentType: true, createdAt: true, paidAt: true } } } }),
+    prisma.booking.findMany({ omit: { ticketCode: true }, take: 200, orderBy: { createdAt: "desc" }, include: { listing: { select: { id: true, title: true } }, customer: { select: { email: true, firstName: true, lastName: true } }, payments: { select: { id: true, amount: true, currency: true, status: true, paymentMethod: true, paymentType: true, createdAt: true, paidAt: true } } } }),
     prisma.payment.findMany({ take: 200, orderBy: { createdAt: "desc" }, include: { customer: { select: { email: true, firstName: true, lastName: true } }, booking: { select: { bookingReference: true, listing: { select: { title: true } } } }, rentalAgreement: { select: { listing: { select: { title: true } } } }, refunds: { select: { status: true, amount: true } } } }),
   ]);
   return {

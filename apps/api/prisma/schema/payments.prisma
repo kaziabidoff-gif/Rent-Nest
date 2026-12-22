@@ -136,3 +136,19 @@ model Refund {
   @@index([paymentId, status])
   @@map("refunds")
 }
+
+/// A host taking out what is ready. The prototype sends no money, so every row so far is a simulation.
+model Payout {
+  id         String   @id @default(uuid()) @db.Uuid
+  providerId String   @map("provider_id") @db.Uuid
+  amount     Decimal  @db.Decimal(12, 2)
+  currency   String   @default("BDT") @db.Char(3)
+  simulated  Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+
+  @@index([providerId, createdAt])
+  @@map("payouts")
+}

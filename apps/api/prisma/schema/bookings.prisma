@@ -60,9 +60,16 @@ model Booking {
   status             BookingStatus @default(PENDING_PROVIDER)
   providerResponseAt DateTime?     @map("provider_response_at") @db.Timestamptz(6)
   expiresAt          DateTime?     @map("expires_at") @db.Timestamptz(6)
+  /// Shown only to the guest, who reads it out at the meeting place. Issued when an experience booking is confirmed.
+  ticketCode         String?       @unique @map("ticket_code") @db.VarChar(12)
+  /// Percent of the guest's payment kept by the platform, fixed when the booking is confirmed.
+  commissionRate     Decimal?      @map("commission_rate") @db.Decimal(5, 2)
+  checkedInAt        DateTime?     @map("checked_in_at") @db.Timestamptz(6)
+  payoutId           String?       @map("payout_id") @db.Uuid
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  payout        Payout?               @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   listing       Listing               @relation(fields: [listingId], references: [id], onDelete: Restrict)
   session       ExperienceSession?    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   customer      User                  @relation("BookingCustomer", fields: [customerId], references: [id], onDelete: Restrict)
@@ -75,6 +82,7 @@ model Booking {
   @@index([listingId, status, startAt, endAt])
   @@index([status, expiresAt])
   @@index([sessionId, status])
+  @@index([payoutId])
   @@map("bookings")
 }
 
