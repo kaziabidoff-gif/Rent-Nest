@@ -13,6 +13,8 @@ export type QuoteLine = {
 export type QuoteExtra = { id: string; name: string; amount: Prisma.Decimal | string; chargeType: ExtraChargeType; isMandatory: boolean };
 export type QuoteInput = {
   price: Prisma.Decimal | string;
+  /** Experiences: the price is for one guest, whatever the length. */
+  perPerson?: boolean;
   pricingUnit: PricingUnit;
   durationUnit: DurationUnit;
   sessionDurationMinutes: number | null;
@@ -31,6 +33,7 @@ export class QuoteError extends Error {
 const MINUTE_MS = 60_000;
 
 function baseQuantity(input: QuoteInput, minutes: Prisma.Decimal): { unit: QuoteUnit; quantity: Prisma.Decimal } {
+  if (input.perPerson) return { unit: "PERSON", quantity: new Prisma.Decimal(input.guestCount) };
   if (input.pricingUnit === "SESSION") {
     const sessions = input.sessionDurationMinutes ? minutes.div(input.sessionDurationMinutes) : null;
     if (!sessions?.isInteger()) throw new QuoteError("INVALID_SESSION_LENGTH", "The selected time does not match this listing's session length.");

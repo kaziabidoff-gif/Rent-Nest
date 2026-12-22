@@ -20,7 +20,7 @@ export function ExperienceList() {
           <h1>Your experiences</h1>
           <p className="muted">Lead something only you can: a food walk, a craft class, a boat trip. An admin checks each one before it goes live.</p>
         </div>
-        <Link className="button" href="/host/experiences/new">+ New experience</Link>
+        <div className="form-actions"><Link className="button secondary" href="/host/experiences/guests">Who is coming</Link><Link className="button" href="/host/experiences/new">+ New experience</Link></div>
       </div>
       {error && <div className="form-banner error" role="alert">{error}</div>}
       {status === "loading" && <Skeleton height={120} />}

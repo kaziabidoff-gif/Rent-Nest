@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../features/listings/api";
 import { ListingGallery } from "../../../features/listings/components/listing-gallery";
 import { BookingPanel } from "../../../features/availability/components/booking-panel";
-import { ExperienceDates } from "../../../features/experiences/components/experience-dates";
+import { SeatBooking } from "../../../features/experiences/components/seat-booking";
 import { ExperienceDetailsView } from "../../../features/experiences/components/experience-details-view";
 import { InquiryActions } from "../../../features/inquiries/components/inquiry-actions";
 import { VisitRequest } from "../../../features/visits/components/visit-request";
@@ -75,6 +75,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const details = listing.shortTermDetails;
   const experience = listing.experienceDetails;
   const isShortTerm = listing.listingType === "SHORT_TERM";
+  const optionalExtras = listing.extraCharges.filter((charge) => !charge.isMandatory).map((charge) => ({ id: charge.id, name: charge.name, price: `${formatMoney(charge.amount)} ${chargeSuffix(charge.chargeType)}`.trim() }));
 
   return (
     <main className="detail">
@@ -130,8 +131,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             </div>
           )}
           {!experience && <p className="muted">Prices and availability are confirmed by the provider.</p>}
-          {experience ? <ExperienceDates listingId={listing.id} /> : isShortTerm && listing.shortTermDetails ? (
-            <BookingPanel listing={{ id: listing.id, capacity: listing.shortTermDetails.capacity, optionalExtras: listing.extraCharges.filter((charge) => !charge.isMandatory).map((charge) => ({ id: charge.id, name: charge.name, price: `${formatMoney(charge.amount)} ${chargeSuffix(charge.chargeType)}`.trim() })) }} />
+          {experience ? <SeatBooking listing={{ id: listing.id, maxGuests: experience.maxGuests, optionalExtras }} /> : isShortTerm && listing.shortTermDetails ? (
+            <BookingPanel listing={{ id: listing.id, capacity: listing.shortTermDetails.capacity, optionalExtras }} />
           ) : (
             <>
               <h3>Send an inquiry</h3>

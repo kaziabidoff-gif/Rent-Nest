@@ -61,3 +61,9 @@ test("the total always equals the rounded lines", () => {
   assert.equal(result.total.toString(), result.lines[0].amount.add(result.lines[1].amount).toString());
   assert.ok(result.total.decimalPlaces() <= 2);
 });
+
+test("an experience costs its price for each guest, whatever its length", () => {
+  const result = quote(input({ price: "850", perPerson: true, guestCount: 3, endAt: after(120) }));
+  assert.equal(result.total.toString(), "2550");
+  assert.deepEqual([result.lines[0].unit, result.lines[0].quantity.toString()], ["PERSON", "3"]);
+});

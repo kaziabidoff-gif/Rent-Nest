@@ -1,6 +1,7 @@
-import { BookingStatus, VisitStatus, type PrismaClient } from "@prisma/client";
+import { BookingStatus, VisitStatus, type Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../bookings/auth";
+import { sessionSeatsBetween, type SessionSeats } from "../sessions/seats";
 import { buildSlotMonth, buildStayMonth, validateStayDays, type SlotDay, type StayDay } from "./calendar";
 import { addDays, addMonths, datesOfMonth, formatMinutes, instantFor, isDateKey, isMonthKey, type DateKey, type MonthKey } from "./dhaka-time";
 import { MAX_ADVANCE_DAYS, MAX_CALENDAR_SPAN_MONTHS, VISIT_SLOT_MINUTES } from "./engine-config";
@@ -12,6 +13,8 @@ import { buildDaySlots, validateSlotSpan, type Interval } from "./slots";
 import type { BlockInput, WeeklyDay } from "./validation";
 
 const ACTIVE_BOOKINGS: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, BookingStatus.CONFIRMED];
+/** Bookings that hold their time: accepted, waiting for the host, or waiting for a payment that is not overdue. */
+const activeBookings = (now: Date): Prisma.BookingWhereInput => ({ OR: [{ status: { in: ACTIVE_BOOKINGS } }, { status: BookingStatus.AWAITING_PAYMENT, expiresAt: { gt: now } }] });
 const RESERVING_VISITS: VisitStatus[] = [VisitStatus.REQUESTED, VisitStatus.APPROVED, VisitStatus.RESCHEDULE_REQUESTED, VisitStatus.RESCHEDULE_PROPOSED, VisitStatus.CANCELLATION_REQUESTED];
 const VISIT_MS = VISIT_SLOT_MINUTES * 60_000;
 const DAY_MS = 86_400_000;
@@ -40,16 +43,35 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
     return { listing, mode, weekly: weeklyWindows(listing.availabilityRules) };
   }
 
-  async function intervalsBetween(listing: { id: string; listingType: string; provider: { userId: string } }, from: Date, to: Date) {
+  type LoadedListing = Awaited<ReturnType<typeof loadPublishedListing>>["listing"];
+  /** An experience closes a start time when it is full, called off, or cut across by a session of another length. */
+  function closedBySeats(sessions: SessionSeats[], durationMinutes: number) {
+    const sameLength = (session: SessionSeats) => session.endAt.getTime() - session.startAt.getTime() === durationMinutes * 60_000;
+    return { bookings: sessions.filter((session) => !session.cancelled && (session.seatsLeft === 0 || (session.seatsTaken > 0 && !sameLength(session)))), cancelled: sessions.filter((session) => session.cancelled) };
+  }
+
+  async function intervalsBetween(listing: LoadedListing, from: Date, to: Date, now: Date) {
+    if (listing.experienceDetails) {
+      const { maxGuests, durationMinutes } = listing.experienceDetails;
+      const [sessions, blocks] = await Promise.all([
+        sessionSeatsBetween(db, { id: listing.id, maxGuests }, from, to, now),
+        db.blockedPeriod.findMany({ where: { listingId: listing.id, startAt: { lt: to }, endAt: { gt: from } }, select: { startAt: true, endAt: true } }),
+      ]);
+      const { bookings, cancelled } = closedBySeats(sessions, durationMinutes);
+      return { bookings: bookings as Interval[], blocked: [...blocks, ...cancelled] as Interval[], sessions };
+    }
     const [bookings, blocks, visits] = await Promise.all([
-      db.booking.findMany({ where: { listingId: listing.id, status: { in: ACTIVE_BOOKINGS }, startAt: { lt: to }, endAt: { gt: from } }, select: { startAt: true, endAt: true } }),
+      db.booking.findMany({ where: { listingId: listing.id, ...activeBookings(now), startAt: { lt: to }, endAt: { gt: from } }, select: { startAt: true, endAt: true } }),
       db.blockedPeriod.findMany({ where: { listingId: listing.id, startAt: { lt: to }, endAt: { gt: from } }, select: { startAt: true, endAt: true } }),
       listing.listingType === "LONG_TERM"
         ? db.propertyVisit.findMany({ where: { providerId: listing.provider.userId, status: { in: RESERVING_VISITS }, OR: [{ scheduledAt: { lt: to, gt: new Date(from.getTime() - VISIT_MS) } }, { proposedAt: { lt: to, gt: new Date(from.getTime() - VISIT_MS) } }] }, select: { scheduledAt: true, proposedAt: true } })
         : Promise.resolve([]),
     ]);
-    return { bookings: [...bookings, ...visitIntervals(visits)] as Interval[], blocked: blocks as Interval[] };
+    return { bookings: [...bookings, ...visitIntervals(visits)] as Interval[], blocked: blocks as Interval[], sessions: [] as SessionSeats[] };
   }
+
+  /** Experiences stop taking guests some time before the start, so "now" moves forward by that much for them. */
+  const bookableFrom = (listing: LoadedListing, now: Date) => new Date(now.getTime() + (listing.experienceDetails?.cutoffMinutes ?? 0) * 60_000);
 
   function readiness(listing: { provider: { verificationStatus: string } }, weekly: WeeklyWindows) {
     if (listing.provider.verificationStatus !== "VERIFIED") return { open: false, reason: "PROVIDER_NOT_VERIFIED" as const };
@@ -64,8 +86,8 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
       const months = Array.from({ length: span }, (_, index) => addMonths(month, index));
       const first = datesOfMonth(months[0])[0];
       const last = datesOfMonth(months[months.length - 1]).at(-1) as DateKey;
-      const { bookings, blocked } = await intervalsBetween(listing, new Date(instantFor(first).getTime() - DAY_MS), new Date(instantFor(last).getTime() + 2 * DAY_MS));
-      const common = { now, weekly, bookings, blocked, maxAdvanceDays: MAX_ADVANCE_DAYS };
+      const { bookings, blocked } = await intervalsBetween(listing, new Date(instantFor(first).getTime() - DAY_MS), new Date(instantFor(last).getTime() + 2 * DAY_MS), now);
+      const common = { now: bookableFrom(listing, now), weekly, bookings, blocked, maxAdvanceDays: MAX_ADVANCE_DAYS };
       const days: Array<SlotDay | StayDay> = [];
       for (const key of months) {
         days.push(...(mode.mode === "STAYS"
@@ -86,8 +108,11 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
       if (!isDateKey(date)) throw new AvailabilityError(400, "VALIDATION_ERROR", "date must be YYYY-MM-DD.");
       const { listing, mode, weekly } = await loadPublishedListing(listingId);
       if (mode.mode === "STAYS") throw new AvailabilityError(400, "NOT_A_SLOT_LISTING", "This listing is booked by dates, not time slots.");
-      const { bookings, blocked } = await intervalsBetween(listing, instantFor(date), instantFor(addDays(date, 1)));
-      const slots = buildDaySlots(date, { now, weekly, slotMinutes: mode.slotMinutes, bookings, blocked, maxAdvanceDays: MAX_ADVANCE_DAYS });
+      const { bookings, blocked, sessions } = await intervalsBetween(listing, instantFor(date), instantFor(addDays(date, 1)), now);
+      const daySlots = buildDaySlots(date, { now: bookableFrom(listing, now), weekly, slotMinutes: mode.slotMinutes, bookings, blocked, maxAdvanceDays: MAX_ADVANCE_DAYS });
+      const seats = new Map(sessions.map((session) => [session.startAt.toISOString(), session.seatsLeft]));
+      const maxGuests = listing.experienceDetails?.maxGuests;
+      const slots = maxGuests === undefined ? daySlots : daySlots.map((slot) => ({ ...slot, seatsLeft: slot.status === "AVAILABLE" ? seats.get(slot.startAt) ?? maxGuests : 0 }));
       const state = readiness(listing, weekly);
       return { listingId: listing.id, date, timezone: "Asia/Dhaka", slotMinutes: mode.slotMinutes, fixedSession: mode.fixedSession, minUnits: mode.mode === "SLOTS" ? mode.minUnits : null, maxUnits: mode.mode === "SLOTS" ? mode.maxUnits : null, openForBooking: state.open, closedReason: state.reason, slots };
     },
@@ -113,7 +138,7 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
       const rows = days.flatMap((day) => day.windows.map((window) => ({ listingId, dayOfWeek: day.dayOfWeek, startTime: minutesToStoredTime(window.start), endTime: minutesToStoredTime(window.end), isAvailable: true })));
       await db.$transaction([db.availabilityRule.deleteMany({ where: { listingId } }), db.availabilityRule.createMany({ data: rows })]);
       const weekly = weeklyWindows(rows);
-      const future = await db.booking.findMany({ where: { listingId, status: { in: ACTIVE_BOOKINGS }, endAt: { gt: now } }, select: { startAt: true, endAt: true }, take: 500 });
+      const future = await db.booking.findMany({ where: { listingId, ...activeBookings(now), endAt: { gt: now } }, select: { startAt: true, endAt: true }, take: 500 });
       const mode = listing.shortTermDetails ? modeForShortTerm(listing.shortTermDetails) : listing.experienceDetails ? modeForExperience(listing.experienceDetails) : null;
       const outside = future.filter((booking) => !mode ? false : mode.mode === "STAYS" ? validateStayDays(booking.startAt, booking.endAt, weekly) !== null : mode.mode === "SLOTS" ? validateSlotSpan(booking.startAt, booking.endAt, weekly, mode.slotMinutes, mode.fixedSession) !== null : false).length;
       return { ...(await this.getProviderAvailability(user, listingId, now)), warnings: { bookingsOutsideHours: outside } };
@@ -126,7 +151,7 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
       const upcoming = await db.blockedPeriod.count({ where: { listingId, endAt: { gt: now } } });
       if (upcoming >= MAX_UPCOMING_BLOCKS) throw new AvailabilityError(422, "TOO_MANY_BLOCKS", "Remove some old blocked periods before adding more.");
       const [bookings, visits] = await Promise.all([
-        db.booking.count({ where: { listingId, status: { in: ACTIVE_BOOKINGS }, startAt: { lt: input.endAt }, endAt: { gt: input.startAt } } }),
+        db.booking.count({ where: { listingId, ...activeBookings(now), startAt: { lt: input.endAt }, endAt: { gt: input.startAt } } }),
         listing.listingType === "LONG_TERM"
           ? db.propertyVisit.count({ where: { inquiry: { listingId }, status: { in: RESERVING_VISITS }, scheduledAt: { lt: input.endAt, gt: new Date(input.startAt.getTime() - VISIT_MS) } } })
           : Promise.resolve(0),
@@ -170,10 +195,11 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
     async getBookingIcs(user: BookingUser, bookingId: string, now = new Date()) {
       const booking = await db.booking.findFirst({
         where: { id: bookingId, status: BookingStatus.CONFIRMED, OR: [{ customerId: user.id }, ...(isVerifiedProvider(user) ? [{ listing: { provider: { userId: user.id } } }] : [])] },
-        select: { id: true, bookingReference: true, startAt: true, endAt: true, guestCount: true, listing: { select: { title: true, area: true, city: true } } },
+        select: { id: true, bookingReference: true, startAt: true, endAt: true, guestCount: true, listing: { select: { title: true, area: true, city: true, address: true, experienceDetails: { select: { meetingPoint: true } } } } },
       });
       if (!booking) throw new AvailabilityError(404, "BOOKING_NOT_FOUND", "A confirmed booking was not found.");
-      const location = [booking.listing.area, booking.listing.city].filter(Boolean).join(", ");
+      const meeting = booking.listing.experienceDetails ? [booking.listing.experienceDetails.meetingPoint, booking.listing.address] : [];
+      const location = [...meeting, booking.listing.area, booking.listing.city].filter(Boolean).join(", ");
       const text = buildIcs({ uid: `booking-${booking.id}@rentnest`, summary: `${booking.listing.title} (Rent & Nest)`, description: `Booking ${booking.bookingReference}\nGuests: ${booking.guestCount}\nTimes are Asia/Dhaka (UTC+6).`, location, startAt: booking.startAt, endAt: booking.endAt, now });
       return { filename: `rent-nest-${booking.bookingReference}.ics`, text };
     },

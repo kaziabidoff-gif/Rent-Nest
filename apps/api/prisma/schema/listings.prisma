@@ -101,6 +101,7 @@ model Listing {
   availabilityRules AvailabilityRule[]
   blockedPeriods    BlockedPeriod[]
   bookings          Booking[]
+  sessions          ExperienceSession[]
   inquiries         RentalInquiry[]
   reviews           Review[]
   moderationRecords ModerationRecord[]

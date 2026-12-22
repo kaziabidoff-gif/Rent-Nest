@@ -7,7 +7,7 @@ export type MonthKey = string;
 export type DayStatus = "AVAILABLE" | "LIMITED" | "FULL" | "BOOKED" | "BLOCKED" | "CLOSED" | "PAST" | "OUT_OF_RANGE";
 export type CalendarDay = { date: DateKey; status: DayStatus; openSlots?: number; totalSlots?: number };
 export type SlotStatus = "AVAILABLE" | "BOOKED" | "BLOCKED" | "PAST" | "OUT_OF_RANGE";
-export type Slot = { startAt: string; endAt: string; startMinutes: number; status: SlotStatus };
+export type Slot = { startAt: string; endAt: string; startMinutes: number; status: SlotStatus; /** Experiences only: free seats at this time. */ seatsLeft?: number };
 
 /** Bangladesh's week starts on Saturday: Sat Sun Mon Tue Wed Thu Fri. Values are JS weekdays (0 = Sunday). */
 export const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5] as const;

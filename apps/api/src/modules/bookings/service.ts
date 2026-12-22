@@ -7,26 +7,34 @@ import { latestBookableStart, validateSlotSpan } from "../availability/slots";
 import { localMinutesAfterMidnight } from "../availability/time-rules";
 import { prisma } from "../../core/db";
 import { quote, QuoteError, serializeQuoteLine } from "../pricing/quote";
+import { expireHolds, lockSession, returnSeats } from "../sessions/seats";
 import type { BookingUser } from "./auth";
 import { isBookingConflict } from "./conflict";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./rules";
 
-const activeStatuses: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, BookingStatus.CONFIRMED];
-const bookingInclude = {
-  listing: { select: { id: true, title: true, city: true, area: true, price: true, currency: true, provider: { select: { userId: true } } } },
+const activeStatuses: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED];
+const cancellableStatuses: BookingStatus[] = activeStatuses;
+export const bookingInclude = {
+  listing: { select: { id: true, title: true, city: true, area: true, price: true, currency: true, address: true, listingType: true, experienceDetails: { select: { meetingPoint: true } }, provider: { select: { userId: true } } } },
   customer: { select: { id: true, firstName: true, lastName: true } },
   lines: { orderBy: { position: "asc" as const } },
   cancellations: { orderBy: { requestedAt: "desc" as const }, take: 1, select: { id: true, reason: true, status: true, decisionNote: true, requestedAt: true, decidedAt: true } },
 };
-type BookingResult = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
+export type BookingResult = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
 
 export class BookingError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 
-function serialize(booking: BookingResult, includeCustomer = false) {
+/** The meeting place is private until the booking is confirmed, for the guest as for everyone else. */
+function meetingPlace({ status, listing }: BookingResult) {
+  if (!listing.experienceDetails || (status !== BookingStatus.CONFIRMED && status !== BookingStatus.COMPLETED)) return null;
+  return { address: listing.address, meetingPoint: listing.experienceDetails.meetingPoint };
+}
+
+export function serialize(booking: BookingResult, includeCustomer = false) {
   const { listing, customer, lines, idempotencyKey: _idempotencyKey, ...data } = booking;
-  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, price: listing.price.toString(), currency: listing.currency }, ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
+  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, listingType: listing.listingType, price: listing.price.toString(), currency: listing.currency }, meetingPlace: meetingPlace(booking), ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
 }
 function overlapConflict(message = "This time is no longer available."): never { throw new BookingError(409, "BOOKING_PERIOD_UNAVAILABLE", message); }
 function matchesConfiguredTime(value: Date, configured: Date | null) { return !configured || localMinutesAfterMidnight(value) === configured.getUTCHours() * 60 + configured.getUTCMinutes(); }
@@ -111,7 +119,10 @@ export async function createBooking(user: BookingUser, input: QuoteRequest, idem
 export async function listBookings(user: BookingUser, providerView = false) {
   if (providerView && !isVerifiedProvider(user)) throw new BookingError(403, "FORBIDDEN", "A verified provider account is required.");
   if (!providerView && !user.roles.includes(UserRole.CUSTOMER)) throw new BookingError(403, "FORBIDDEN", "A customer role is required.");
-  const where = providerView ? { listing: { provider: { userId: user.id } } } : { customerId: user.id };
+  // Seats someone picked and then swapped or dropped before paying are noise: guests don't see swapped holds, hosts see no unpaid ones.
+  const swappedHold: Prisma.BookingWhereInput = { sessionId: { not: null }, status: BookingStatus.CANCELLED, cancellations: { none: {} } };
+  const unpaidHold: Prisma.BookingWhereInput = { sessionId: { not: null }, status: { in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.EXPIRED] } };
+  const where: Prisma.BookingWhereInput = providerView ? { listing: { provider: { userId: user.id } }, NOT: [swappedHold, unpaidHold] } : { customerId: user.id, NOT: swappedHold };
   const bookings = await prisma.booking.findMany({ where, include: bookingInclude, orderBy: { createdAt: "desc" }, take: 100 });
   return bookings.map((booking) => serialize(booking, providerView));
 }
@@ -132,13 +143,16 @@ export async function cancelBooking(user: BookingUser, id: string, reason?: stri
   const booking = await prisma.booking.findFirst({ where: { id, customerId: user.id }, include: bookingInclude });
   if (!booking) throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found.");
   const now = new Date();
-  if ((booking.status !== BookingStatus.PENDING_PROVIDER && booking.status !== BookingStatus.CONFIRMED) || booking.startAt <= now || (booking.status === BookingStatus.PENDING_PROVIDER && booking.expiresAt && booking.expiresAt <= now)) throw new BookingError(409, "CANCELLATION_NOT_ALLOWED", "This booking can no longer be cancelled.");
+  if (!cancellableStatuses.includes(booking.status) || booking.startAt <= now || (booking.status !== BookingStatus.CONFIRMED && booking.expiresAt && booking.expiresAt <= now)) throw new BookingError(409, "CANCELLATION_NOT_ALLOWED", "This booking can no longer be cancelled.");
   if (!canTransitionBooking(booking.status, BookingStatus.CANCELLED)) throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This booking cannot transition to cancelled.");
   const updated = await prisma.$transaction(async (tx) => {
-    const changed = await tx.booking.updateMany({ where: { id, customerId: user.id, status: booking.status, startAt: { gt: now }, ...(booking.status === BookingStatus.PENDING_PROVIDER ? { expiresAt: { gt: now } } : {}) }, data: { status: BookingStatus.CANCELLED, expiresAt: null } });
+    if (booking.sessionId) await lockSession(tx, booking.sessionId);
+    const changed = await tx.booking.updateMany({ where: { id, customerId: user.id, status: booking.status, startAt: { gt: now }, ...(booking.status !== BookingStatus.CONFIRMED ? { expiresAt: { gt: now } } : {}) }, data: { status: BookingStatus.CANCELLED, expiresAt: null } });
     if (!changed.count) throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This booking has already changed.");
+    if (booking.sessionId) await returnSeats(tx, booking.sessionId, booking.guestCount);
     await tx.bookingCancellation.create({ data: { bookingId: id, requestedBy: user.id, reason: reason ?? null, status: CancellationStatus.COMPLETED, decisionNote: "Customer cancellation before start; no fee or refund applies.", decidedAt: now } });
-    await tx.notification.createMany({ data: [{ userId: booking.customerId, title: "Booking cancelled", message: `Your booking for ${booking.listing.title} has been cancelled.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }, { userId: booking.listing.provider.userId, title: "Booking cancelled", message: `A customer cancelled their booking for ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }] });
+    // The host never heard about an unpaid hold, so dropping one is silent.
+    if (booking.status !== BookingStatus.AWAITING_PAYMENT) await tx.notification.createMany({ data: [{ userId: booking.customerId, title: "Booking cancelled", message: `Your booking for ${booking.listing.title} has been cancelled.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }, { userId: booking.listing.provider.userId, title: "Booking cancelled", message: `A customer cancelled their booking for ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }] });
     return tx.booking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
   });
   return serialize(updated);
@@ -164,6 +178,7 @@ export async function decideBooking(user: BookingUser, id: string, decision: "ap
 
 export async function expireAndCompleteBookings() {
   const now = new Date();
+  await expireHolds(now);
   const expired = await prisma.booking.findMany({ where: { status: BookingStatus.PENDING_PROVIDER, expiresAt: { lte: now } }, select: { id: true, customerId: true, listing: { select: { title: true, provider: { select: { userId: true } } } } } });
   for (const booking of expired) await prisma.$transaction(async (tx) => {
     if (!canTransitionBooking(BookingStatus.PENDING_PROVIDER, BookingStatus.EXPIRED)) return;

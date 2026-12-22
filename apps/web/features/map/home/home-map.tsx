@@ -8,7 +8,7 @@ import { Icon } from "../../../shared/ui/icons/icon";
 import { coverImageUrl, formatLocation } from "../../listings/api";
 import { formatMoney, priceSuffix } from "../../listings/listing-format";
 import { boundsAround } from "../components/geo";
-import { pinGlyph } from "../components/price-pin";
+import { pinGlyph } from "../components/pin-glyph";
 import type { MapTarget } from "./home-map-canvas";
 import { HOME_KINDS, HOME_MAP_LIMIT, LAUNCH_AREAS, LAUNCH_BOX, homeListHref, type HomeKind, type LaunchArea } from "./home-map-query";
 import { useHomeMap } from "./use-home-map";

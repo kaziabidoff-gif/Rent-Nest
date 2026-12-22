@@ -4,25 +4,13 @@ import type { AuthenticatedRequest } from "../auth/types";
 import { availabilityService } from "../availability/service";
 import { sendAvailabilityError } from "../availability/routes";
 import { requireBookingRole, requireBookingUser, type BookingUser } from "./auth";
-import { BookingError, cancelBooking, createBooking, decideBooking, expireAndCompleteBookings, getAvailability, getBooking, listBookings } from "./service";
+import { parseDate, parseExtraIds, sendError } from "./http";
+import { cancelBooking, createBooking, decideBooking, expireAndCompleteBookings, getAvailability, getBooking, listBookings } from "./service";
 
 const router = Router();
 export const availabilityRouter = Router();
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function sendError(res: import("express").Response, error: unknown) {
-  if (error instanceof BookingError) return res.status(error.status).json({ success: false, error: { code: error.code, message: error.message } });
-  if (error instanceof Error && "code" in error && error.code === "P2002") return res.status(409).json({ success: false, error: { code: "REQUEST_CONFLICT", message: "This booking request has already been submitted." } });
-  return res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." } });
-}
-function parseDate(value: unknown) { return typeof value === "string" && value.length < 40 && !Number.isNaN(Date.parse(value)) ? new Date(value) : null; }
-const MAX_EXTRA_IDS = 20;
-/** null = not a valid list; an absent value means no optional extras were chosen. */
-function parseExtraIds(value: unknown): string[] | null {
-  if (value === undefined || value === "") return [];
-  const ids: unknown = typeof value === "string" ? value.split(",") : value;
-  return Array.isArray(ids) && ids.length <= MAX_EXTRA_IDS && ids.every((id) => typeof id === "string" && uuidPattern.test(id)) ? ids : null;
-}
 function pathId(value: string | string[]) { return typeof value === "string" ? value : ""; }
 function providerOnly(_req: AuthenticatedRequest, res: import("express").Response, next: import("express").NextFunction) {
   const user = res.locals.bookingUser as BookingUser | undefined;

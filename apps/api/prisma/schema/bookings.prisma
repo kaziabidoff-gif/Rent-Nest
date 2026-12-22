@@ -49,6 +49,8 @@ model Booking {
   bookingReference   String        @unique @map("booking_reference") @db.VarChar(40)
   idempotencyKey     String?       @unique @map("idempotency_key") @db.VarChar(64)
   listingId          String        @map("listing_id") @db.Uuid
+  /// Set only for experiences: the shared session these seats belong to.
+  sessionId          String?       @map("session_id") @db.Uuid
   customerId         String        @map("customer_id") @db.Uuid
   startAt            DateTime      @map("start_at") @db.Timestamptz(6)
   endAt              DateTime      @map("end_at") @db.Timestamptz(6)
@@ -62,6 +64,7 @@ model Booking {
   updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   listing       Listing               @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  session       ExperienceSession?    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   customer      User                  @relation("BookingCustomer", fields: [customerId], references: [id], onDelete: Restrict)
   cancellations BookingCancellation[]
   payments      Payment[]
@@ -71,7 +74,27 @@ model Booking {
   @@index([customerId, status, createdAt])
   @@index([listingId, status, startAt, endAt])
   @@index([status, expiresAt])
+  @@index([sessionId, status])
   @@map("bookings")
+}
+
+/// One start time of an experience, created when the first guest books it. `seatsTaken` counts held and confirmed seats.
+model ExperienceSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  listingId   String    @map("listing_id") @db.Uuid
+  startAt     DateTime  @map("start_at") @db.Timestamptz(6)
+  endAt       DateTime  @map("end_at") @db.Timestamptz(6)
+  capacity    Int
+  seatsTaken  Int       @default(0) @map("seats_taken")
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing  Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+
+  @@unique([listingId, startAt])
+  @@map("experience_sessions")
 }
 
 /// Price breakdown saved when the booking is made, so later price changes never alter it.

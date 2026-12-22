@@ -33,6 +33,7 @@ export async function apiEnvelope<T, Extra extends object = object>(path: string
       ...init,
       cache: "no-store",
       headers: {
+        ...(init.headers as Record<string, string> | undefined),
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },

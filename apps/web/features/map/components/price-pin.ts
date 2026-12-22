@@ -1,16 +1,9 @@
 import L from "leaflet";
 import type { Listing } from "../../listings/api";
-import { iconSvg, type IconName } from "../../../shared/ui/icons/icon-paths";
+import { iconSvg } from "../../../shared/ui/icons/icon-paths";
 import { shortPrice } from "../../listings/listing-format";
+import { pinGlyph } from "./pin-glyph";
 import "./map-pins.css";
-
-/** One icon per kind of place, matching the discovery tiles: home, experience, stay, venue. */
-export function pinGlyph(listing: Pick<Listing, "listingType" | "shortTermDetails">): IconName {
-  if (listing.listingType === "LONG_TERM") return "home";
-  if (listing.listingType === "EXPERIENCE") return "spark";
-  const category = listing.shortTermDetails?.category;
-  return category === "SHORT_STAY_FLAT" || category === "RESORT" ? "stay" : "venue";
-}
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char);
 

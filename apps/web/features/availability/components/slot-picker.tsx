@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { useT } from "../../../shared/i18n/provider";
-import { localeFor } from "../../../shared/i18n";
+import { formatNumber, localeFor } from "../../../shared/i18n";
 import { groupSlots, type Slot } from "../calendar-math";
 
 type Props = {
@@ -43,6 +43,7 @@ export function SlotPicker({ slots, selected, onSelect, status, onRetry, showRan
                 <label key={slot.startAt} className={`slot-chip${free ? "" : " is-taken"}${selected === slot.startAt ? " is-chosen" : ""}`}>
                   <input type="radio" name={name} value={slot.startAt} disabled={!free} checked={selected === slot.startAt} onChange={() => onSelect(slot.startAt)} />
                   <span className="slot-time">{label}</span>
+                  {free && slot.seatsLeft !== undefined && <span className="slot-state">{t(slot.seatsLeft === 1 ? "exp.seatLeft" : "exp.seatsLeft", { n: formatNumber(lang, slot.seatsLeft) })}</span>}
                   {!free && <span className="slot-state">{t(`avail.status.${slot.status === "BLOCKED" ? "BLOCKED" : "BOOKED"}` as never)}</span>}
                 </label>
               );
