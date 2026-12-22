@@ -7,6 +7,7 @@ import { latestBookableStart, validateSlotSpan } from "../availability/slots";
 import { localMinutesAfterMidnight } from "../availability/time-rules";
 import { prisma } from "../../core/db";
 import { quote, QuoteError, serializeQuoteLine } from "../pricing/quote";
+import { guestRefundShare, paymentSummary, refundBooking } from "../payments/refunds";
 import { expireHolds, lockSession, returnSeats } from "../sessions/seats";
 import type { BookingUser } from "./auth";
 import { isBookingConflict } from "./conflict";
@@ -19,7 +20,8 @@ export const bookingInclude = {
   customer: { select: { id: true, firstName: true, lastName: true } },
   lines: { orderBy: { position: "asc" as const } },
   cancellations: { orderBy: { requestedAt: "desc" as const }, take: 1, select: { id: true, reason: true, status: true, decisionNote: true, requestedAt: true, decidedAt: true } },
-};
+  payments: { where: { paidAt: { not: null } }, select: { amount: true, refunds: { select: { amount: true, status: true } } } },
+} satisfies Prisma.BookingInclude;
 export type BookingResult = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
 
 export class BookingError extends Error {
@@ -33,8 +35,8 @@ function meetingPlace({ status, listing }: BookingResult) {
 }
 
 export function serialize(booking: BookingResult, includeCustomer = false) {
-  const { listing, customer, lines, idempotencyKey: _idempotencyKey, ...data } = booking;
-  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, listingType: listing.listingType, price: listing.price.toString(), currency: listing.currency }, meetingPlace: meetingPlace(booking), ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
+  const { listing, customer, lines, payments, idempotencyKey: _idempotencyKey, ...data } = booking;
+  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, listingType: listing.listingType, price: listing.price.toString(), currency: listing.currency }, meetingPlace: meetingPlace(booking), payment: paymentSummary(payments), ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
 }
 function overlapConflict(message = "This time is no longer available."): never { throw new BookingError(409, "BOOKING_PERIOD_UNAVAILABLE", message); }
 function matchesConfiguredTime(value: Date, configured: Date | null) { return !configured || localMinutesAfterMidnight(value) === configured.getUTCHours() * 60 + configured.getUTCMinutes(); }
@@ -150,7 +152,8 @@ export async function cancelBooking(user: BookingUser, id: string, reason?: stri
     const changed = await tx.booking.updateMany({ where: { id, customerId: user.id, status: booking.status, startAt: { gt: now }, ...(booking.status !== BookingStatus.CONFIRMED ? { expiresAt: { gt: now } } : {}) }, data: { status: BookingStatus.CANCELLED, expiresAt: null } });
     if (!changed.count) throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This booking has already changed.");
     if (booking.sessionId) await returnSeats(tx, booking.sessionId, booking.guestCount);
-    await tx.bookingCancellation.create({ data: { bookingId: id, requestedBy: user.id, reason: reason ?? null, status: CancellationStatus.COMPLETED, decisionNote: "Customer cancellation before start; no fee or refund applies.", decidedAt: now } });
+    const refund = await refundBooking(tx, id, guestRefundShare(booking.startAt, now), "The guest cancelled.");
+    await tx.bookingCancellation.create({ data: { bookingId: id, requestedBy: user.id, reason: reason ?? null, status: CancellationStatus.COMPLETED, decisionNote: refund ? `Customer cancellation before start; BDT ${refund.toString()} to be refunded.` : "Customer cancellation before start; no fee or refund applies.", decidedAt: now } });
     // The host never heard about an unpaid hold, so dropping one is silent.
     if (booking.status !== BookingStatus.AWAITING_PAYMENT) await tx.notification.createMany({ data: [{ userId: booking.customerId, title: "Booking cancelled", message: `Your booking for ${booking.listing.title} has been cancelled.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }, { userId: booking.listing.provider.userId, title: "Booking cancelled", message: `A customer cancelled their booking for ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }] });
     return tx.booking.findUniqueOrThrow({ where: { id }, include: bookingInclude });

@@ -25,9 +25,47 @@ enum PaymentMethod {
   CASH
 }
 
+enum CheckoutStatus {
+  PENDING
+  PAID
+  /// Paid, but the bookings could not be given, so the money goes back.
+  REFUND_DUE
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+/// One visit to the payment gateway. It can pay for several bookings, each with its own Payment.
+model Checkout {
+  id                String         @id @default(uuid()) @db.Uuid
+  customerId        String         @map("customer_id") @db.Uuid
+  /// Our reference at the gateway (`tran_id`, at most 30 characters).
+  transactionId     String         @unique @map("transaction_id") @db.VarChar(30)
+  gatewayName       String         @map("gateway_name") @db.VarChar(50)
+  gatewaySessionKey String?        @map("gateway_session_key") @db.VarChar(191)
+  /// The bank's reference, needed to send money back.
+  bankTransactionId String?        @map("bank_transaction_id") @db.VarChar(191)
+  amount            Decimal        @db.Decimal(12, 2)
+  currency          String         @default("BDT") @db.Char(3)
+  status            CheckoutStatus @default(PENDING)
+  paidAt            DateTime?      @map("paid_at") @db.Timestamptz(6)
+  checkedAt         DateTime?      @map("checked_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer User           @relation("CheckoutCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  payments Payment[]
+  events   PaymentEvent[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+  @@map("checkouts")
+}
+
 model Payment {
   id                String  @id @default(uuid()) @db.Uuid
   bookingId         String? @map("booking_id") @db.Uuid
+  checkoutId        String? @map("checkout_id") @db.Uuid
   rentalAgreementId String? @map("rental_agreement_id") @db.Uuid
   customerId        String  @map("customer_id") @db.Uuid
 
@@ -49,6 +87,7 @@ model Payment {
 
   booking         Booking?         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   rentalAgreement RentalAgreement? @relation(fields: [rentalAgreementId], references: [id], onDelete: Restrict)
+  checkout        Checkout?        @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
   customer        User             @relation("PaymentCustomer", fields: [customerId], references: [id], onDelete: Restrict)
   cashRecordedBy  User?            @relation("CashPaymentRecorder", fields: [cashRecordedById], references: [id], onDelete: Restrict)
 
@@ -60,21 +99,25 @@ model Payment {
   @@index([rentalAgreementId, status])
   @@index([customerId, createdAt])
   @@index([cashRecordedById])
+  @@index([checkoutId])
   @@map("payments")
 }
 
 model PaymentEvent {
   id             String    @id @default(uuid()) @db.Uuid
-  paymentId      String    @map("payment_id") @db.Uuid
+  paymentId      String?   @map("payment_id") @db.Uuid
+  checkoutId     String?   @map("checkout_id") @db.Uuid
   gatewayEventId String    @unique @map("gateway_event_id") @db.VarChar(191)
   eventType      String    @map("event_type") @db.VarChar(100)
   payload        Json      @db.JsonB
   processedAt    DateTime? @map("processed_at") @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  payment  Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  checkout Checkout? @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
 
   @@index([paymentId, createdAt])
+  @@index([checkoutId])
   @@map("payment_events")
 }
 

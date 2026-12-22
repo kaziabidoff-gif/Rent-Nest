@@ -40,6 +40,7 @@ model User {
   notifications            Notification[]
   notificationPreference   NotificationPreference?
   payments                 Payment[]               @relation("PaymentCustomer")
+  checkouts                Checkout[]              @relation("CheckoutCustomer")
   moderationRecords        ModerationRecord[]      @relation("ModerationAdmin")
   adminAuditLogs           AdminAuditLog[]         @relation("AdminAuditAdmin")
   aiActivityLogs           AiActivityLog[]

@@ -13,6 +13,7 @@ import hostRoutes from "./host/routes";
 import inquiryRoutes from "./inquiries/routes";
 import amenityRoutes from "./listings/amenity-routes";
 import listingRoutes from "./listings/routes";
+import { checkoutRouter, paymentRouter } from "./payments/routes";
 import providerListingRoutes from "./listings/provider-routes";
 import locationRoutes from "./locations/routes";
 import matchingRoutes from "./matching/routes";
@@ -34,6 +35,8 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/listings", seatCheckRouter],
   ["/api/v1/provider/sessions", hostSessionRouter],
   ["/api/v1/bookings", seatBookingRouter],
+  ["/api/v1/checkouts", checkoutRouter],
+  ["/api/v1/payments", paymentRouter],
   ["/api/v1/listings", createPublicAvailabilityRouter()],
   ["/api/v1/bookings", bookingRoutes],
   ["/api/v1", publicReviewRouter],

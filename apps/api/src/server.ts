@@ -2,11 +2,13 @@ import "dotenv/config";
 import app from "./app";
 import { prisma } from "./core/db";
 import { runBookingLifecycle } from "./modules/bookings/routes";
+import { recheckOpenCheckouts } from "./modules/payments/service";
 
 const PORT = Number(process.env.PORT) || 4000;
 
 const bookingLifecycle = setInterval(() => {
   void runBookingLifecycle().catch((error) => console.error("Booking lifecycle update failed", error));
+  void recheckOpenCheckouts().catch((error) => console.error("Payment check failed", error));
 }, 60_000);
 bookingLifecycle.unref();
 void runBookingLifecycle().catch((error) => console.error("Booking lifecycle update failed", error));

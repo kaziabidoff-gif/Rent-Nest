@@ -5,7 +5,8 @@ import { MAX_ADVANCE_DAYS } from "../availability/engine-config";
 import { hasAnyHours, weeklyWindows } from "../availability/rules";
 import { latestBookableStart, validateSlotSpan } from "../availability/slots";
 import type { BookingUser } from "../bookings/auth";
-import { bookingInclude, BookingError, serialize } from "../bookings/service";
+import { bookingInclude, BookingError, serialize, type BookingResult } from "../bookings/service";
+import { refundBooking } from "../payments/refunds";
 import { quote, QuoteError, serializeQuoteLine } from "../pricing/quote";
 import { expireSessionHolds, HOLD_MINUTES, lockSession, returnSeats, SEAT_TRANSACTION, sessionSeatsBetween, takeSeats } from "./seats";
 
@@ -103,16 +104,21 @@ export async function holdSeats(user: BookingUser, input: SeatRequest, idempoten
   }
 }
 
-/** Turns a hold into a booking. The caller has already established that it is paid for. */
-export async function confirmHold(tx: Prisma.TransactionClient, bookingId: string, now: Date) {
+/** Tells the guest and the host that seats are confirmed. */
+export async function announceConfirmed(tx: Prisma.TransactionClient, booking: BookingResult) {
+  await tx.notification.createMany({ data: [
+    { userId: booking.customerId, title: "Booking confirmed", message: `Your seats for ${booking.listing.title} are confirmed.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: booking.id },
+    { userId: booking.listing.provider.userId, title: "New guests", message: `${booking.guestCount} ${booking.guestCount === 1 ? "guest" : "guests"} joined ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: booking.id },
+  ] });
+}
+
+/** Turns a hold into a booking when no payment is involved. Paid checkouts are settled in the payments module. */
+async function confirmHold(tx: Prisma.TransactionClient, bookingId: string, now: Date) {
   const booking = await tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude });
   if (booking.sessionId) await lockSession(tx, booking.sessionId);
   const changed = await tx.booking.updateMany({ where: { id: bookingId, status: BookingStatus.AWAITING_PAYMENT, expiresAt: { gt: now } }, data: { status: BookingStatus.CONFIRMED, expiresAt: null } });
   if (!changed.count) throw new BookingError(409, "HOLD_EXPIRED", "These seats are no longer held for you. Choose a time again.");
-  await tx.notification.createMany({ data: [
-    { userId: booking.customerId, title: "Booking confirmed", message: `Your seats for ${booking.listing.title} are confirmed.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: bookingId },
-    { userId: booking.listing.provider.userId, title: "New guests", message: `${booking.guestCount} ${booking.guestCount === 1 ? "guest" : "guests"} joined ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: bookingId },
-  ] });
+  await announceConfirmed(tx, booking);
   return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude });
 }
 
@@ -164,6 +170,7 @@ export async function cancelSession(user: BookingUser, sessionId: string, reason
     if (!changed.count) throw new BookingError(409, "SESSION_CANCELLED", "This session is already cancelled.");
     const bookings = await tx.booking.findMany({ where: { sessionId, status: { in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED] } }, select: { id: true, customerId: true } });
     await tx.booking.updateMany({ where: { id: { in: bookings.map((booking) => booking.id) } }, data: { status: BookingStatus.CANCELLED, expiresAt: null } });
+    for (const booking of bookings) await refundBooking(tx, booking.id, 1, "The host cancelled the session.");
     await tx.bookingCancellation.createMany({ data: bookings.map((booking) => ({ bookingId: booking.id, requestedBy: user.id, reason, status: CancellationStatus.COMPLETED, decisionNote: "Cancelled by the host.", decidedAt: now })) });
     await tx.notification.createMany({ data: bookings.map((booking) => ({ userId: booking.customerId, title: "The host cancelled", message: `${owned.listing.title} will not run at the time you booked. Reason: ${reason}`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: booking.id })) });
     return { id: sessionId, cancelledBookings: bookings.length };
