@@ -9,10 +9,11 @@ import {
   CATEGORY_LABELS,
   CHARGE_TYPE_LABELS,
   DURATION_UNIT_LABELS,
+  DURATION_UNITS_BY_PRICING_UNIT,
   MAX_DURATION_BY_UNIT,
   PRICING_UNIT_LABELS,
 } from "../../listings/listing-format";
-import { type ChargeRow, type FormState, type Intent, type VenueFormProps, CATEGORY_OPTIONS, PRICING_OPTIONS, DURATION_OPTIONS, CHARGE_OPTIONS, emptyState, stateFromListing, toPayload } from "./venue-form-state";
+import { type ChargeRow, type FormState, type Intent, type VenueFormProps, CATEGORY_OPTIONS, PRICING_OPTIONS, CHARGE_OPTIONS, emptyState, stateFromListing, toPayload } from "./venue-form-state";
 import { FieldError } from "./field-error";
 
 
@@ -48,6 +49,15 @@ export function VenueForm(props: VenueFormProps) {
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setState((current) => ({ ...current, [key]: value }));
+  }
+
+  /** Keeps the duration unit one the new price can be charged by; the API refuses other pairs. */
+  function updatePricingUnit(pricingUnit: PricingUnit) {
+    setState((current) => {
+      const allowed = DURATION_UNITS_BY_PRICING_UNIT[pricingUnit];
+      if (allowed.includes(current.durationUnit)) return { ...current, pricingUnit };
+      return { ...current, pricingUnit, durationUnit: allowed[0], minimumDuration: "1", maximumDuration: "" };
+    });
   }
 
   function updateCharge(key: number, changes: Partial<ChargeRow>) {
@@ -177,7 +187,7 @@ export function VenueForm(props: VenueFormProps) {
           </div>
           <div>
             <label htmlFor="pricingUnit">Charged</label>
-            <select id="pricingUnit" value={state.pricingUnit} onChange={(e) => update("pricingUnit", e.target.value as PricingUnit)}>
+            <select id="pricingUnit" value={state.pricingUnit} onChange={(e) => updatePricingUnit(e.target.value as PricingUnit)}>
               {PRICING_OPTIONS.map((unit) => <option key={unit} value={unit}>{PRICING_UNIT_LABELS[unit]}</option>)}
             </select>
             <FieldError issues={issues} field="pricingUnit" />
@@ -248,23 +258,26 @@ export function VenueForm(props: VenueFormProps) {
           <div>
             <label htmlFor="durationUnit">Booking duration measured in</label>
             <select id="durationUnit" value={state.durationUnit} onChange={(e) => update("durationUnit", e.target.value as DurationUnit)}>
-              {DURATION_OPTIONS.map((unit) => <option key={unit} value={unit}>{DURATION_UNIT_LABELS[unit]}</option>)}
+              {DURATION_UNITS_BY_PRICING_UNIT[state.pricingUnit].map((unit) => <option key={unit} value={unit}>{DURATION_UNIT_LABELS[unit]}</option>)}
             </select>
+            <FieldError issues={issues} field="durationUnit" />
           </div>
         </div>
-        <div className="form-row">
-          <div>
-            <label htmlFor="minimumDuration">Minimum ({durationWord})</label>
-            <input id="minimumDuration" required type="number" min={1} max={maxDuration} step={1} value={state.minimumDuration} onChange={(e) => update("minimumDuration", e.target.value)} />
-            <FieldError issues={issues} field="minimumDuration" />
+        {state.pricingUnit === "SESSION" ? <p className="hint">Guests book one session at a time, using the session length above.</p> : (
+          <div className="form-row">
+            <div>
+              <label htmlFor="minimumDuration">Minimum ({durationWord})</label>
+              <input id="minimumDuration" required type="number" min={1} max={maxDuration} step={1} value={state.minimumDuration} onChange={(e) => update("minimumDuration", e.target.value)} />
+              <FieldError issues={issues} field="minimumDuration" />
+            </div>
+            <div>
+              <label htmlFor="maximumDuration">Maximum ({durationWord})</label>
+              <input id="maximumDuration" required type="number" min={1} max={maxDuration} step={1} value={state.maximumDuration} onChange={(e) => update("maximumDuration", e.target.value)} aria-describedby="maximumDuration-hint" />
+              <p className="hint" id="maximumDuration-hint">Up to 2 days ({maxDuration} {durationWord}).</p>
+              <FieldError issues={issues} field="maximumDuration" />
+            </div>
           </div>
-          <div>
-            <label htmlFor="maximumDuration">Maximum ({durationWord})</label>
-            <input id="maximumDuration" required type="number" min={1} max={maxDuration} step={1} value={state.maximumDuration} onChange={(e) => update("maximumDuration", e.target.value)} aria-describedby="maximumDuration-hint" />
-            <p className="hint" id="maximumDuration-hint">Up to 2 days ({maxDuration} {durationWord}).</p>
-            <FieldError issues={issues} field="maximumDuration" />
-          </div>
-        </div>
+        )}
         <div className="form-row">
           <div>
             <label htmlFor="checkInTime">Check-in / start time (optional)</label>

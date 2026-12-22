@@ -1,4 +1,4 @@
-import { BookingStatus, CancellationStatus, NotificationType, Prisma, UserRole } from "@prisma/client";
+import { BookingStatus, CancellationStatus, NotificationType, PricingUnit, Prisma, UserRole } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { validateStayDays } from "../availability/calendar";
 import { DEFAULT_SLOT_MINUTES, MAX_ADVANCE_DAYS } from "../availability/engine-config";
@@ -6,6 +6,7 @@ import { hasAnyHours, weeklyWindows } from "../availability/rules";
 import { latestBookableStart, validateSlotSpan } from "../availability/slots";
 import { localMinutesAfterMidnight } from "../availability/time-rules";
 import { prisma } from "../../core/db";
+import { quote, QuoteError, serializeQuoteLine } from "../pricing/quote";
 import type { BookingUser } from "./auth";
 import { isBookingConflict } from "./conflict";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./rules";
@@ -14,6 +15,7 @@ const activeStatuses: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, Booking
 const bookingInclude = {
   listing: { select: { id: true, title: true, city: true, area: true, price: true, currency: true, provider: { select: { userId: true } } } },
   customer: { select: { id: true, firstName: true, lastName: true } },
+  lines: { orderBy: { position: "asc" as const } },
   cancellations: { orderBy: { requestedAt: "desc" as const }, take: 1, select: { id: true, reason: true, status: true, decisionNote: true, requestedAt: true, decidedAt: true } },
 };
 type BookingResult = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
@@ -23,8 +25,8 @@ export class BookingError extends Error {
 }
 
 function serialize(booking: BookingResult, includeCustomer = false) {
-  const { listing, customer, idempotencyKey: _idempotencyKey, ...data } = booking;
-  return { ...data, totalPrice: booking.totalPrice.toString(), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, price: listing.price.toString(), currency: listing.currency }, ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
+  const { listing, customer, lines, idempotencyKey: _idempotencyKey, ...data } = booking;
+  return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, price: listing.price.toString(), currency: listing.currency }, ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
 }
 function overlapConflict(message = "This time is no longer available."): never { throw new BookingError(409, "BOOKING_PERIOD_UNAVAILABLE", message); }
 function matchesConfiguredTime(value: Date, configured: Date | null) { return !configured || localMinutesAfterMidnight(value) === configured.getUTCHours() * 60 + configured.getUTCMinutes(); }
@@ -32,7 +34,7 @@ function matchesConfiguredTime(value: Date, configured: Date | null) { return !c
 async function checkAvailability(listingId: string, startAt: Date, endAt: Date) {
   if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || startAt >= endAt) throw new BookingError(400, "VALIDATION_ERROR", "Check-out must be later than check-in.");
   if (startAt <= new Date()) throw new BookingError(400, "VALIDATION_ERROR", "Choose a future check-in time.");
-  const listing = await prisma.listing.findFirst({ where: { id: listingId, status: "PUBLISHED", listingType: "SHORT_TERM" }, include: { shortTermDetails: true, provider: true, availabilityRules: true, blockedPeriods: { where: { startAt: { lt: endAt }, endAt: { gt: startAt } } }, bookings: { where: { status: { in: activeStatuses }, startAt: { lt: endAt }, endAt: { gt: startAt } } } } });
+  const listing = await prisma.listing.findFirst({ where: { id: listingId, status: "PUBLISHED", listingType: "SHORT_TERM" }, include: { shortTermDetails: true, extraCharges: { orderBy: [{ isMandatory: "desc" }, { createdAt: "asc" }, { name: "asc" }] }, provider: true, availabilityRules: true, blockedPeriods: { where: { startAt: { lt: endAt }, endAt: { gt: startAt } } }, bookings: { where: { status: { in: activeStatuses }, startAt: { lt: endAt }, endAt: { gt: startAt } } } } });
   if (!listing?.shortTermDetails) throw new BookingError(404, "LISTING_NOT_FOUND", "Published short-term listing not found.");
   if (listing.provider.verificationStatus !== "VERIFIED") throw new BookingError(409, "PROVIDER_NOT_VERIFIED", "This provider is not eligible to accept bookings.");
   if (listing.currency !== "BDT") throw new BookingError(409, "LISTING_CURRENCY_UNSUPPORTED", "This listing is not configured in BDT.");
@@ -40,7 +42,8 @@ async function checkAvailability(listingId: string, startAt: Date, endAt: Date) 
   let units: number;
   try { units = calculateDurationUnits(startAt, endAt, details.durationUnit); }
   catch (error) { if (error instanceof BookingRuleError) throw new BookingError(400, "VALIDATION_ERROR", error.message); throw error; }
-  if ((details.minimumDuration !== null && units < details.minimumDuration) || (details.maximumDuration !== null && units > details.maximumDuration)) throw new BookingError(422, "INVALID_DURATION", "The selected period is outside this listing's duration limits.");
+  // A session is booked by its own length, which the schedule check enforces, so the hour limits don't apply to it.
+  if (details.pricingUnit !== PricingUnit.SESSION && ((details.minimumDuration !== null && units < details.minimumDuration) || (details.maximumDuration !== null && units > details.maximumDuration))) throw new BookingError(422, "INVALID_DURATION", "The selected period is outside this listing's duration limits.");
   if (!matchesConfiguredTime(startAt, details.checkInTime) || !matchesConfiguredTime(endAt, details.checkOutTime)) throw new BookingError(422, "INVALID_CHECK_IN_OUT_TIME", "Choose the check-in and check-out times set for this listing (Asia/Dhaka).");
   // Opening hours are checked before overlaps so guests get the most useful reason first.
   const weekly = weeklyWindows(listing.availabilityRules);
@@ -51,21 +54,32 @@ async function checkAvailability(listingId: string, startAt: Date, endAt: Date) 
     : validateStayDays(startAt, endAt, weekly);
   if (scheduleProblem) overlapConflict(scheduleProblem);
   if (listing.blockedPeriods.length || listing.bookings.length) overlapConflict();
-  return { listing, units };
+  return listing;
 }
 
-export async function getAvailability(listingId: string, startAt: Date, endAt: Date) {
+type QuoteRequest = { listingId: string; startAt: Date; endAt: Date; guestCount: number; extraChargeIds?: string[] };
+
+/** Checks the period and guests, then prices them. The price check and the saved booking both come through here. */
+async function checkAndQuote(input: QuoteRequest) {
+  const listing = await checkAvailability(input.listingId, input.startAt, input.endAt);
+  const details = listing.shortTermDetails!;
+  if (!Number.isInteger(input.guestCount) || input.guestCount < 1 || (details.capacity !== null && input.guestCount > details.capacity)) throw new BookingError(422, "CAPACITY_EXCEEDED", "Guest count must be positive and fit the listing capacity.");
   try {
-    const { listing, units } = await checkAvailability(listingId, startAt, endAt);
-    const total = new Prisma.Decimal(units).mul(listing.price).toDecimalPlaces(2);
-    return { available: true, totalPrice: total.toString(), currency: "BDT" };
+    return { listing, ...quote({ price: listing.price, pricingUnit: details.pricingUnit, durationUnit: details.durationUnit, sessionDurationMinutes: details.sessionDurationMinutes, startAt: input.startAt, endAt: input.endAt, guestCount: input.guestCount, extras: listing.extraCharges, chosenExtraIds: input.extraChargeIds ?? [] }) };
+  } catch (error) { if (error instanceof QuoteError) throw new BookingError(422, error.code, error.message); throw error; }
+}
+
+export async function getAvailability(input: QuoteRequest) {
+  try {
+    const { lines, total } = await checkAndQuote(input);
+    return { available: true, totalPrice: total.toString(), currency: "BDT", lines: lines.map(serializeQuoteLine) };
   } catch (error) {
     if (error instanceof BookingError && error.status === 409) return { available: false, reason: error.message };
     throw error;
   }
 }
 
-export async function createBooking(user: BookingUser, input: { listingId: string; startAt: Date; endAt: Date; guestCount: number }, idempotencyKey?: string) {
+export async function createBooking(user: BookingUser, input: QuoteRequest, idempotencyKey?: string) {
   if (!user.roles.includes(UserRole.CUSTOMER)) throw new BookingError(403, "FORBIDDEN", "A customer role is required to book a listing.");
   if (idempotencyKey && !/^[\w-]{8,64}$/.test(idempotencyKey)) throw new BookingError(400, "VALIDATION_ERROR", "Invalid idempotency key.");
   if (idempotencyKey) {
@@ -76,13 +90,10 @@ export async function createBooking(user: BookingUser, input: { listingId: strin
     }
   }
   await expireAndCompleteBookings();
-  const { listing, units } = await checkAvailability(input.listingId, input.startAt, input.endAt);
-  const details = listing.shortTermDetails!;
-  if (!Number.isInteger(input.guestCount) || input.guestCount < 1 || (details.capacity !== null && input.guestCount > details.capacity)) throw new BookingError(422, "CAPACITY_EXCEEDED", "Guest count must be positive and fit the listing capacity.");
-  const totalPrice = new Prisma.Decimal(units).mul(listing.price).toDecimalPlaces(2);
+  const { listing, lines, total } = await checkAndQuote(input);
   try {
     const booking = await prisma.$transaction(async (tx) => {
-      const created = await tx.booking.create({ data: { bookingReference: `RN-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`, idempotencyKey, listingId: listing.id, customerId: user.id, startAt: input.startAt, endAt: input.endAt, guestCount: input.guestCount, totalPrice, currency: "BDT", status: BookingStatus.PENDING_PROVIDER, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }, include: bookingInclude });
+      const created = await tx.booking.create({ data: { bookingReference: `RN-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`, idempotencyKey, listingId: listing.id, customerId: user.id, startAt: input.startAt, endAt: input.endAt, guestCount: input.guestCount, totalPrice: total, lines: { create: lines.map((line, position) => ({ position, ...line })) }, currency: "BDT", status: BookingStatus.PENDING_PROVIDER, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }, include: bookingInclude });
       await tx.notification.createMany({ data: [{ userId: user.id, title: "Booking request sent", message: `Your request for ${listing.title} is waiting for provider approval.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: created.id }, { userId: listing.provider.userId, title: "New booking request", message: `A customer requested ${listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: created.id }] });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

@@ -7,6 +7,7 @@ import { API_BASE_URL } from "../../../shared/api/client";
 import { ensureApiUser } from "../../../shared/api/auth-api";
 import { formatNumber, localeFor } from "../../../shared/i18n";
 import { useT } from "../../../shared/i18n/provider";
+import { PriceLines } from "../../bookings/components/price-lines";
 import { availabilityApi, type PriceCheck } from "../api";
 import { addDays, allowedSlotCounts, instantFor, monthOf, nightsBetween, parseClock, todayKey, validCheckOuts, type DateKey, type DayStatus, type MonthKey } from "../calendar-math";
 import { useDaySlots } from "../use-day-slots";
@@ -14,7 +15,8 @@ import { useListingCalendar } from "../use-listing-calendar";
 import { MonthCalendar } from "./month-calendar";
 import { SlotPicker, formatTime } from "./slot-picker";
 
-type Listing = { id: string; price: string; durationUnit: "HOUR" | "DAY" | "NIGHT"; capacity: number | null };
+export type OptionalExtra = { id: string; name: string; price: string };
+type Listing = { id: string; capacity: number | null; optionalExtras: OptionalExtra[] };
 type Sent = { reference: string; total: string };
 
 const SLOT_LEGEND: DayStatus[] = ["AVAILABLE", "LIMITED", "FULL", "BLOCKED", "CLOSED"];
@@ -35,6 +37,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
   const [slotStart, setSlotStart] = useState<string | null>(null);
   const [slotCount, setSlotCount] = useState(1);
   const [guests, setGuests] = useState(1);
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [priceState, setPriceState] = useState<{ key: string; value: PriceCheck } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -62,18 +65,18 @@ export function BookingPanel({ listing }: { listing: Listing }) {
     return { startAt: slotList[slotIndex].startAt, endAt: slotList[slotIndex + activeCount - 1].endAt };
   }, [meta, stays, start, end, slotIndex, counts.length, slotList, activeCount]);
 
-  // The price answers one specific period; "checking" is simply "no answer for the current period yet".
-  const periodKey = period ? `${period.startAt}|${period.endAt}` : null;
+  // The price answers one specific request; "checking" is simply "no answer for the current request yet".
+  const priceKey = period ? `${period.startAt}|${period.endAt}|${guests}|${extraIds.join(",")}` : null;
   useEffect(() => {
-    if (!period || !periodKey) return;
+    if (!period || !priceKey) return;
     const controller = new AbortController();
-    availabilityApi.price(listing.id, period.startAt, period.endAt, controller.signal)
-      .then((value) => setPriceState({ key: periodKey, value }))
-      .catch((cause: unknown) => { if (!controller.signal.aborted) setPriceState({ key: periodKey, value: { available: false, reason: cause instanceof Error ? cause.message : t("avail.unavailable") } }); });
+    availabilityApi.price(listing.id, { ...period, guestCount: guests, extraChargeIds: extraIds }, controller.signal)
+      .then((value) => setPriceState({ key: priceKey, value }))
+      .catch((cause: unknown) => { if (!controller.signal.aborted) setPriceState({ key: priceKey, value: { available: false, reason: cause instanceof Error ? cause.message : t("avail.unavailable") } }); });
     return () => controller.abort();
-  }, [listing.id, period, periodKey, t]);
-  const price = priceState && priceState.key === periodKey ? priceState.value : null;
-  const checking = !!periodKey && !price;
+  }, [listing.id, period, priceKey, guests, extraIds, t]);
+  const price = priceState && priceState.key === priceKey ? priceState.value : null;
+  const checking = !!priceKey && !price;
 
   const isSelectable = (date: DateKey) => {
     const status = calendar.days[date]?.status;
@@ -105,7 +108,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
       const token = await getToken();
       if (!token) throw new Error(t("avail.sessionExpired"));
       await ensureApiUser(token);
-      const response = await fetch(`${API_BASE_URL}/api/v1/bookings`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ listingId: listing.id, startAt: period.startAt, endAt: period.endAt, guestCount: guests }) });
+      const response = await fetch(`${API_BASE_URL}/api/v1/bookings`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ listingId: listing.id, startAt: period.startAt, endAt: period.endAt, guestCount: guests, extraChargeIds: extraIds }) });
       const body = await response.json().catch(() => null);
       if (!response.ok) {
         if (body?.error?.code === "BOOKING_PERIOD_UNAVAILABLE") { setError(t("avail.justBooked")); clearSelection(); calendar.reload(); slots.reload(); return; }
@@ -167,7 +170,19 @@ export function BookingPanel({ listing }: { listing: Listing }) {
           <label className="avail-field">{t("avail.guests")}
             <input type="number" inputMode="numeric" min={1} max={listing.capacity ?? undefined} value={guests} onChange={(event) => setGuests(Math.max(1, Number(event.target.value) || 1))} required />
           </label>
+          {listing.optionalExtras.length > 0 && (
+            <fieldset className="avail-extras">
+              <legend>{t("avail.extras")}</legend>
+              {listing.optionalExtras.map((extra) => (
+                <label key={extra.id}>
+                  <input type="checkbox" checked={extraIds.includes(extra.id)} onChange={(event) => setExtraIds((current) => (event.target.checked ? [...current, extra.id] : current.filter((id) => id !== extra.id)))} />
+                  <span>{extra.name}</span> <span className="muted">{extra.price}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           {checking && <p role="status" className="avail-note">{t("avail.checking")}</p>}
+          {price?.available && price.lines && <PriceLines lines={price.lines} />}
           {price?.available && <p role="status" className="avail-total">{t("avail.total")}: <strong>{price.currency} {price.totalPrice}</strong></p>}
           {price && !price.available && <p role="alert" className="avail-error">{price.reason ?? t("avail.unavailable")}</p>}
           <p className="avail-note">{t("avail.approvalNote")}</p>

@@ -16,6 +16,9 @@ export const CHARGE_TYPE_LABELS: Record<ExtraChargeType, string> = { FLAT: "Flat
 /** Mirrors the API rule: bookings may last at most 2 days. */
 export const MAX_DURATION_BY_UNIT: Record<DurationUnit, number> = { HOUR: 48, DAY: 2, NIGHT: 2 };
 
+/** Mirrors the API rule: how the price is charged must match how the booking is measured. */
+export const DURATION_UNITS_BY_PRICING_UNIT: Record<PricingUnit, readonly DurationUnit[]> = { HOUR: ["HOUR"], SESSION: ["HOUR"], DAY: ["DAY", "NIGHT"] };
+
 export const STATUS_LABELS: Record<ListingStatus, string> = {
   DRAFT: "Draft",
   PENDING_REVIEW: "Pending review",

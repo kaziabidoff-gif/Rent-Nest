@@ -48,10 +48,9 @@ function ShortTermFacts({ listing }: { listing: Listing }) {
       <h2>Good to know</h2>
       <dl className="fact-grid">
         <div><dt>Capacity</dt><dd>Up to {details.capacity} {details.capacity === 1 ? "person" : "people"}</dd></div>
-        <div><dt>Booking length</dt><dd>{durationRange(details.durationUnit, details.minimumDuration, details.maximumDuration)}</dd></div>
-        {details.pricingUnit === "SESSION" && details.sessionDurationMinutes && (
-          <div><dt>Session length</dt><dd>{formatMinutes(details.sessionDurationMinutes)}</dd></div>
-        )}
+        {details.pricingUnit === "SESSION" && details.sessionDurationMinutes
+          ? <div><dt>Session length</dt><dd>{formatMinutes(details.sessionDurationMinutes)}</dd></div>
+          : <div><dt>Booking length</dt><dd>{durationRange(details.durationUnit, details.minimumDuration, details.maximumDuration)}</dd></div>}
         {details.checkInTime && <div><dt>Check-in / start</dt><dd>{details.checkInTime}</dd></div>}
         {details.checkOutTime && <div><dt>Check-out / end</dt><dd>{details.checkOutTime}</dd></div>}
       </dl>
@@ -127,7 +126,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           )}
           <p className="muted">Prices and availability are confirmed by the provider.</p>
           {isShortTerm && listing.shortTermDetails ? (
-            <BookingPanel listing={{ id: listing.id, price: String(listing.price), durationUnit: listing.shortTermDetails.durationUnit, capacity: listing.shortTermDetails.capacity }} />
+            <BookingPanel listing={{ id: listing.id, capacity: listing.shortTermDetails.capacity, optionalExtras: listing.extraCharges.filter((charge) => !charge.isMandatory).map((charge) => ({ id: charge.id, name: charge.name, price: `${formatMoney(charge.amount)} ${chargeSuffix(charge.chargeType)}`.trim() })) }} />
           ) : (
             <>
               <h3>Send an inquiry</h3>

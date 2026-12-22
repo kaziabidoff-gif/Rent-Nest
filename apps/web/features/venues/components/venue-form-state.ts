@@ -1,6 +1,6 @@
 /* Venue form: state shape, option lists and the mapping between listing, form state and API payload. */
 import { coverImageUrl, type DurationUnit, type ExtraChargeType, type Listing, type PricingUnit, type ShortTermCategory, type ShortTermListingPayload } from "../../listings/api";
-import { CATEGORY_LABELS, CHARGE_TYPE_LABELS, DURATION_UNIT_LABELS, PRICING_UNIT_LABELS } from "../../listings/listing-format";
+import { CATEGORY_LABELS, CHARGE_TYPE_LABELS, PRICING_UNIT_LABELS } from "../../listings/listing-format";
 export type ChargeRow = { key: number; name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean };
 
 export type FormState = {
@@ -35,7 +35,6 @@ export type VenueFormProps =
 
 export const CATEGORY_OPTIONS = Object.keys(CATEGORY_LABELS) as ShortTermCategory[];
 export const PRICING_OPTIONS = Object.keys(PRICING_UNIT_LABELS) as PricingUnit[];
-export const DURATION_OPTIONS = Object.keys(DURATION_UNIT_LABELS) as DurationUnit[];
 export const CHARGE_OPTIONS = Object.keys(CHARGE_TYPE_LABELS) as ExtraChargeType[];
 
 export function emptyState(): FormState {
@@ -93,8 +92,9 @@ export function toPayload(state: FormState): ShortTermListingPayload {
     sessionDurationMinutes: state.pricingUnit === "SESSION" ? state.sessionDurationMinutes : null,
     capacity: state.capacity,
     durationUnit: state.durationUnit,
-    minimumDuration: state.minimumDuration,
-    maximumDuration: state.maximumDuration,
+    // A session is booked by its own length, so its hour limits are only a formality the API still asks for.
+    minimumDuration: state.pricingUnit === "SESSION" ? "1" : state.minimumDuration,
+    maximumDuration: state.pricingUnit === "SESSION" ? String(Math.max(1, Math.ceil(Number(state.sessionDurationMinutes) / 60))) : state.maximumDuration,
     checkInTime: optional(state.checkInTime),
     checkOutTime: optional(state.checkOutTime),
     rules: state.rulesText.split("\n").map((rule) => rule.trim()).filter(Boolean),

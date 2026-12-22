@@ -1,4 +1,5 @@
 import { API_BASE_URL, ApiError, apiRequest } from "../../shared/api/client";
+import type { PriceLine } from "../bookings/components/price-lines";
 import type { CalendarDay, DateKey, Slot } from "./calendar-math";
 
 export type CalendarMode = "SLOTS" | "STAYS" | "VISITS";
@@ -11,7 +12,7 @@ export type ListingCalendar = {
   openForBooking: boolean; closedReason: ClosedReason; days: CalendarDay[];
 };
 export type DaySlots = { listingId: string; date: DateKey; slotMinutes: number; fixedSession: boolean; minUnits: number | null; maxUnits: number | null; openForBooking: boolean; closedReason: ClosedReason; slots: Slot[] };
-export type PriceCheck = { available: boolean; totalPrice?: string; currency?: string; reason?: string };
+export type PriceCheck = { available: boolean; totalPrice?: string; currency?: string; lines?: PriceLine[]; reason?: string };
 
 export type WeeklyDto = { dayOfWeek: number; windows: Array<{ start: string; end: string }> };
 export type BlockDto = { id: string; startAt: string; endAt: string; reason: string | null };
@@ -31,7 +32,7 @@ const q = (values: Record<string, string | number>) => new URLSearchParams(Objec
 export const availabilityApi = {
   calendar: (listingId: string, month: string, span = 2, signal?: AbortSignal) => apiRequest<ListingCalendar>(`/api/v1/listings/${listingId}/calendar?${q({ month, span })}`, null, { signal }),
   slots: (listingId: string, date: DateKey, signal?: AbortSignal) => apiRequest<DaySlots>(`/api/v1/listings/${listingId}/slots?${q({ date })}`, null, { signal }),
-  price: (listingId: string, startAt: string, endAt: string, signal?: AbortSignal) => apiRequest<PriceCheck>(`/api/v1/listings/${listingId}/availability?${q({ startAt, endAt })}`, null, { signal }),
+  price: (listingId: string, input: { startAt: string; endAt: string; guestCount: number; extraChargeIds: string[] }, signal?: AbortSignal) => apiRequest<PriceCheck>(`/api/v1/listings/${listingId}/availability?${q({ ...input, extraChargeIds: input.extraChargeIds.join(",") })}`, null, { signal }),
 
   provider: (token: string, listingId: string) => apiRequest<ProviderAvailability>(`/api/v1/provider/listings/${listingId}/availability`, token),
   saveWeekly: (token: string, listingId: string, days: WeeklyDto[]) => apiRequest<ProviderAvailability>(`/api/v1/provider/listings/${listingId}/availability/weekly`, token, { method: "PUT", body: JSON.stringify({ days }) }),

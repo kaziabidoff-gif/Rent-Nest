@@ -16,6 +16,13 @@ function sendError(res: import("express").Response, error: unknown) {
   return res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." } });
 }
 function parseDate(value: unknown) { return typeof value === "string" && value.length < 40 && !Number.isNaN(Date.parse(value)) ? new Date(value) : null; }
+const MAX_EXTRA_IDS = 20;
+/** null = not a valid list; an absent value means no optional extras were chosen. */
+function parseExtraIds(value: unknown): string[] | null {
+  if (value === undefined || value === "") return [];
+  const ids: unknown = typeof value === "string" ? value.split(",") : value;
+  return Array.isArray(ids) && ids.length <= MAX_EXTRA_IDS && ids.every((id) => typeof id === "string" && uuidPattern.test(id)) ? ids : null;
+}
 function pathId(value: string | string[]) { return typeof value === "string" ? value : ""; }
 function providerOnly(_req: AuthenticatedRequest, res: import("express").Response, next: import("express").NextFunction) {
   const user = res.locals.bookingUser as BookingUser | undefined;
@@ -26,19 +33,22 @@ function providerOnly(_req: AuthenticatedRequest, res: import("express").Respons
 availabilityRouter.get("/:listingId/availability", async (req, res) => {
   const startAt = parseDate(req.query.startAt); const endAt = parseDate(req.query.endAt);
   const listingId = pathId(req.params.listingId);
-  if (!uuidPattern.test(listingId) || !startAt || !endAt) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A valid listing ID, startAt and endAt are required." } });
-  try { return res.json({ success: true, data: await getAvailability(listingId, startAt, endAt) }); }
+  const guestCount = req.query.guestCount === undefined ? 1 : Number(req.query.guestCount);
+  const extraChargeIds = parseExtraIds(req.query.extraChargeIds);
+  if (!uuidPattern.test(listingId) || !startAt || !endAt || !Number.isInteger(guestCount) || guestCount < 1 || !extraChargeIds) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A valid listing ID, startAt and endAt are required; guestCount must be a positive integer and extraChargeIds a list of IDs." } });
+  try { return res.json({ success: true, data: await getAvailability({ listingId, startAt, endAt, guestCount, extraChargeIds }) }); }
   catch (error) { return sendError(res, error); }
 });
 
 router.use(requireBookingUser);
 
 router.post("/", requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
-  const { listingId, startAt: rawStartAt, endAt: rawEndAt, guestCount } = req.body ?? {};
+  const { listingId, startAt: rawStartAt, endAt: rawEndAt, guestCount, extraChargeIds: rawExtraIds } = req.body ?? {};
+  const extraChargeIds = parseExtraIds(rawExtraIds);
   const startAt = parseDate(rawStartAt); const endAt = parseDate(rawEndAt);
-  if (typeof listingId !== "string" || !uuidPattern.test(listingId) || !startAt || !endAt || !Number.isInteger(guestCount) || guestCount < 1) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "listingId, ISO dates and a positive integer guestCount are required." } });
+  if (typeof listingId !== "string" || !uuidPattern.test(listingId) || !startAt || !endAt || !Number.isInteger(guestCount) || guestCount < 1 || !extraChargeIds) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "listingId, ISO dates and a positive integer guestCount are required; extraChargeIds must be a list of IDs." } });
   try {
-    const data = await createBooking(res.locals.bookingUser as BookingUser, { listingId, startAt, endAt, guestCount }, req.get("Idempotency-Key"));
+    const data = await createBooking(res.locals.bookingUser as BookingUser, { listingId, startAt, endAt, guestCount, extraChargeIds }, req.get("Idempotency-Key"));
     return res.status(201).json({ success: true, data });
   } catch (error) { return sendError(res, error); }
 });

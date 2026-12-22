@@ -40,6 +40,8 @@ export type ProviderEditableStatus = "DRAFT" | "PENDING_REVIEW" | "ARCHIVED";
 
 /** Short-term bookings may last at most 2 days: 48 hours, or 2 days/nights. */
 export const MAX_DURATION_BY_UNIT: Record<DurationUnit, number> = { HOUR: 48, DAY: 2, NIGHT: 2 };
+/** How the price is charged must match how the booking is measured, or the total makes no sense. */
+export const DURATION_UNITS_BY_PRICING_UNIT: Record<PricingUnit, readonly DurationUnit[]> = { HOUR: ["HOUR"], SESSION: ["HOUR"], DAY: ["DAY", "NIGHT"] };
 const MINUTES_PER_DURATION_UNIT: Record<DurationUnit, number> = { HOUR: 60, DAY: 1440, NIGHT: 1440 };
 const MAX_SESSION_MINUTES = 48 * 60;
 const MAX_RULES = 20;
@@ -249,6 +251,10 @@ export function parseShortTermListing(raw: Record<string, unknown>): ShortTermLi
   const pricingUnit = readEnum(issues, raw.pricingUnit, "pricingUnit", Object.values(PricingUnit));
   const capacity = readInteger(issues, raw.capacity, "capacity", { min: 1, max: 100000, required: true });
   const durationUnit = readEnum(issues, raw.durationUnit, "durationUnit", Object.values(DurationUnit));
+
+  if (pricingUnit && durationUnit && !DURATION_UNITS_BY_PRICING_UNIT[pricingUnit].includes(durationUnit)) {
+    issues.push({ field: "durationUnit", message: pricingUnit === PricingUnit.DAY ? "A per-day price needs a duration in days or nights." : "Hourly and per-session prices need a duration in hours." });
+  }
 
   // Session length only applies to session pricing; it is cleared for other pricing units.
   const sessionDurationMinutes =

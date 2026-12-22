@@ -18,6 +18,13 @@
 .avail-summary dl div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .avail-summary dt{color:var(--muted);font-size:.88rem}
 .avail-summary dd{margin:0;font-weight:700;text-align:end}
+.avail-extras{display:grid;gap:4px;margin:0;padding:0;border:0}
+.avail-extras legend{padding:0;font-weight:700;font-size:.9rem;color:var(--muted)}
+.avail-extras label{display:flex;align-items:center;gap:8px;min-height:44px}
+.price-lines{display:grid;gap:6px;margin:0}
+.price-lines div{display:flex;justify-content:space-between;gap:12px}
+.price-lines dt{color:var(--muted);font-size:.9rem}
+.price-lines dd{margin:0;font-weight:700;text-align:end;white-space:nowrap}
 .link-button{background:none;border:0;padding:0;font:inherit;color:var(--forest);text-decoration:underline;cursor:pointer;min-height:44px}
 
 /* ---------- Month calendar ---------- */
