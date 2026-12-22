@@ -81,13 +81,13 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isBlank(value: unknown) {
+export function isBlank(value: unknown) {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
 
 type StringOptions = { min: number; max: number; required: boolean };
 
-function readString(issues: FieldIssue[], value: unknown, field: string, options: StringOptions): string | null {
+export function readString(issues: FieldIssue[], value: unknown, field: string, options: StringOptions): string | null {
   if (isBlank(value)) {
     if (options.required) issues.push({ field, message: "This field is required." });
     return null;
@@ -106,7 +106,7 @@ function readString(issues: FieldIssue[], value: unknown, field: string, options
 
 type IntegerOptions = { min: number; max: number; required: boolean };
 
-function readInteger(issues: FieldIssue[], value: unknown, field: string, options: IntegerOptions): number | null {
+export function readInteger(issues: FieldIssue[], value: unknown, field: string, options: IntegerOptions): number | null {
   if (isBlank(value)) {
     if (options.required) issues.push({ field, message: "This field is required." });
     return null;
@@ -123,7 +123,7 @@ function readInteger(issues: FieldIssue[], value: unknown, field: string, option
   return number;
 }
 
-function readCoordinate(issues: FieldIssue[], value: unknown, field: string, limit: number): number | null {
+export function readCoordinate(issues: FieldIssue[], value: unknown, field: string, limit: number): number | null {
   if (isBlank(value)) return null;
   const number = typeof value === "string" ? Number(value.trim()) : value;
   if (typeof number !== "number" || !Number.isFinite(number) || Math.abs(number) > limit) {
@@ -133,7 +133,7 @@ function readCoordinate(issues: FieldIssue[], value: unknown, field: string, lim
   return number;
 }
 
-function readMoney(issues: FieldIssue[], value: unknown, field: string, mustBePositive: boolean): string | null {
+export function readMoney(issues: FieldIssue[], value: unknown, field: string, mustBePositive: boolean): string | null {
   if (isBlank(value)) {
     issues.push({ field, message: "This field is required." });
     return null;
@@ -150,7 +150,7 @@ function readMoney(issues: FieldIssue[], value: unknown, field: string, mustBePo
   return text;
 }
 
-function readEnum<T extends string>(issues: FieldIssue[], value: unknown, field: string, allowed: readonly T[]): T | null {
+export function readEnum<T extends string>(issues: FieldIssue[], value: unknown, field: string, allowed: readonly T[]): T | null {
   if (typeof value === "string" && (allowed as readonly string[]).includes(value)) return value as T;
   issues.push({ field, message: `Must be one of: ${allowed.join(", ")}.` });
   return null;
@@ -226,7 +226,7 @@ function readAmenityIds(issues: FieldIssue[], value: unknown): string[] {
   return ids;
 }
 
-function rejectUnknownFields(issues: FieldIssue[], body: Record<string, unknown>, allowed: readonly string[]) {
+export function rejectUnknownFields(issues: FieldIssue[], body: Record<string, unknown>, allowed: readonly string[]) {
   for (const key of Object.keys(body)) {
     if (!allowed.includes(key)) issues.push({ field: key, message: "Unknown field." });
   }

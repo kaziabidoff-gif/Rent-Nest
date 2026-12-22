@@ -8,10 +8,12 @@ type ArchiveButtonProps = {
   listing: Pick<Listing, "id" | "title">;
   onArchived: (listing: Listing) => void;
   onError: (message: string) => void;
+  /** The endpoint that archives this kind of listing. */
+  update?: (token: string, id: string, changes: { status: "ARCHIVED" }) => Promise<Listing>;
 };
 
 /** Archives a listing after explicit confirmation. Archived listings are read-only. */
-export function ArchiveButton({ listing, onArchived, onError }: ArchiveButtonProps) {
+export function ArchiveButton({ listing, onArchived, onError, update = updateShortTermListing }: ArchiveButtonProps) {
   const { getToken } = useAuth();
   const [busy, setBusy] = useState(false);
 
@@ -22,7 +24,7 @@ export function ArchiveButton({ listing, onArchived, onError }: ArchiveButtonPro
     try {
       const token = await getToken();
       if (!token) throw new ApiError(401, "UNAUTHENTICATED", "Your session has expired. Please sign in again.");
-      onArchived(await updateShortTermListing(token, listing.id, { status: "ARCHIVED" }));
+      onArchived(await update(token, listing.id, { status: "ARCHIVED" }));
     } catch (error) {
       onError(error instanceof ApiError ? error.message : "The listing could not be archived.");
     } finally {

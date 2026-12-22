@@ -1,4 +1,4 @@
-import type { DurationUnit, ExtraChargeType, Listing, ListingStatus, PricingUnit, ShortTermCategory } from "./api";
+import type { DurationUnit, ExperienceCategory, ExtraChargeType, Listing, ListingStatus, ListingType, PricingUnit, ShortTermCategory } from "./api";
 
 export const CATEGORY_LABELS: Record<ShortTermCategory, string> = {
   RESORT: "Resort",
@@ -10,6 +10,19 @@ export const CATEGORY_LABELS: Record<ShortTermCategory, string> = {
   PRIVATE_DINING: "Private dining space",
 };
 
+export const EXPERIENCE_CATEGORY_LABELS: Record<ExperienceCategory, string> = {
+  FOOD: "Food",
+  CULTURE: "Culture and history",
+  NATURE: "Nature",
+  ADVENTURE: "Adventure",
+  WATER: "On the water",
+  CRAFT: "Craft and art",
+  WELLNESS: "Wellness",
+  NIGHTLIFE: "Evening",
+  OTHER: "Other",
+};
+
+export const LISTING_TYPE_LABELS: Record<ListingType, string> = { LONG_TERM: "Long-term", SHORT_TERM: "Short-term", EXPERIENCE: "Experience" };
 export const PRICING_UNIT_LABELS: Record<PricingUnit, string> = { HOUR: "Per hour", SESSION: "Per session", DAY: "Per day" };
 export const DURATION_UNIT_LABELS: Record<DurationUnit, string> = { HOUR: "Hours", DAY: "Days", NIGHT: "Nights" };
 export const CHARGE_TYPE_LABELS: Record<ExtraChargeType, string> = { FLAT: "Flat fee", PER_HOUR: "Per hour", PER_PERSON: "Per person" };
@@ -34,10 +47,10 @@ export function formatMoney(amount: number): string {
   return `৳${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
-/** "/ month" for long-term rentals, otherwise the short-term pricing unit. */
+/** "/ month" for long-term rentals, "/ person" for experiences, otherwise the short-term pricing unit. */
 export function priceSuffix(listing: Pick<Listing, "listingType" | "shortTermDetails">): string {
   if (listing.listingType === "SHORT_TERM" && listing.shortTermDetails) return PRICE_SUFFIX[listing.shortTermDetails.pricingUnit];
-  return "/ month";
+  return listing.listingType === "EXPERIENCE" ? "/ person" : "/ month";
 }
 
 export function chargeSuffix(type: ExtraChargeType): string {
@@ -69,6 +82,6 @@ const SHORT_SUFFIX: Record<PricingUnit, string> = { HOUR: "/hr", SESSION: "/sess
 export function shortPrice(listing: Pick<Listing, "price" | "listingType" | "shortTermDetails">): string {
   const amount = listing.price;
   const text = amount >= 1000 ? `${Number((amount / 1000).toFixed(1))}k` : String(Math.round(amount));
-  const suffix = listing.listingType === "SHORT_TERM" && listing.shortTermDetails ? SHORT_SUFFIX[listing.shortTermDetails.pricingUnit] : "";
+  const suffix = listing.listingType === "SHORT_TERM" && listing.shortTermDetails ? SHORT_SUFFIX[listing.shortTermDetails.pricingUnit] : listing.listingType === "EXPERIENCE" ? "/person" : "";
   return `৳${text}${suffix}`;
 }

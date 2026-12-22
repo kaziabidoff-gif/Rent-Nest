@@ -6,7 +6,7 @@ import { addDays, addMonths, datesOfMonth, formatMinutes, instantFor, isDateKey,
 import { MAX_ADVANCE_DAYS, MAX_CALENDAR_SPAN_MONTHS, VISIT_SLOT_MINUTES } from "./engine-config";
 import { AvailabilityError } from "./errors";
 import { buildIcs } from "./ics";
-import { modeForShortTerm, visitMode, type ListingMode } from "./listing-mode";
+import { modeForExperience, modeForShortTerm, visitMode, type ListingMode } from "./listing-mode";
 import { hasAnyHours, minutesToStoredTime, weeklyWindows, type WeeklyWindows } from "./rules";
 import { buildDaySlots, validateSlotSpan, type Interval } from "./slots";
 import type { BlockInput, WeeklyDay } from "./validation";
@@ -17,7 +17,7 @@ const VISIT_MS = VISIT_SLOT_MINUTES * 60_000;
 const DAY_MS = 86_400_000;
 const MAX_UPCOMING_BLOCKS = 200;
 
-const listingInclude = { shortTermDetails: true, provider: { select: { userId: true, verificationStatus: true } }, availabilityRules: true } as const;
+const listingInclude = { shortTermDetails: true, experienceDetails: true, provider: { select: { userId: true, verificationStatus: true } }, availabilityRules: true } as const;
 
 function isVerifiedProvider(user: BookingUser) { return user.roles.includes("PROVIDER") && user.providerProfile?.verificationStatus === "VERIFIED"; }
 function requireProvider(user: BookingUser) { if (!user.roles.includes("PROVIDER")) throw new AvailabilityError(403, "FORBIDDEN", "A provider account is required."); }
@@ -27,12 +27,15 @@ function visitIntervals(visits: Array<{ scheduledAt: Date; proposedAt: Date | nu
 
 export function createAvailabilityService(db: PrismaClient = prisma) {
   async function loadPublishedListing(listingId: string) {
-    const listing = await db.listing.findFirst({ where: { id: listingId, status: "PUBLISHED", listingType: { in: ["SHORT_TERM", "LONG_TERM"] } }, include: listingInclude });
+    const listing = await db.listing.findFirst({ where: { id: listingId, status: "PUBLISHED" }, include: listingInclude });
     if (!listing) throw new AvailabilityError(404, "LISTING_NOT_FOUND", "Listing not found.");
     let mode: ListingMode;
     if (listing.listingType === "SHORT_TERM") {
       if (!listing.shortTermDetails) throw new AvailabilityError(404, "LISTING_NOT_FOUND", "Listing not found.");
       mode = modeForShortTerm(listing.shortTermDetails);
+    } else if (listing.listingType === "EXPERIENCE") {
+      if (!listing.experienceDetails) throw new AvailabilityError(404, "LISTING_NOT_FOUND", "Listing not found.");
+      mode = modeForExperience(listing.experienceDetails);
     } else mode = visitMode;
     return { listing, mode, weekly: weeklyWindows(listing.availabilityRules) };
   }
@@ -105,13 +108,13 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
 
     async setWeeklyHours(user: BookingUser, listingId: string, days: WeeklyDay[], now = new Date()) {
       requireProvider(user);
-      const listing = await db.listing.findFirst({ where: { id: listingId, provider: { userId: user.id } }, include: { shortTermDetails: true } });
+      const listing = await db.listing.findFirst({ where: { id: listingId, provider: { userId: user.id } }, include: { shortTermDetails: true, experienceDetails: true } });
       if (!listing) throw new AvailabilityError(404, "LISTING_NOT_FOUND", "Listing not found.");
       const rows = days.flatMap((day) => day.windows.map((window) => ({ listingId, dayOfWeek: day.dayOfWeek, startTime: minutesToStoredTime(window.start), endTime: minutesToStoredTime(window.end), isAvailable: true })));
       await db.$transaction([db.availabilityRule.deleteMany({ where: { listingId } }), db.availabilityRule.createMany({ data: rows })]);
       const weekly = weeklyWindows(rows);
       const future = await db.booking.findMany({ where: { listingId, status: { in: ACTIVE_BOOKINGS }, endAt: { gt: now } }, select: { startAt: true, endAt: true }, take: 500 });
-      const mode = listing.shortTermDetails ? modeForShortTerm(listing.shortTermDetails) : null;
+      const mode = listing.shortTermDetails ? modeForShortTerm(listing.shortTermDetails) : listing.experienceDetails ? modeForExperience(listing.experienceDetails) : null;
       const outside = future.filter((booking) => !mode ? false : mode.mode === "STAYS" ? validateStayDays(booking.startAt, booking.endAt, weekly) !== null : mode.mode === "SLOTS" ? validateSlotSpan(booking.startAt, booking.endAt, weekly, mode.slotMinutes, mode.fixedSession) !== null : false).length;
       return { ...(await this.getProviderAvailability(user, listingId, now)), warnings: { bookingsOutsideHours: outside } };
     },
@@ -146,7 +149,7 @@ export function createAvailabilityService(db: PrismaClient = prisma) {
       const dates = datesOfMonth(month);
       const from = instantFor(dates[0]);
       const to = instantFor(addDays(dates[dates.length - 1], 1));
-      const listings = await db.listing.findMany({ where: { provider: { userId: user.id }, listingType: { in: ["SHORT_TERM", "LONG_TERM"] }, status: { not: "ARCHIVED" } }, select: { id: true, title: true, listingType: true, _count: { select: { availabilityRules: true } } }, orderBy: { title: "asc" }, take: 200 });
+      const listings = await db.listing.findMany({ where: { provider: { userId: user.id }, status: { not: "ARCHIVED" } }, select: { id: true, title: true, listingType: true, _count: { select: { availabilityRules: true } } }, orderBy: { title: "asc" }, take: 200 });
       const ids = listingId ? listings.filter((listing) => listing.id === listingId).map((listing) => listing.id) : listings.map((listing) => listing.id);
       if (listingId && !ids.length) throw new AvailabilityError(404, "LISTING_NOT_FOUND", "Listing not found.");
       const [bookings, blocks, visits] = await Promise.all([

@@ -4,12 +4,15 @@ import Link from "next/link";
 import { formatLocation, getListing, type Listing } from "../../../features/listings/api";
 import { ListingGallery } from "../../../features/listings/components/listing-gallery";
 import { BookingPanel } from "../../../features/availability/components/booking-panel";
+import { ExperienceDates } from "../../../features/experiences/components/experience-dates";
+import { ExperienceDetailsView } from "../../../features/experiences/components/experience-details-view";
 import { InquiryActions } from "../../../features/inquiries/components/inquiry-actions";
 import { VisitRequest } from "../../../features/visits/components/visit-request";
 import { ReviewsSection } from "../../../features/reviews/components/reviews-section";
 import { FavouriteButton } from "../../../features/favourites/components/favourite-button";
 import {
   CATEGORY_LABELS,
+  EXPERIENCE_CATEGORY_LABELS,
   chargeSuffix,
   durationRange,
   formatMinutes,
@@ -37,6 +40,7 @@ function Header({ listing }: { listing: Listing }) {
 
 function eyebrowFor(listing: Listing): string {
   if (listing.shortTermDetails) return CATEGORY_LABELS[listing.shortTermDetails.category];
+  if (listing.experienceDetails) return `Experience · ${EXPERIENCE_CATEGORY_LABELS[listing.experienceDetails.category]}`;
   return listing.listingType.replace("_", " ");
 }
 
@@ -69,6 +73,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   if (!listing) return <main className="detail"><div className="panel"><h1>Listing not found</h1><Link href="/listings">Back to listings</Link></div></main>;
 
   const details = listing.shortTermDetails;
+  const experience = listing.experienceDetails;
   const isShortTerm = listing.listingType === "SHORT_TERM";
 
   return (
@@ -78,19 +83,19 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       <div className="detail-content">
         <section>
           <div className="panel">
-            <h2>About this space</h2>
+            <h2>{experience ? "About this experience" : "About this space"}</h2>
             <p className="preserve-lines">{listing.description}</p>
-            <p className="muted">{listing.address}</p>
+            {!experience && <p className="muted">{listing.address}</p>}
           </div>
           <ShortTermFacts listing={listing} />
-          <div className="panel" style={{ marginTop: 20 }}>
+          {experience ? <div className="panel" style={{ marginTop: 20 }}><ExperienceDetailsView details={experience} /></div> : <div className="panel" style={{ marginTop: 20 }}>
             <h2>{isShortTerm ? "Facilities" : "What it offers"}</h2>
             {listing.amenities.length ? (
               <ul className="chip-list">{listing.amenities.map((amenity) => <li key={amenity.id}>{amenity.name}</li>)}</ul>
             ) : (
               <p className="muted">Details from the provider are coming soon.</p>
             )}
-          </div>
+          </div>}
           <Suspense fallback={<NeighbourhoodSkeleton />}>
             <NeighbourhoodCard listingId={listing.id} />
           </Suspense>
@@ -108,7 +113,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           )}
         </section>
         <aside className="panel">
-          <div className="eyebrow">Starting from</div>
+          <div className="eyebrow">{experience ? "Price" : "Starting from"}</div>
           <h2>{formatMoney(listing.price)} <span className="muted">{priceSuffix(listing)}</span></h2>
           <FavouriteButton listing={listing} variant="labelled" />
           {isShortTerm && listing.extraCharges.length > 0 && (
@@ -124,8 +129,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               </ul>
             </div>
           )}
-          <p className="muted">Prices and availability are confirmed by the provider.</p>
-          {isShortTerm && listing.shortTermDetails ? (
+          {!experience && <p className="muted">Prices and availability are confirmed by the provider.</p>}
+          {experience ? <ExperienceDates listingId={listing.id} /> : isShortTerm && listing.shortTermDetails ? (
             <BookingPanel listing={{ id: listing.id, capacity: listing.shortTermDetails.capacity, optionalExtras: listing.extraCharges.filter((charge) => !charge.isMandatory).map((charge) => ({ id: charge.id, name: charge.name, price: `${formatMoney(charge.amount)} ${chargeSuffix(charge.chargeType)}`.trim() })) }} />
           ) : (
             <>

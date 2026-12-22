@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { adminApi, formatDate, fullName } from "../../../features/admin/api";
 import { LoadState, PageHead, Pager, Segmented, StatusBadge } from "../../../features/admin/components/admin-ui";
+import { LISTING_TYPE_LABELS } from "../../../features/listings/listing-format";
 import { useAdminData } from "../../../features/admin/components/use-admin-data";
 
 type StatusFilter = "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "DRAFT" | "ARCHIVED" | "ALL";
@@ -48,6 +49,7 @@ function ListingsQueue() {
             <option value="">All types</option>
             <option value="LONG_TERM">Long-term homes</option>
             <option value="SHORT_TERM">Short-term stays &amp; venues</option>
+            <option value="EXPERIENCE">Experiences</option>
           </select>
           <button className="button" type="submit">Search</button>
         </form>
@@ -61,7 +63,7 @@ function ListingsQueue() {
                 <tr key={listing.id}>
                   <td>
                     <Link className="admin-row-title" href={`/admin/listings/${listing.id}`}>{listing.title}</Link>
-                    <span className="admin-sub">{listing.listingType === "LONG_TERM" ? "Long-term" : "Short-term"} · {listing.propertyType.toLowerCase()} · {listing.area ? `${listing.area}, ` : ""}{listing.city} · {listing._count.media} media</span>
+                    <span className="admin-sub">{LISTING_TYPE_LABELS[listing.listingType]} · {listing.propertyType.toLowerCase()} · {listing.area ? `${listing.area}, ` : ""}{listing.city} · {listing._count.media} media</span>
                   </td>
                   <td>
                     <Link href={`/admin/users/${listing.provider.user.id}`}>{listing.provider.businessName || fullName(listing.provider.user)}</Link>

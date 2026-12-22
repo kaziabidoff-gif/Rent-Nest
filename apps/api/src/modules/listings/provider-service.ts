@@ -8,7 +8,7 @@ import { formatTime, listingInclude, type ListingWithDetails, type SerializedLis
 import { createMediaPresenter } from "./media/media-presenter";
 import { r2Storage } from "./media/r2-storage";
 
-const { presentListing } = createMediaPresenter(r2Storage);
+export const { presentListing } = createMediaPresenter(r2Storage);
 import {
   parseShortTermListing,
   type ProviderEditableStatus,
@@ -29,7 +29,7 @@ function propertyTypeFor(category: ShortTermCategory): PropertyType {
  * PENDING-verification provider profile on first use. No role is granted here, and listings
  * created by a new profile can only reach DRAFT or PENDING_REVIEW, never PUBLISHED.
  */
-async function ensureProviderProfile(clerkUserId: string) {
+export async function ensureProviderProfile(clerkUserId: string) {
   const user = await bootstrapUser(clerkUserId);
   try {
     return await prisma.providerProfile.upsert({ where: { userId: user.id }, create: { userId: user.id }, update: {} });
@@ -141,7 +141,7 @@ function toEditableFields(listing: ListingWithDetails): Record<string, unknown> 
  * - Editing a PUBLISHED listing sends it back to PENDING_REVIEW so changes are re-moderated.
  * - REJECTED stays REJECTED after edits until the provider resubmits it.
  */
-function nextStatus(current: ListingStatus, requested: ProviderEditableStatus | null, hasContentChanges: boolean): ListingStatus {
+export function nextStatus(current: ListingStatus, requested: ProviderEditableStatus | null, hasContentChanges: boolean): ListingStatus {
   if (current === ListingStatus.ARCHIVED) {
     throw new ListingServiceError(409, "LISTING_ARCHIVED", "Archived listings cannot be changed.");
   }
@@ -185,7 +185,7 @@ export async function createShortTermListing(
 }
 
 /** Applies a cover-photo change (see cover-photo.ts) to the listing's ListingMedia rows. */
-async function applyCoverPhoto(transaction: Prisma.TransactionClient, listingId: string, url: string | null) {
+export async function applyCoverPhoto(transaction: Prisma.TransactionClient, listingId: string, url: string | null) {
   const existing = await transaction.listingMedia.findMany({
     where: { listingId },
     select: { id: true, storageKey: true, fileUrl: true, mediaType: true, isPrimary: true, displayOrder: true },
@@ -223,7 +223,7 @@ export async function listProviderListings(clerkUserId: string): Promise<Seriali
   return Promise.all(listings.map((listing) => presentListing(listing, true)));
 }
 
-async function findOwnedListing(clerkUserId: string, listingId: string): Promise<ListingWithDetails> {
+export async function findOwnedListing(clerkUserId: string, listingId: string): Promise<ListingWithDetails> {
   const profile = await findProviderProfile(clerkUserId);
   // Not-found and not-owned look identical so listing IDs cannot be probed.
   const listing = profile

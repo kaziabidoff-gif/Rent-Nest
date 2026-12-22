@@ -56,6 +56,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
             <option value="">All spaces</option>
             <option value="LONG_TERM">Long-term homes</option>
             <option value="SHORT_TERM">Short-term stays &amp; venues</option>
+            <option value="EXPERIENCE">Experiences</option>
           </select>
           <label className="visually-hidden" htmlFor="filter-sort">Sort by</label>
           <select id="filter-sort" name="sort" defaultValue={single.sort ?? "newest"}>

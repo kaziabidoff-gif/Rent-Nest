@@ -13,8 +13,7 @@ const GROUPS: Array<{ title: DictKey; links: Array<{ label: DictKey; href: strin
     { label: "footer.link.home", href: "/listings?type=LONG_TERM" },
     { label: "footer.link.stays", href: "/listings?type=SHORT_TERM" },
     { label: "footer.link.venues", href: "/listings?propertyType=VENUE" },
-    // No Experiences listing type yet: short-term activities and venues stand in (spec 11 §13.3).
-    { label: "footer.link.experiences", href: "/listings?type=SHORT_TERM" },
+    { label: "footer.link.experiences", href: "/listings?type=EXPERIENCE" },
   ] },
   { title: "footer.group.host", links: [
     { label: "footer.link.becomeHost", href: HOST_APPLY },

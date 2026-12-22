@@ -1,6 +1,7 @@
 enum ListingType {
   LONG_TERM
   SHORT_TERM
+  EXPERIENCE
 }
 
 enum PropertyType {
@@ -43,6 +44,18 @@ enum ShortTermCategory {
   PRIVATE_DINING
 }
 
+enum ExperienceCategory {
+  FOOD
+  CULTURE
+  NATURE
+  ADVENTURE
+  WATER
+  CRAFT
+  WELLNESS
+  NIGHTLIFE
+  OTHER
+}
+
 enum PricingUnit {
   HOUR
   SESSION
@@ -80,6 +93,7 @@ model Listing {
   provider          ProviderProfile      @relation(fields: [providerId], references: [id], onDelete: Restrict)
   longTermDetails   LongTermDetails?
   shortTermDetails  ShortTermDetails?
+  experienceDetails ExperienceDetails?
   extraCharges      ListingExtraCharge[]
   media             ListingMedia[]
   amenities         ListingAmenity[]
@@ -142,6 +156,33 @@ model ShortTermDetails {
 
   @@index([category])
   @@map("short_term_details")
+}
+
+/// An activity led by the host. Listing.price is per person, and the weekly availability rules hold its time slots.
+model ExperienceDetails {
+  id              String             @id @default(uuid()) @db.Uuid
+  listingId       String             @unique @map("listing_id") @db.Uuid
+  category        ExperienceCategory
+  durationMinutes Int                @map("duration_minutes")
+  cutoffMinutes   Int                @map("cutoff_minutes")
+  maxGuests       Int                @map("max_guests")
+  hostStory       String             @map("host_story") @db.Text
+  languages       String[]           @default([])
+  included        String[]           @default([])
+  notIncluded     String[]           @default([]) @map("not_included")
+  whatToBring     String[]           @default([]) @map("what_to_bring")
+  restrictions    String[]           @default([])
+  /// [{ title, minutes, text }]
+  itinerary       Json
+  /// Private until a booking is confirmed; the public page shows only the area.
+  meetingPoint    String             @map("meeting_point") @db.Text
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([category])
+  @@map("experience_details")
 }
 
 model ListingExtraCharge {

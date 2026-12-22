@@ -1,9 +1,10 @@
 import { Icon, type IconName } from "../../../shared/ui/icons/icon";
 import type { Listing } from "../api";
+import { formatMinutes } from "../listing-format";
 
 type Fact = { icon: IconName; text: string };
 
-/** Up to three quick facts for a card: beds, baths and area for homes; guests and booking mode for short-term places. */
+/** Up to three quick facts for a card: beds, baths and area for homes; guests and booking mode for short-term places; length and group size for experiences. */
 export function listingFacts(listing: Listing): Fact[] {
   const facts: Fact[] = [];
   const long = listing.longTermDetails;
@@ -16,6 +17,10 @@ export function listingFacts(listing: Listing): Fact[] {
   if (short) {
     facts.push({ icon: "users", text: `${short.capacity}` });
     if (short.instantBooking) facts.push({ icon: "check", text: "Instant" });
+  }
+  if (listing.experienceDetails) {
+    facts.push({ icon: "clock", text: formatMinutes(listing.experienceDetails.durationMinutes) });
+    facts.push({ icon: "users", text: `${listing.experienceDetails.maxGuests}` });
   }
   return facts.slice(0, 3);
 }

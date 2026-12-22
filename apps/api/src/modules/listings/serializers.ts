@@ -1,10 +1,12 @@
 import type { ListingMedia, Prisma } from "@prisma/client";
+import type { ItineraryStep } from "./experience/experience-validation";
 
 export const listingInclude = {
   // Cover (isPrimary) first, then the provider's order; createdAt breaks ties so the order is stable.
   media: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }, { createdAt: "asc" }] },
   longTermDetails: true,
   shortTermDetails: true,
+  experienceDetails: true,
   extraCharges: { orderBy: [{ isMandatory: "desc" }, { name: "asc" }] },
   amenities: { include: { amenity: true } },
 } satisfies Prisma.ListingInclude;
@@ -46,7 +48,7 @@ export function serializeMedia(media: ListingMedia) {
  * `latitude/longitude` and `providerId` are included only when `owner` is true.
  */
 export function serializeListing(listing: ListingWithDetails, owner = false) {
-  const { longTermDetails: longTerm, shortTermDetails: shortTerm } = listing;
+  const { longTermDetails: longTerm, shortTermDetails: shortTerm, experienceDetails: experience } = listing;
 
   return {
     id: listing.id,
@@ -55,7 +57,8 @@ export function serializeListing(listing: ListingWithDetails, owner = false) {
     listingType: listing.listingType,
     propertyType: listing.propertyType,
     status: listing.status,
-    address: listing.address,
+    // An experience's address is its meeting point, shared only once a booking is confirmed.
+    address: experience && !owner ? (listing.area ?? listing.city) : listing.address,
     city: listing.city,
     area: listing.area,
     ...(owner
@@ -95,6 +98,22 @@ export function serializeListing(listing: ListingWithDetails, owner = false) {
           instantBooking: shortTerm.instantBooking,
           rules: shortTerm.rules,
           cancellationPolicy: shortTerm.cancellationPolicy,
+        }
+      : null,
+    experienceDetails: experience
+      ? {
+          category: experience.category,
+          durationMinutes: experience.durationMinutes,
+          cutoffMinutes: experience.cutoffMinutes,
+          maxGuests: experience.maxGuests,
+          hostStory: experience.hostStory,
+          languages: experience.languages,
+          included: experience.included,
+          notIncluded: experience.notIncluded,
+          whatToBring: experience.whatToBring,
+          restrictions: experience.restrictions,
+          itinerary: experience.itinerary as ItineraryStep[],
+          ...(owner ? { meetingPoint: experience.meetingPoint } : {}),
         }
       : null,
     extraCharges: listing.extraCharges.map((charge) => ({

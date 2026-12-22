@@ -95,8 +95,8 @@ export function parseListingSearch(query: Query): ListingSearch {
   // Listing type.
   if (present(query, "type")) {
     const type = single(query, "type");
-    if (type === ListingType.LONG_TERM || type === ListingType.SHORT_TERM) where.listingType = type;
-    else issues.push({ field: "type", message: "Listing type must be LONG_TERM or SHORT_TERM." });
+    if ((Object.values(ListingType) as string[]).includes(type ?? "")) where.listingType = type as ListingType;
+    else issues.push({ field: "type", message: `Listing type must be one of: ${Object.values(ListingType).join(", ")}.` });
   }
 
   // Property type: one value or a comma list (e.g. "VENUE,HALL" for the Venues tile).

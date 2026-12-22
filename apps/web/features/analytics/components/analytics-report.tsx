@@ -13,7 +13,7 @@ import { TrendChart } from "./trend-chart";
 import "../analytics.css";
 
 const PAGE_SIZE = 10;
-const TYPE_OPTIONS: Array<["" | ListingType, string]> = [["", "All listings"], ["LONG_TERM", "Long-term rentals"], ["SHORT_TERM", "Short-term & venues"]];
+const TYPE_OPTIONS: Array<["" | ListingType, string]> = [["", "All listings"], ["LONG_TERM", "Long-term rentals"], ["EXPERIENCE", "Experiences"], ["SHORT_TERM", "Short-term & venues"]];
 
 const humanize = (value: string) => value.replaceAll("_", " ").toLowerCase().replace(/^./, (first) => first.toUpperCase());
 

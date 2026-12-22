@@ -4,7 +4,8 @@ import Link from "next/link";
 import { use, useState, type FormEvent } from "react";
 import { ListingGallery } from "../../../../features/listings/components/listing-gallery";
 import { adminApi, formatDate, fullName, type ModerationDecision } from "../../../../features/admin/api";
-import { formatMoney, priceSuffix } from "../../../../features/listings/listing-format";
+import { formatMoney, LISTING_TYPE_LABELS, priceSuffix } from "../../../../features/listings/listing-format";
+import { ExperienceDetailsView } from "../../../../features/experiences/components/experience-details-view";
 import { Feedback, LoadState, PageHead, StatusBadge } from "../../../../features/admin/components/admin-ui";
 import { useConfirm } from "../../../../features/admin/components/confirm";
 import { useAdminAction, useAdminData } from "../../../../features/admin/components/use-admin-data";
@@ -58,7 +59,7 @@ export default function AdminListingDetailPage({ params }: { params: Promise<{ i
                 <h2>Details</h2>
                 <dl className="admin-facts">
                   <div><dt>Price</dt><dd>{formatMoney(listing.price)}{priceSuffix(listing)}</dd></div>
-                  <div><dt>Type</dt><dd>{listing.listingType === "LONG_TERM" ? "Long-term" : "Short-term"} · {listing.propertyType.toLowerCase()}</dd></div>
+                  <div><dt>Type</dt><dd>{LISTING_TYPE_LABELS[listing.listingType]} · {listing.propertyType.toLowerCase()}</dd></div>
                   <div><dt>Address</dt><dd>{listing.address}, {listing.area ? `${listing.area}, ` : ""}{listing.city}</dd></div>
                   <div><dt>Exact location</dt><dd>{listing.latitude != null ? `${listing.latitude}, ${listing.longitude}` : "Not set"}</dd></div>
                   {listing.longTermDetails && <div><dt>Home</dt><dd>{listing.longTermDetails.bedrooms ?? "?"} bed · {listing.longTermDetails.bathrooms ?? "?"} bath{listing.longTermDetails.floorAreaSqft ? ` · ${listing.longTermDetails.floorAreaSqft} sq ft` : ""}</dd></div>}
@@ -69,6 +70,7 @@ export default function AdminListingDetailPage({ params }: { params: Promise<{ i
                 <h3>Description</h3>
                 <p className="admin-description">{listing.description}</p>
               </section>
+              {listing.experienceDetails && <section className="admin-panel"><ExperienceDetailsView details={listing.experienceDetails} /></section>}
             </div>
             <aside className="admin-detail-side">
               <section className="admin-panel admin-panel-accent">

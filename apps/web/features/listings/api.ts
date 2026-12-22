@@ -1,8 +1,9 @@
 import { ApiError, API_BASE_URL, apiRequest, jsonBody, type FieldIssue, type Pagination } from "../../shared/api/client";
 
-export type ListingType = "LONG_TERM" | "SHORT_TERM";
+export type ListingType = "LONG_TERM" | "SHORT_TERM" | "EXPERIENCE";
 export type ListingStatus = "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
 export type ShortTermCategory = "RESORT" | "SPORTS_TURF" | "SHORT_STAY_FLAT" | "MOVIE_THEATER" | "GAMING_ZONE" | "PARTY_HALL" | "PRIVATE_DINING";
+export type ExperienceCategory = "FOOD" | "CULTURE" | "NATURE" | "ADVENTURE" | "WATER" | "CRAFT" | "WELLNESS" | "NIGHTLIFE" | "OTHER";
 export type PricingUnit = "HOUR" | "SESSION" | "DAY";
 export type DurationUnit = "HOUR" | "DAY" | "NIGHT";
 export type ExtraChargeType = "FLAT" | "PER_HOUR" | "PER_PERSON";
@@ -21,6 +22,24 @@ export type ShortTermDetails = {
   instantBooking: boolean;
   rules: string[];
   cancellationPolicy: string | null;
+};
+
+export type ItineraryStep = { title: string; minutes: number; text: string };
+/** An activity led by the host; the listing's price is per person. */
+export type ExperienceDetails = {
+  category: ExperienceCategory;
+  durationMinutes: number;
+  cutoffMinutes: number;
+  maxGuests: number;
+  hostStory: string;
+  languages: string[];
+  included: string[];
+  notIncluded: string[];
+  whatToBring: string[];
+  restrictions: string[];
+  itinerary: ItineraryStep[];
+  /** Owner and admin responses only. */
+  meetingPoint?: string;
 };
 
 export type LongTermDetails = {
@@ -78,6 +97,7 @@ export type Listing = {
   updatedAt: string;
   longTermDetails: LongTermDetails | null;
   shortTermDetails: ShortTermDetails | null;
+  experienceDetails: ExperienceDetails | null;
   extraCharges: ExtraCharge[];
   media: ListingMediaItem[];
   amenities: Amenity[];
@@ -105,6 +125,23 @@ export type ShortTermListingPayload = {
   extraCharges: Array<{ name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean }>;
   amenityIds: string[];
   /** Optional https link to a cover photo, stored as the listing's primary ListingMedia image; null removes it. */
+  coverPhotoUrl: string | null;
+};
+
+export type ExperiencePayload = Omit<ExperienceDetails, "durationMinutes" | "cutoffMinutes" | "maxGuests" | "itinerary" | "meetingPoint"> & {
+  title: string;
+  description: string;
+  address: string;
+  city: string;
+  area: string;
+  latitude: string;
+  longitude: string;
+  price: string;
+  durationMinutes: string;
+  cutoffMinutes: string;
+  maxGuests: string;
+  itinerary: Array<{ title: string; minutes: string; text: string }>;
+  meetingPoint: string;
   coverPhotoUrl: string | null;
 };
 
@@ -263,6 +300,18 @@ export function updateShortTermListing(
   changes: Partial<ShortTermListingPayload> & { status?: "DRAFT" | "PENDING_REVIEW" | "ARCHIVED" },
 ): Promise<Listing> {
   return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(changes) });
+}
+
+export function createExperience(token: string, payload: ExperiencePayload, status: "DRAFT" | "PENDING_REVIEW"): Promise<Listing> {
+  return apiRequest<Listing>("/api/v1/provider/listings/experience", token, { method: "POST", body: jsonBody({ ...payload, status }) });
+}
+
+export function updateExperience(
+  token: string,
+  id: string,
+  changes: Partial<ExperiencePayload> & { status?: "DRAFT" | "PENDING_REVIEW" | "ARCHIVED" },
+): Promise<Listing> {
+  return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}/experience`, token, { method: "PATCH", body: jsonBody(changes) });
 }
 
 // Long-term rentals and media

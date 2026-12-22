@@ -2,6 +2,8 @@ import { Router, type Response } from "express";
 import { requireClerkSession } from "../auth/middleware";
 import { ListingServiceError, sendListingError } from "./errors";
 import { createShortTermListing, getProviderListing, listProviderListings, updateShortTermListing } from "./provider-service";
+import { createExperience, updateExperience } from "./experience/experience-service";
+import { parseCreateExperienceRequest, parseUpdateExperienceRequest } from "./experience/experience-validation";
 import { isUuid, parseCreateShortTermRequest, parseUpdateShortTermRequest } from "./short-term/short-term-validation";
 
 /** Mounted at /api/v1/provider/listings. Every route requires a Clerk session. */
@@ -33,6 +35,24 @@ router.post("/short-term", async (req, res) => {
     const { listing, status, coverPhotoUrl } = parseCreateShortTermRequest(req.body);
     const created = await createShortTermListing(clerkUserIdOf(res), listing, status, coverPhotoUrl);
     return res.status(201).json({ success: true, data: created });
+  } catch (error) {
+    return sendListingError(res, error);
+  }
+});
+
+router.post("/experience", async (req, res) => {
+  try {
+    const { experience, status, coverPhotoUrl } = parseCreateExperienceRequest(req.body);
+    return res.status(201).json({ success: true, data: await createExperience(clerkUserIdOf(res), experience, status, coverPhotoUrl) });
+  } catch (error) {
+    return sendListingError(res, error);
+  }
+});
+
+router.patch("/:id/experience", async (req, res) => {
+  try {
+    const request = parseUpdateExperienceRequest(req.body);
+    return res.status(200).json({ success: true, data: await updateExperience(clerkUserIdOf(res), listingIdFrom(req.params.id), request) });
   } catch (error) {
     return sendListingError(res, error);
   }

@@ -23,4 +23,9 @@ export function modeForShortTerm(details: ShortTerm): ListingMode {
   };
 }
 
+/** An experience runs in fixed sessions that repeat inside the host's weekly hours. */
+export function modeForExperience(details: { durationMinutes: number }): ListingMode {
+  return { mode: "SLOTS", unit: "HOUR", slotMinutes: details.durationMinutes, fixedSession: true, minUnits: null, maxUnits: null };
+}
+
 export const visitMode: ListingMode = { mode: "VISITS", slotMinutes: VISIT_SLOT_MINUTES, fixedSession: true };

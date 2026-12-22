@@ -1,4 +1,5 @@
 import { API_BASE_URL, ApiError, apiRequest } from "../../shared/api/client";
+import type { ListingType } from "../listings/api";
 import type { PriceLine } from "../bookings/components/price-lines";
 import type { CalendarDay, DateKey, Slot } from "./calendar-math";
 
@@ -17,10 +18,10 @@ export type PriceCheck = { available: boolean; totalPrice?: string; currency?: s
 export type WeeklyDto = { dayOfWeek: number; windows: Array<{ start: string; end: string }> };
 export type BlockDto = { id: string; startAt: string; endAt: string; reason: string | null };
 export type ProviderAvailability = {
-  listing: { id: string; title: string; listingType: "SHORT_TERM" | "LONG_TERM"; status: string };
+  listing: { id: string; title: string; listingType: ListingType; status: string };
   timezone: string; weekly: WeeklyDto[]; blocked: BlockDto[]; hasHours: boolean; warnings?: { bookingsOutsideHours: number };
 };
-export type AgendaListing = { id: string; title: string; listingType: "SHORT_TERM" | "LONG_TERM"; hasHours: boolean };
+export type AgendaListing = { id: string; title: string; listingType: ListingType; hasHours: boolean };
 export type AgendaEvent =
   | { kind: "BOOKING"; id: string; listingId: string; startAt: string; endAt: string; status: string; guestCount: number; customerName: string }
   | { kind: "BLOCK"; id: string; listingId: string; startAt: string; endAt: string; reason: string | null }

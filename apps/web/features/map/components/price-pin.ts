@@ -4,9 +4,10 @@ import { iconSvg, type IconName } from "../../../shared/ui/icons/icon-paths";
 import { shortPrice } from "../../listings/listing-format";
 import "./map-pins.css";
 
-/** One icon per kind of place, matching the discovery tiles: home, stay, venue. */
+/** One icon per kind of place, matching the discovery tiles: home, experience, stay, venue. */
 export function pinGlyph(listing: Pick<Listing, "listingType" | "shortTermDetails">): IconName {
   if (listing.listingType === "LONG_TERM") return "home";
+  if (listing.listingType === "EXPERIENCE") return "spark";
   const category = listing.shortTermDetails?.category;
   return category === "SHORT_STAY_FLAT" || category === "RESORT" ? "stay" : "venue";
 }

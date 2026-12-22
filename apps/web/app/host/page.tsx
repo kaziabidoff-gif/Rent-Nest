@@ -6,12 +6,14 @@ import { StatusBadge } from "../../features/host/components/listing-row";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/states";
 import { useT } from "../../shared/i18n/provider";
 
+const EDIT_AREA = { SHORT_TERM: "venues", EXPERIENCE: "experiences", LONG_TERM: "listings" } as const;
+
 /** Host overview: the listings that need the host's attention (drafts and rejections), with links to fix them. */
 export default function HostOverviewPage() {
   const { t } = useT();
   const { listings, status, retry } = useHostListings();
   const needs = listings.filter((listing) => listing.status === "DRAFT" || listing.status === "REJECTED");
-  const editHref = (listing: (typeof listings)[number]) => (listing.listingType === "SHORT_TERM" ? `/host/venues/${listing.id}/edit` : `/host/listings/${listing.id}/edit`);
+  const editHref = (listing: (typeof listings)[number]) => `/host/${EDIT_AREA[listing.listingType]}/${listing.id}/edit`;
 
   return (
     <main className="host-overview">
