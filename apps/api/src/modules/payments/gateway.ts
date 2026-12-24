@@ -4,6 +4,7 @@
  */
 export const GATEWAY = "SSLCOMMERZ";
 const SANDBOX = "https://sandbox.sslcommerz.com";
+const LOCAL_STAND_INS = ["localhost", "127.0.0.1"];
 const TIMEOUT_MS = 15_000;
 
 export class GatewayError extends Error {}
@@ -16,10 +17,15 @@ export function gatewayConfig(): GatewayConfig | null {
   const storeId = process.env.SSLCOMMERZ_STORE_ID; const password = process.env.SSLCOMMERZ_STORE_PASSWORD;
   if (!storeId || !password) return null;
   const baseUrl = (process.env.SSLCOMMERZ_BASE_URL || SANDBOX).replace(/\/+$/, "");
-  const { protocol, hostname } = new URL(baseUrl);
-  const local = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(hostname);
-  if (!local && !(protocol === "https:" && hostname.endsWith(".sslcommerz.com"))) throw new Error("SSLCOMMERZ_BASE_URL must be an SSLCommerz address.");
+  assertTestGateway(baseUrl);
   return { storeId, password, baseUrl, apiUrl: (process.env.API_PUBLIC_URL || "http://localhost:4000").replace(/\/+$/, ""), webUrl: webUrl() };
+}
+
+/** Payments are test mode only: the live gateway is refused, so a wrong setting cannot take real money. */
+function assertTestGateway(baseUrl: string) {
+  const isSandbox = baseUrl === SANDBOX;
+  const isLocalStandIn = process.env.NODE_ENV !== "production" && LOCAL_STAND_INS.includes(new URL(baseUrl).hostname);
+  if (!isSandbox && !isLocalStandIn) throw new Error("SSLCOMMERZ_BASE_URL must be the SSLCommerz sandbox: payments are test mode only.");
 }
 
 async function request(url: string, init?: RequestInit): Promise<Record<string, unknown>> {

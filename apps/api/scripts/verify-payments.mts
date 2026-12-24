@@ -94,6 +94,18 @@ try {
     }
   });
 
+  await check("an answer about another order number confirms nothing", async () => {
+    const booking = await hold(ana, nextTime()); const paying = await checkout(ana, booking.id);
+    const payment = gateway.pay(paying.transactionId);
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => String(input).includes("merchantTransIDvalidationAPI")
+      ? Response.json({ APIConnect: "DONE", element: [{ ...payment, tran_id: "ANOTHERORDER" }] })
+      : realFetch(input, init);
+    try { await send("ipn", { tran_id: paying.transactionId }); }
+    finally { globalThis.fetch = realFetch; }
+    assert.equal(await status(booking.id), "AWAITING_PAYMENT");
+  });
+
   await check("one payment covers several bookings, or none of them", async () => {
     const [first, second] = [await hold(ana, nextTime()), await hold(ana, nextTime(), 1)];
     const paying = await checkout(ana, first.id, second.id); assert.equal(paying.amount.toString(), "2550");
@@ -157,6 +169,16 @@ try {
     const other = await hold(ana, nextTime()); const closed = await checkout(ana, other.id); gateway.pay(closed.transactionId);
     await recheckOpenCheckouts(new Date(Date.now() + 6 * 60_000));
     assert.equal(await status(other.id), "CONFIRMED");
+  });
+
+  await check("older payments that never finish cannot stop a newer one from being found", async () => {
+    const hourAgo = new Date(Date.now() - 3_600_000);
+    await prisma.checkout.createMany({ data: Array.from({ length: 20 }, (_, index) => ({ customerId: ben.id, transactionId: `STUCK${run}${index}`, gatewayName: "SSLCOMMERZ", amount: "1", createdAt: hourAgo })) });
+    const booking = await hold(ana, nextTime()); const paying = await checkout(ana, booking.id); gateway.pay(paying.transactionId);
+    // The timer runs every minute.
+    for (const minutes of [6, 7]) await recheckOpenCheckouts(new Date(Date.now() + minutes * 60_000));
+    assert.equal(await status(booking.id), "CONFIRMED");
+    await prisma.checkout.deleteMany({ where: { transactionId: { startsWith: `STUCK${run}` } } });
   });
 
   await check("the gateway being down loses nothing", async () => {

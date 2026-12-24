@@ -96,8 +96,9 @@ async function settle(checkoutId: string, payment: GatewayPayment, now = new Dat
       await event("SECOND_CHARGE");
       return;
     }
-    if (payment.currency !== checkout.currency || !/^\d+(\.\d+)?$/.test(payment.amount) || !checkout.amount.equals(payment.amount)) {
-      console.error(`[payments] Checkout ${checkoutId} got ${payment.currency} ${payment.amount} instead of ${checkout.currency} ${checkout.amount}; nothing was confirmed.`);
+    const isOurOrder = payment.transactionId === checkout.transactionId;
+    if (!isOurOrder || payment.currency !== checkout.currency || !/^\d+(\.\d+)?$/.test(payment.amount) || !checkout.amount.equals(payment.amount)) {
+      console.error(`[payments] Checkout ${checkoutId} got order ${payment.transactionId}, ${payment.currency} ${payment.amount} instead of order ${checkout.transactionId}, ${checkout.currency} ${checkout.amount}; nothing was confirmed.`);
       await event("AMOUNT_MISMATCH");
       return;
     }
@@ -109,7 +110,7 @@ async function settle(checkoutId: string, payment: GatewayPayment, now = new Dat
     if (!problem) return;
     const payments = await tx.payment.findMany({ where: { checkoutId }, select: { id: true, amount: true } });
     await tx.refund.createMany({ data: payments.map((row) => ({ paymentId: row.id, amount: row.amount, reason: problem })) });
-    await tx.notification.create({ data: { userId: checkout.customerId, title: "Payment to be refunded", message: `We received ${checkout.currency} ${checkout.amount} but could not confirm your booking. ${problem} The full amount will be refunded.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: bookings[0]?.id } });
+    await tx.notification.create({ data: { userId: checkout.customerId, title: "Payment to be refunded", message: `We received a test payment of ${checkout.currency} ${checkout.amount} but could not confirm your booking. ${problem} The full amount will be refunded.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: bookings[0]?.id } });
   }, SEAT_TRANSACTION);
 }
 
@@ -150,8 +151,10 @@ export async function getCheckout(user: BookingUser, id: string, now = new Date(
 export async function recheckOpenCheckouts(now = new Date()) {
   if (!gatewayConfig()) return;
   const before = new Date(now.getTime() - RECHECK_EVERY_MS);
-  const open = await prisma.checkout.findMany({ where: { status: CheckoutStatus.PENDING, createdAt: { lte: before }, OR: [{ checkedAt: null }, { checkedAt: { lte: before } }] }, orderBy: { createdAt: "asc" }, take: 20 });
+  const open = await prisma.checkout.findMany({ where: { status: CheckoutStatus.PENDING, createdAt: { lte: before }, OR: [{ checkedAt: null }, { checkedAt: { lte: before } }] }, orderBy: [{ checkedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }], take: 20 });
   for (const checkout of open) {
+    // Noted before asking, so a payment that never settles goes to the back of the line instead of holding up newer ones.
+    await prisma.checkout.update({ where: { id: checkout.id }, data: { checkedAt: now } });
     try { await handleGatewayHint({ transactionId: checkout.transactionId, status: now.getTime() - checkout.createdAt.getTime() > GIVE_UP_AFTER_MS ? "EXPIRED" : undefined }); }
     catch (error) { if (!(error instanceof GatewayError)) throw error; console.error("[payments]", error.message); }
   }
