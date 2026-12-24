@@ -6,7 +6,7 @@ import { ensureApiUser } from "../../../shared/api/auth-api";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type Booking = { id: string; bookingReference: string; startAt: string; endAt: string; guestCount: number; totalPrice: string; currency: string; status: string; customer?: { firstName: string; lastName: string | null }; listing: { id: string; title: string; city: string; area: string | null }; payment: { paid: string; refund: string | null } | null };
-function cancelQuestion(booking: Booking) { return booking.payment ? "Cancel this booking? Up to 24 hours before the start you get everything back. After that, 20% is kept." : "Cancel this booking? You have not paid, so there is no fee or refund."; }
+function cancelQuestion(booking: Booking) { return booking.payment ? "Cancel this booking? Up to 24 hours before the start you get everything back. After that, 20% is kept. This was a test payment, so no real money moves." : "Cancel this booking? You have not paid, so there is no fee or refund."; }
 function statusLabel(status: string) { return status.replaceAll("_", " "); }
 function displayDate(value: string) { return new Date(value).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" }) + " · Asia/Dhaka"; }
 

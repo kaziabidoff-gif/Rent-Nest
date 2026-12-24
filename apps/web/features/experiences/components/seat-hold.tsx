@@ -58,7 +58,7 @@ export function SeatHold({ bookingId, listingId, expiresAt, amount, onChange }: 
     <section className="seat-hold" aria-labelledby={`hold-${bookingId}`}>
       <h2 id={`hold-${bookingId}`}>{t("hold.title")}</h2>
       <p className="seat-hold-time" role="timer">{left === null ? "…" : t("hold.left", { time: clock(left) })}</p>
-      {options && <p className="seat-hold-note">{t(options.gateway ? (options.testMode ? "pay.testNote" : "pay.liveNote") : options.simulated ? "hold.simulated" : "pay.none")}</p>}
+      {options && <p className="seat-hold-note">{t(options.gateway ? "pay.testNote" : options.simulated ? "hold.simulated" : "pay.none")}</p>}
       {options?.gateway && <p className="seat-hold-note">{t("pay.rules")}</p>}
       <div className="avail-actions">
         {options?.gateway && <button type="button" className="button" disabled={busy} onClick={() => void pay()}>{busy ? t("pay.opening") : t("pay.button", { amount: formatTaka(lang, amount) })}</button>}

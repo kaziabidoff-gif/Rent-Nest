@@ -28,8 +28,7 @@ checkoutRouter.get("/:id", async (req, res) => {
 export const paymentRouter = Router();
 /** Which ways of confirming a booking this server offers. */
 paymentRouter.get("/options", (_req, res) => {
-  const config = gatewayConfig();
-  res.json({ success: true, data: { gateway: config !== null, testMode: config !== null && !config.baseUrl.includes("securepay."), simulated: simulatedPaymentsOn() } });
+  res.json({ success: true, data: { gateway: gatewayConfig() !== null, simulated: simulatedPaymentsOn() } });
 });
 
 // SSLCommerz posts forms to both addresses below, without signing in. They only make us ask the gateway what is true.

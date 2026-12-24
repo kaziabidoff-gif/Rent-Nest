@@ -336,7 +336,6 @@ export const en = {
   "pay.button": "Pay {amount}",
   "pay.opening": "Opening the payment page…",
   "pay.testNote": "Test payment through SSLCommerz. No real money is taken.",
-  "pay.liveNote": "You pay on SSLCommerz's secure page and come back here.",
   "pay.none": "Payments are not set up yet, so these seats cannot be confirmed.",
   "pay.rules": "Cancel up to 24 hours before the start for a full refund. After that, 20% is kept.",
   "pay.checking": "Checking your payment…",

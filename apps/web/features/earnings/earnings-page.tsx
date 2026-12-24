@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../shared/api/client";
 import { ErrorState, Skeleton } from "../../shared/ui/states";
+import { TestModeNote } from "../payments/components/test-mode-note";
 import "./earnings.css";
 
 type State = "UPCOMING" | "NOT_CHECKED_IN" | "CHECKED_IN" | "READY" | "PAID_OUT" | "REFUNDED";
@@ -52,6 +53,7 @@ export function EarningsPage() {
   if (!data) return <Skeleton height={220} />;
   return (
     <div className="earnings">
+      <TestModeNote />
       <div className="panel earnings-totals">
         <div><p>Ready to withdraw</p><strong>{taka(data.ready)}</strong></div>
         <div><p>Waiting</p><strong>{taka(data.waiting)}</strong></div>
