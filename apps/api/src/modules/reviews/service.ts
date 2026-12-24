@@ -1,4 +1,4 @@
-import { AiActivityStatus, AiFeatureType, BookingStatus, NotificationType, ReviewModerationStatus, ReviewReportStatus, UserRole, type Prisma } from "@prisma/client";
+import { AiActivityStatus, AiFeatureType, BookingStatus, ListingType, NotificationType, ReviewModerationStatus, ReviewReportStatus, UserRole, type Prisma } from "@prisma/client";
 import { prisma } from "../../core/db";
 import { geminiModel, readGeminiApiKey } from "../../core/gemini-config";
 import type { BookingUser } from "../bookings/auth";
@@ -7,6 +7,8 @@ import { r2Storage } from "../listings/media/r2-storage";
 import { ReviewValidationError, buildRatingSummary, validateReviewInput, type ReviewSort } from "./rules";
 import { auditReviewContent } from "./gemini-audit";
 import { recordAudit } from "../admin/audit";
+/** Long-term homes are not booked here, so they have nothing to review. */
+const REVIEWABLE_TYPES: ListingType[] = ["SHORT_TERM", "EXPERIENCE"];
 const publicWhere = { moderationStatus: ReviewModerationStatus.PUBLISHED, isVisible: true, deletedAt: null } as const;
 
 export class ReviewError extends Error {
@@ -75,15 +77,15 @@ export async function getListingReviews(listingId: string, cursor?: string, limi
 
 export async function getReviewEligibility(user: BookingUser, listingId: string) {
   if (!user.roles.includes(UserRole.CUSTOMER)) throw new ReviewError(403, "FORBIDDEN", "A customer account is required.");
-  const bookings = await prisma.booking.findMany({ where: { customerId: user.id, listingId, status: BookingStatus.COMPLETED, listing: { listingType: "SHORT_TERM" }, review: null }, orderBy: { endAt: "desc" }, select: { id: true, endAt: true } });
+  const bookings = await prisma.booking.findMany({ where: { customerId: user.id, listingId, status: BookingStatus.COMPLETED, listing: { listingType: { in: REVIEWABLE_TYPES } }, review: null }, orderBy: { endAt: "desc" }, select: { id: true, endAt: true } });
   return { eligible: bookings.length > 0, bookings };
 }
 
 export async function createReview(user: BookingUser, input: { bookingId: string; rating: unknown; comment: unknown }) {
   if (!user.roles.includes(UserRole.CUSTOMER)) throw new ReviewError(403, "FORBIDDEN", "A customer account is required.");
   const { rating, comment } = validateReview(input.rating, input.comment);
-  const booking = await prisma.booking.findFirst({ where: { id: input.bookingId, customerId: user.id, status: BookingStatus.COMPLETED, listing: { listingType: "SHORT_TERM", status: "PUBLISHED" } }, select: { id: true, listingId: true, listing: { select: { title: true, provider: { select: { userId: true } } } } } });
-  if (!booking) throw new ReviewError(403, "REVIEW_NOT_ELIGIBLE", "A completed short-term booking for this listing is required.");
+  const booking = await prisma.booking.findFirst({ where: { id: input.bookingId, customerId: user.id, status: BookingStatus.COMPLETED, listing: { listingType: { in: REVIEWABLE_TYPES }, status: "PUBLISHED" } }, select: { id: true, listingId: true, listing: { select: { title: true, provider: { select: { userId: true } } } } } });
+  if (!booking) throw new ReviewError(403, "REVIEW_NOT_ELIGIBLE", "A completed booking for this listing is required.");
   if (await prisma.review.findUnique({ where: { bookingId: booking.id }, select: { id: true } })) throw new ReviewError(409, "DUPLICATE_REVIEW", "You have already reviewed this booking.");
   const review = await prisma.review.create({ data: { bookingId: booking.id, listingId: booking.listingId, reviewerId: user.id, rating, comment, moderationStatus: ReviewModerationStatus.PENDING_REVIEW, isVisible: false }, select: { id: true } });
   const audit = await auditReview(user.id, booking.listingId, review.id, comment);

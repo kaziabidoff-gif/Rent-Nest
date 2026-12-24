@@ -20,6 +20,7 @@ const { startCheckout } = await import("../src/modules/payments/service");
 const { paymentRouter } = await import("../src/modules/payments/routes");
 const { checkIn, completeByGuest } = await import("../src/modules/sessions/tickets");
 const { getEarnings, withdraw } = await import("../src/modules/earnings/service");
+const { createReview, getReviewEligibility } = await import("../src/modules/reviews/service");
 type BookingUser = import("../src/modules/bookings/auth").BookingUser;
 
 const gateway = await startFakeGateway(PORT);
@@ -133,6 +134,19 @@ try {
     await cancelBooking(ana, ticket.id);
     const kept = await row(ticket.id);
     assert.deepEqual([kept?.refunded, kept?.commission, kept?.hostShare, kept?.state], ["1360", "40.8", "299.2", "READY"]);
+  });
+  await check("a guest who attended can review the experience, and only once", async () => {
+    const ticket = await paid(ben);
+    const review = { bookingId: ticket.id, rating: 5, comment: "The host knew every stall and the food was wonderful." };
+    await assert.rejects(createReview(ben, review), refused("REVIEW_NOT_ELIGIBLE"));
+    await checkIn(hostUser, ticket.code, undefined, ticket.startAt);
+    await finish(ticket.id, 25);
+    await expireAndCompleteBookings();
+    const eligibility = await getReviewEligibility(ben, listing.id);
+    assert.ok(eligibility.bookings.some((booking) => booking.id === ticket.id));
+    await assert.rejects(createReview(ana, review), refused("REVIEW_NOT_ELIGIBLE"));
+    assert.equal((await createReview(ben, review)).rating, 5);
+    await assert.rejects(createReview(ben, review), refused("DUPLICATE_REVIEW"));
   });
   console.log(`${passed} checks passed.`);
 } finally { gateway.close(); server.close(); await prisma.$disconnect(); }
