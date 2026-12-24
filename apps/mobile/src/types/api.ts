@@ -14,7 +14,7 @@ export type Listing = {
   id: string;
   title: string;
   description: string;
-  listingType: 'LONG_TERM' | 'SHORT_TERM';
+  listingType: 'LONG_TERM' | 'SHORT_TERM' | 'EXPERIENCE';
   propertyType: string;
   address: string;
   city: string;
