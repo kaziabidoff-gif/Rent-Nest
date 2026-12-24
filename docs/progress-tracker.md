@@ -2,6 +2,12 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Experiences on the Rent & Nest base — 2026-12-24 (branch `feature/experiences`)
+- Built from `feature/roshik-prototype` (steps 0 to 5) with the original home page, landing map and sign-in redirects restored; the prototype's map-first home was removed.
+- Kept: correct booking prices, experience listings, shared seats, SSLCommerz test payment, ticket check-in and host earnings. Six migrations (`20261222000000` to `20261222050000`) are not applied to Neon.
+- Fixed: the small home-page map used coordinates the public API never returns, so it showed no pins; the "Become a Host" card's paint could cover the page.
+- Verified on 2026-12-24: API and web type checks, API tests 312/312, web tests 39/39, web lint 0 errors, all migrations on a fresh PostgreSQL 16. Not verified: real Clerk sign-in, the real SSLCommerz sandbox, map tiles.
+
 ## Full project health check — 2026-12-20
 - Root `pnpm.cmd typecheck` passed for API, web, and mobile. API tests passed 282/282; web tests passed 39/39. API build passed.
 - Prisma schema validation passed; all 10 migrations are applied. Local web and API health endpoints returned HTTP 200; API readiness reported the database connected.

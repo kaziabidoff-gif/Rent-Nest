@@ -1,30 +1,37 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
-import { SignedInHome } from "../features/landing/components/signed-in-home";
+import { ModeRedirect } from "../features/landing/components/mode-redirect";
 import { getListings, type Listing } from "../features/listings/api";
 import { IconBadge } from "../shared/ui/surfaces";
 import type { IconName } from "../shared/ui/icons/icon-paths";
 import { getT } from "../shared/i18n/server";
 import { HOST_APPLY } from "../shared/mode";
-import { pickFeatured } from "../features/landing/hero-slides";
-import { HomeMap } from "../features/map/home/home-map";
+import { HeroSearch } from "../features/landing/components/hero-search";
+import { HeroSlideshow } from "../features/landing/components/hero-slideshow";
+import { pickFeatured, toSlide } from "../features/landing/hero-slides";
+import { LandingMap } from "../features/landing/components/landing-map";
 import { ListingCard } from "../features/listings/components/listing-card";
 import "../features/landing/landing.css";
+import "../features/landing/hero.css";
 
-/** Newest published places, one kind after the other so the row is mixed. Hidden when the API is unavailable. */
+/** Newest published places, mixed types (audit D3). Hidden when the API is unavailable. */
 async function loadFeatured(): Promise<Listing[]> {
-  const results = await Promise.allSettled((["EXPERIENCE", "SHORT_TERM", "LONG_TERM"] as const).map((type) => getListings(`?type=${type}&limit=6`)));
-  const kinds = results.map((result) => (result.status === "fulfilled" ? result.value : []));
-  const longest = Math.max(...kinds.map((items) => items.length));
-  return pickFeatured(Array.from({ length: longest }, (_, i) => kinds.flatMap((items) => items.slice(i, i + 1))).flat());
+  const [longTerm, shortTerm] = await Promise.allSettled([getListings("?type=LONG_TERM&limit=6"), getListings("?type=SHORT_TERM&limit=6")]);
+  const items = [longTerm, shortTerm].flatMap((result) => (result.status === "fulfilled" ? result.value : []));
+  // Interleave so the slideshow alternates homes and short-term places.
+  const [first, second] = [items.filter((l) => l.listingType === "LONG_TERM"), items.filter((l) => l.listingType === "SHORT_TERM")];
+  const mixed: Listing[] = [];
+  for (let i = 0; i < Math.max(first.length, second.length); i += 1) { if (first[i]) mixed.push(first[i] as Listing); if (second[i]) mixed.push(second[i] as Listing); }
+  return pickFeatured(mixed);
 }
 
 export default async function Home() {
   const { userId } = await auth();
-  if (userId) return <SignedInHome />;
+  if (userId) return <ModeRedirect />;
 
   const { t } = await getT();
   const listings = await loadFeatured();
+  const slides = listings.map(toSlide);
   const provide = [1, 2, 3] as const;
   const provideIcons: IconName[] = ["stay", "spark", "compass"];
   const easierIcons: IconName[] = ["search", "shield", "calendar", "message"];
@@ -32,14 +39,31 @@ export default async function Home() {
 
   return (
     <main className="landing">
-      <HomeMap />
-
-      <section className="landing-signin landing-signin-row ui-card tone-sage hydro" aria-labelledby="signin-title">
-        <div className="landing-signin-text"><h2 id="signin-title">{t("landing.signin.title")}</h2><p>{t("landing.signin.sub")}</p></div>
-        <div className="landing-signin-actions">
-          <Link className="button" href="/sign-in">{t("nav.signIn")}</Link>
-          <Link className="button secondary" href="/sign-up">{t("nav.getStarted")}</Link>
+      <section className="hero2" aria-label={t("brand.tagline")}>
+        <div className="hero-main">
+          <div className="hero-stage">
+            <HeroSlideshow slides={slides} />
+            <div className="hero-copy">
+              <div className="eyebrow">{t("brand.tagline")}</div>
+              <h1>{t("hero.title")}</h1>
+              <p>{t("hero.sub")}</p>
+            </div>
+          </div>
+          <HeroSearch />
         </div>
+        <aside className="landing-side" aria-label={t("landing.signin.title")}>
+          <div className="landing-signin ui-card tone-sage hydro">
+            <div className="landing-signin-text"><h2>{t("landing.signin.title")}</h2><p>{t("landing.signin.sub")}</p></div>
+            <div className="landing-signin-actions">
+              <Link className="button" href="/sign-in">{t("nav.signIn")}</Link>
+              <Link className="button secondary" href="/sign-up">{t("nav.getStarted")}</Link>
+            </div>
+          </div>
+          <div className="landing-map ui-card glass-frost hydro hydro-sheer hydro-br">
+            <div className="landing-map-head"><strong>{t("landing.map.title")}</strong><Link href="/map">{t("landing.map.open")} →</Link></div>
+            <LandingMap />
+          </div>
+        </aside>
       </section>
 
       {listings.length > 0 && (
