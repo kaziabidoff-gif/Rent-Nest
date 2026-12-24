@@ -1,6 +1,6 @@
 /**
- * Adds made-up places around the launch neighbourhoods, so the map home has something to show.
- * Usage: DATABASE_URL=postgresql://…@localhost:5432/scratch pnpm exec tsx scripts/seed-roshik-samples.mts
+ * Adds made-up places around the launch neighbourhoods, so the map has something to show.
+ * Usage: DATABASE_URL=postgresql://…@localhost:5432/scratch pnpm exec tsx scripts/seed-samples.mts
  * Every host, place and price is invented. Safe to run again: it skips titles that already exist.
  */
 const host = new URL(process.env.DATABASE_URL ?? "postgresql://missing").hostname;
@@ -36,7 +36,7 @@ const SPACES: SampleSpace[] = [
   { title: "Courtyard dining room", area: "Old Dhaka", at: [23.7142, 90.412], price: 1800, category: "PRIVATE_DINING", capacity: 16 },
 ];
 
-const clerkUserId = "sample_roshik_host";
+const clerkUserId = "sample_host";
 const user = await prisma.user.upsert({ where: { clerkUserId }, update: {}, create: { clerkUserId, email: "sample-host@example.test", firstName: "Sample", lastName: "Host", roles: { create: { role: "PROVIDER" } } } });
 const profile = await prisma.providerProfile.upsert({ where: { userId: user.id }, update: {}, create: { userId: user.id, verificationStatus: "VERIFIED", businessName: "Sample Host" } });
 const owner = { id: user.id, roles: ["PROVIDER" as const], providerProfile: profile };
