@@ -17,7 +17,7 @@
 | Web Maps | Leaflet, OpenStreetMap | Interactive web maps |
 | Geocoding | Nominatim | Location lookup |
 | Nearby Facilities | Overpass API | Nearby places and facilities |
-| AI | Google Gemini API and Anthropic Claude API | AI-powered features |
+| AI | Google Gemini API and Cloudflare Workers AI | AI-powered features |
 | Email | Resend | Transactional emails |
 | Payments | SSLCommerz API | Initial payment gateway candidate |
 | Web Hosting | Vercel | Website deployment |
@@ -44,7 +44,7 @@ Web (Next.js) ──────┐
 Mobile (Expo) ──────┘        │
                              ├── Clerk
                              ├── Cloudflare R2
-                             ├── Gemini / Claude / Resend
+                             ├── Gemini / Cloudflare Workers AI / Resend
                              ├── SSLCommerz
                              └── Nominatim / Overpass
 ## 3. Data Ownership and Responsibilities
@@ -55,6 +55,7 @@ Mobile (Expo) ──────┘        │
 - **Express:** Business logic, validation, authorization and payment verification.
 - **Cloudflare R2:** File storage; PostgreSQL stores file references and metadata.
 - **Gemini:** AI generation; AI output is not authoritative application data.
+- **Cloudflare Workers AI:** AI Rent Price Coach explanations; listing comparisons and price statistics remain API-derived.
 - **Resend:** Email delivery; notification records belong in PostgreSQL.
 - **SSLCommerz:** Payment processing; Express verifies transactions and maintains payment records.
 - **Map services:** External location data; application-specific records remain in PostgreSQL.
@@ -92,7 +93,7 @@ Agree on shared API contracts and database models before parallel implementation
 
 ## 6. AI Architecture
 
-Keep AI integrations in server-side services. The listing description, agreement analysis, and moderation features use Gemini; the AI Rent Price Coach uses Anthropic Claude.
+Keep AI integrations in server-side services. The listing description, agreement analysis, and moderation features use Gemini; the AI Rent Price Coach uses Cloudflare Workers AI.
 
 - Validate inputs and AI outputs.
 - Separate prompts and model logic from UI.

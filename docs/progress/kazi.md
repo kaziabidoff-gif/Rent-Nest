@@ -34,10 +34,10 @@
 - Kept ID/photo upload available but optional in the host application; no-file submissions now pass API validation, and re-applications preserve an existing document unless replaced. Updated the English/Bangla labels and host application spec. The nullable Prisma field requires no migration.
 - Added regression tests for no-document submissions and re-application preservation. API typecheck and 272/272 API tests passed; web typecheck, 39/39 web tests, and changed-file ESLint passed. Optional submission does not depend on storage configuration; uploading/replacing a document still requires configured storage credentials.
 
-## AI Rent Price Coach — Claude provider
-- Switched the coach explanation from Gemini to Anthropic Claude's Messages API; other Gemini-powered features remain unchanged. The API requires an active verified provider, compares only other providers' active published BDT asking prices, and returns a calculated range only when at least three comparable listings exist. Hosts must explicitly choose whether to use the typical median.
+## AI Rent Price Coach — Cloudflare Workers AI
+- Switched the coach explanation to Cloudflare Workers AI's `@cf/meta/llama-3.1-8b-instruct`; Gemini-powered features remain unchanged. The API requires an active verified provider, compares only other providers' active published BDT asking prices, and returns a calculated range only when at least three comparable listings exist. Hosts must explicitly choose whether to use the typical median.
 - Added focused API regression tests and a feature specification. No schema migration or dependency was needed.
-- Verified API typecheck, all 282 API tests, focused coach tests (10/10), and `git diff --check`; API health remained ready with the database connected. `ANTHROPIC_API_KEY` is not configured locally, so the live Claude call and authenticated coach flow are unverified. Add the key privately to `apps/api/src/.env` and restart the API before using the explanation feature.
+- Cloudflare Workers AI includes a free allocation of 10,000 Neurons per day; the Workers Free plan rejects requests after the daily allocation is exhausted. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` privately in `apps/api/src/.env`. API typecheck, focused coach tests (11/11), and `git diff --check` passed; live provider calls remain unverified.
 
 ## Completed
 - 2026-12-19 — Wrote `docs/feature-spec/12-ui-ux-design-system.md`: research (Apple Liquid Glass/HIG, Baymard map split view, WCAG/Chrome reduced-transparency, Laws of UX), glass rules, card/tile system, map-first dashboard layout, motion tokens, no-overflow contract, a11y fallbacks, phased plan and acceptance checklist.
