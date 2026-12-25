@@ -19,6 +19,68 @@ export function parseClock(value: unknown, allowEndOfDay: boolean): number | nul
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 }
 
+/** The opening ranges of one day, sorted. Problems are added to `errors`. */
+function parseWindows(raw: unknown[], field: string, errors: FieldIssue[]): Window[] {
+  const windows: Window[] = [];
+  raw.forEach((entry, index) => {
+    const windowField = `${field}.windows[${index}]`;
+    const start = isRecord(entry) ? parseClock(entry.start, false) : null;
+    const end = isRecord(entry) ? parseClock(entry.end, true) : null;
+    if (start === null || end === null)
+      errors.push({ field: windowField, message: "Use times in HH:mm format." });
+    else if (end <= start)
+      errors.push({
+        field: windowField,
+        message: "The closing time must be after the opening time.",
+      });
+    else windows.push({ start, end });
+  });
+  const sorted = [...windows].sort((a, b) => a.start - b.start);
+  for (let i = 1; i < sorted.length; i += 1)
+    if (sorted[i].start < sorted[i - 1].end)
+      errors.push({
+        field: `${field}.windows`,
+        message: "Time ranges on one day must not overlap.",
+      });
+  return sorted;
+}
+
+function isDayOfWeek(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 6;
+}
+
+/** One `{ dayOfWeek, windows }` entry, or null when it cannot be read at all. */
+function parseDay(
+  entry: unknown,
+  field: string,
+  seen: Set<number>,
+  errors: FieldIssue[],
+): WeeklyDay | null {
+  if (!isRecord(entry) || !isDayOfWeek(entry.dayOfWeek)) {
+    errors.push({
+      field,
+      message: "dayOfWeek must be a whole number from 0 (Sunday) to 6 (Saturday).",
+    });
+    return null;
+  }
+  const dayOfWeek = entry.dayOfWeek;
+  if (seen.has(dayOfWeek)) errors.push({ field, message: "Each day can appear only once." });
+  seen.add(dayOfWeek);
+
+  if (!Array.isArray(entry.windows)) {
+    errors.push({ field: `${field}.windows`, message: "windows must be an array." });
+    return null;
+  }
+  if (entry.windows.length > MAX_WINDOWS_PER_DAY) {
+    errors.push({
+      field: `${field}.windows`,
+      message: `Use at most ${MAX_WINDOWS_PER_DAY} time ranges per day.`,
+    });
+    return null;
+  }
+  return { dayOfWeek, windows: parseWindows(entry.windows, field, errors) };
+}
+
 /**
  * Validates `{ days: [{ dayOfWeek, windows: [{ start, end }] }] }`. Days that are missing or have no windows are
  * closed. Windows may touch but not overlap, and each day holds at most MAX_WINDOWS_PER_DAY.
@@ -28,59 +90,12 @@ export function parseWeeklyHours(body: unknown): { data?: WeeklyDay[]; errors: F
   const days = isRecord(body) && Array.isArray(body.days) ? body.days : null;
   if (!days) return { errors: [{ field: "days", message: "days must be an array." }] };
   if (days.length > 7) errors.push({ field: "days", message: "At most seven days can be set." });
+
   const seen = new Set<number>();
   const result: WeeklyDay[] = [];
   days.slice(0, 7).forEach((entry, index) => {
-    const field = `days[${index}]`;
-    if (
-      !isRecord(entry) ||
-      !Number.isInteger(entry.dayOfWeek) ||
-      (entry.dayOfWeek as number) < 0 ||
-      (entry.dayOfWeek as number) > 6
-    ) {
-      errors.push({
-        field,
-        message: "dayOfWeek must be a whole number from 0 (Sunday) to 6 (Saturday).",
-      });
-      return;
-    }
-    const dayOfWeek = entry.dayOfWeek as number;
-    if (seen.has(dayOfWeek)) errors.push({ field, message: "Each day can appear only once." });
-    seen.add(dayOfWeek);
-    const rawWindows = Array.isArray(entry.windows) ? entry.windows : null;
-    if (!rawWindows) {
-      errors.push({ field: `${field}.windows`, message: "windows must be an array." });
-      return;
-    }
-    if (rawWindows.length > MAX_WINDOWS_PER_DAY) {
-      errors.push({
-        field: `${field}.windows`,
-        message: `Use at most ${MAX_WINDOWS_PER_DAY} time ranges per day.`,
-      });
-      return;
-    }
-    const windows: Window[] = [];
-    rawWindows.forEach((raw, windowIndex) => {
-      const windowField = `${field}.windows[${windowIndex}]`;
-      const start = isRecord(raw) ? parseClock(raw.start, false) : null;
-      const end = isRecord(raw) ? parseClock(raw.end, true) : null;
-      if (start === null || end === null)
-        errors.push({ field: windowField, message: "Use times in HH:mm format." });
-      else if (end <= start)
-        errors.push({
-          field: windowField,
-          message: "The closing time must be after the opening time.",
-        });
-      else windows.push({ start, end });
-    });
-    const sorted = [...windows].sort((a, b) => a.start - b.start);
-    for (let i = 1; i < sorted.length; i += 1)
-      if (sorted[i].start < sorted[i - 1].end)
-        errors.push({
-          field: `${field}.windows`,
-          message: "Time ranges on one day must not overlap.",
-        });
-    result.push({ dayOfWeek, windows: sorted });
+    const day = parseDay(entry, `days[${index}]`, seen, errors);
+    if (day) result.push(day);
   });
   return errors.length ? { errors } : { data: result, errors };
 }

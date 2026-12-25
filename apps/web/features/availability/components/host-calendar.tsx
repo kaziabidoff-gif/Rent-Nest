@@ -1,29 +1,28 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { formatNumber, localeFor } from "@/shared/i18n";
+import { useMemo, useState } from "react";
+import { localeFor } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
 import { ErrorState, Skeleton } from "@/shared/ui/states";
-import { availabilityApi, type Agenda, type AgendaEvent } from "../availability.api";
+import { buildAgendaDays } from "../agenda-days";
+import { availabilityApi } from "../availability.api";
 import {
+  addDays,
   addMonths,
-  datesTouched,
-  instantFor,
   monthOf,
   todayKey,
-  addDays,
   type DateKey,
   type DayStatus,
   type MonthKey,
 } from "../calendar-math";
+import { useHostAgenda } from "../use-host-agenda";
+import { AgendaEventList, type BlockEvent } from "./agenda-event-list";
 import { BlockDialog } from "./block-dialog";
-import { MonthCalendar, type CalendarCell } from "./month-calendar";
+import { CalendarTabs, type CalendarTab } from "./calendar-tabs";
+import { MonthCalendar } from "./month-calendar";
 import { WeeklyHoursEditor } from "./weekly-hours-editor";
 
-type Tab = "calendar" | "hours";
-type Loaded = { key: string; agenda: Agenda | null; failed: boolean };
 const LEGEND: DayStatus[] = ["AVAILABLE", "BOOKED", "BLOCKED", "PAST"];
 
 /** Host → Calendar: month agenda of bookings, visits and blocks, quick blocking, and the weekly opening hours. */
@@ -31,70 +30,20 @@ export function HostCalendar() {
   const { t, lang } = useT();
   const locale = localeFor(lang);
   const { getToken } = useAuth();
-  const [tab, setTab] = useState<Tab>("calendar");
+  const [tab, setTab] = useState<CalendarTab>("calendar");
   const [month, setMonth] = useState<MonthKey>(() => monthOf(todayKey()));
   const [listingId, setListingId] = useState("");
   const [selected, setSelected] = useState<DateKey | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [listings, setListings] = useState<Agenda["listings"]>([]);
   const [notice, setNotice] = useState("");
-  const key = `${month}|${listingId}|${reloadKey}`;
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const token = await getToken();
-        if (!token) throw new Error();
-        const agenda = await availabilityApi.agenda(token, month, listingId || undefined);
-        if (cancelled) return;
-        setListings(agenda.listings);
-        setLoaded({ key, agenda, failed: false });
-      } catch {
-        if (!cancelled) setLoaded({ key, agenda: null, failed: true });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [getToken, month, listingId, key]);
-
-  const reload = useCallback(() => setReloadKey((value) => value + 1), []);
-  const current = loaded && loaded.key === key ? loaded : null;
+  const { current, listings, reload } = useHostAgenda(month, listingId);
   const events = useMemo(() => current?.agenda?.events ?? [], [current]);
   const today = todayKey();
 
-  const { days, byDate } = useMemo(() => {
-    const map: Record<DateKey, AgendaEvent[]> = {};
-    for (const event of events)
-      for (const date of datesTouched(event.startAt, event.endAt)) (map[date] ??= []).push(event);
-    const cells: Record<DateKey, CalendarCell> = {};
-    for (let day = 1; day <= 31; day += 1) {
-      const date = `${month}-${String(day).padStart(2, "0")}`;
-      const list = map[date] ?? [];
-      const dayStart = instantFor(date).getTime();
-      const wholeDayBlocked = list.some(
-        (event) =>
-          event.kind === "BLOCK" &&
-          new Date(event.startAt).getTime() <= dayStart &&
-          new Date(event.endAt).getTime() >= dayStart + 86_400_000,
-      );
-      cells[date] = {
-        status:
-          date < today
-            ? "PAST"
-            : wholeDayBlocked
-              ? "BLOCKED"
-              : list.some((event) => event.kind !== "BLOCK")
-                ? "BOOKED"
-                : "AVAILABLE",
-      };
-    }
-    return { days: cells, byDate: map };
-  }, [events, month, today]);
-
+  const { days, byDate } = useMemo(
+    () => buildAgendaDays(events, month, today),
+    [events, month, today],
+  );
   const badges = useMemo(
     () =>
       Object.fromEntries(Object.entries(byDate).map(([date, list]) => [date, String(list.length)])),
@@ -105,18 +54,12 @@ export function HostCalendar() {
   const withoutHours = listings.filter(
     (listing) => (listingId ? listing.id === listingId : true) && !listing.hasHours,
   );
-  const time = (iso: string) =>
-    new Intl.DateTimeFormat(locale, {
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Asia/Dhaka",
-    }).format(new Date(iso));
-  const dateLabel = (key: DateKey) =>
+  const dateLabel = (date: DateKey) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(
-      new Date(`${key}T00:00:00Z`),
+      new Date(`${date}T00:00:00Z`),
     );
 
-  async function removeBlock(event: Extract<AgendaEvent, { kind: "BLOCK" }>) {
+  async function removeBlock(event: BlockEvent) {
     try {
       const token = await getToken();
       if (!token) throw new Error();
@@ -190,31 +133,7 @@ export function HostCalendar() {
         </div>
       )}
 
-      <div className="hcal-tabs" role="tablist" aria-label={t("host.cal.title")}>
-        {(["calendar", "hours"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`hcal-tab-${name}`}
-            aria-selected={tab === name}
-            aria-controls={`hcal-panel-${name}`}
-            tabIndex={tab === name ? 0 : -1}
-            className="hcal-tab"
-            onClick={() => setTab(name)}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-                setTab(name === "calendar" ? "hours" : "calendar");
-                document
-                  .getElementById(`hcal-tab-${name === "calendar" ? "hours" : "calendar"}`)
-                  ?.focus();
-              }
-            }}
-          >
-            {t(`host.cal.tab.${name}` as never)}
-          </button>
-        ))}
-      </div>
+      <CalendarTabs tab={tab} onChange={setTab} />
 
       {tab === "calendar" && (
         <div
@@ -253,51 +172,11 @@ export function HostCalendar() {
               {current && selected && selectedEvents.length === 0 && (
                 <p className="avail-note">{t("host.cal.empty")}</p>
               )}
-              {selectedEvents.length > 0 && (
-                <ul className="event-list">
-                  {selectedEvents.map((event) => (
-                    <li key={`${event.kind}-${event.id}`}>
-                      <span
-                        className={`event-kind${event.kind === "BOOKING" && event.status === "PENDING_PROVIDER" ? " event-pending" : ""}`}
-                      >
-                        {event.kind === "BOOKING"
-                          ? t("host.cal.booking")
-                          : event.kind === "VISIT"
-                            ? t("host.cal.visit")
-                            : t("host.cal.block")}
-                        {event.kind === "BOOKING" &&
-                          ` · ${event.status === "PENDING_PROVIDER" ? t("host.cal.pending") : t("host.cal.confirmed")}`}
-                      </span>
-                      <strong>{listingTitle(event.listingId)}</strong>
-                      <span>
-                        {time(event.startAt)} – {time(event.endAt)}
-                      </span>
-                      {event.kind === "BOOKING" && (
-                        <span>
-                          {event.customerName} ·{" "}
-                          {t("host.cal.guests", { n: formatNumber(lang, event.guestCount) })}
-                        </span>
-                      )}
-                      {event.kind === "BLOCK" && event.reason && <span>{event.reason}</span>}
-                      {event.kind === "BOOKING" && (
-                        <Link href={`/provider/bookings/${event.id}`}>{t("host.cal.open")}</Link>
-                      )}
-                      {event.kind === "VISIT" && (
-                        <Link href={`/provider/visits/${event.id}`}>{t("host.cal.open")}</Link>
-                      )}
-                      {event.kind === "BLOCK" && (
-                        <button
-                          type="button"
-                          className="link-button"
-                          onClick={() => removeBlock(event)}
-                        >
-                          {t("block.remove")}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <AgendaEventList
+                events={selectedEvents}
+                listingTitle={listingTitle}
+                onRemoveBlock={removeBlock}
+              />
               {notice && (
                 <p role="status" className="avail-note">
                   {notice}

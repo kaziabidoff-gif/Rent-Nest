@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import type { Block, Segment } from "./chatbot.types";
 
 // [label](/path) | bare /listings/<uuid> | **bold**. Only same-site paths match ("//host" does not), so no outside link is ever rendered.

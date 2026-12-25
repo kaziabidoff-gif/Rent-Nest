@@ -9,8 +9,12 @@ import { runChecks } from "./agreements.checks";
 import { compareWithListing, type ListingFacts } from "./agreements.compare";
 import { AgreementError } from "./agreements.errors";
 import { callGemini, isGeminiConfigured } from "./agreements.gemini";
-import { overallRisk, validateModelOutput } from "./agreements.result";
-import { parseAnalyzeRequest } from "./agreements.validation";
+import { overallRisk, validateModelOutput, type AnalysisCore } from "./agreements.result";
+import {
+  parseAnalyzeRequest,
+  type AgreementSource,
+  type AnalyzeRequest,
+} from "./agreements.validation";
 
 export const DAILY_LIMIT = 20;
 export const DISCLAIMER =
@@ -18,6 +22,21 @@ export const DISCLAIMER =
 
 type Db = Pick<PrismaClient, "aiActivityLog" | "listing">;
 type Deps = { db: Db; env?: NodeJS.ProcessEnv; fetchImpl?: typeof fetch; now?: () => Date };
+type LoadedListing = { id: string; facts: ListingFacts };
+
+/** Sizes only: the activity log never holds document text. */
+function describeInput(source: AgreementSource) {
+  if (source.kind === "text") return `text ${source.text.length} chars`;
+  const bytes = source.files.reduce((sum, file) => sum + file.bytes, 0);
+  return `${source.files.length} file(s) ${bytes} bytes`;
+}
+
+function describeOutcome(core: AnalysisCore) {
+  if (!core.isRentalAgreement) return "not a rental agreement";
+  const count = (severity: string) =>
+    core.risks.filter((item) => item.severity === severity).length;
+  return `risks H${count("HIGH")} M${count("MEDIUM")} L${count("LOW")}`;
+}
 
 export function createAgreementService({
   db,
@@ -25,7 +44,7 @@ export function createAgreementService({
   fetchImpl,
   now = () => new Date(),
 }: Deps) {
-  async function loadListing(listingId: string): Promise<{ id: string; facts: ListingFacts }> {
+  async function loadListing(listingId: string): Promise<LoadedListing> {
     const listing = await db.listing.findFirst({
       where: { id: listingId, status: ListingStatus.PUBLISHED, listingType: ListingType.LONG_TERM },
       select: {
@@ -72,16 +91,7 @@ export function createAgreementService({
       .catch(() => undefined);
   }
 
-  async function analyze(userId: string, body: unknown) {
-    const request = parseAnalyzeRequest(body);
-    if (!isGeminiConfigured(env))
-      throw new AgreementError(
-        503,
-        "AI_SERVICE_NOT_CONFIGURED",
-        "Agreement analysis is unavailable because the AI service is not configured on the server.",
-      );
-    const listing = request.listingId ? await loadListing(request.listingId) : undefined;
-
+  async function checkDailyLimit(userId: string) {
     const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
     const used = await db.aiActivityLog.count({
       where: { userId, featureType: AiFeatureType.AGREEMENT_ANALYSIS, createdAt: { gte: since } },
@@ -92,53 +102,60 @@ export function createAgreementService({
         "AI_DAILY_LIMIT",
         `You have reached the limit of ${DAILY_LIMIT} analyses in 24 hours. Please try again tomorrow.`,
       );
+  }
 
-    const inputMeta =
-      request.source.kind === "text"
-        ? `text ${request.source.text.length} chars`
-        : `${request.source.files.length} file(s) ${request.source.files.reduce((sum, file) => sum + file.bytes, 0)} bytes`;
-    let reply: { text: string; model: string };
-    let core;
+  /** Asks Gemini and checks its answer. A failure is logged too, so it counts towards the daily limit. */
+  async function readAgreement(
+    userId: string,
+    request: AnalyzeRequest,
+    listing: LoadedListing | undefined,
+  ) {
     try {
-      reply = await callGemini(request, listing?.facts, env, fetchImpl);
-      core = validateModelOutput(
-        reply.text,
-        request.source.kind === "text" ? request.source.text : undefined,
-      );
+      const reply = await callGemini(request, listing?.facts, env, fetchImpl);
+      const sourceText = request.source.kind === "text" ? request.source.text : undefined;
+      return { core: validateModelOutput(reply.text, sourceText), model: reply.model };
     } catch (error) {
       await log(
         userId,
         listing?.id,
-        inputMeta,
+        describeInput(request.source),
         error instanceof AgreementError ? error.code : "unexpected error",
         AiActivityStatus.FAILED,
       );
       throw error;
     }
+  }
 
-    const risk = overallRisk(core.risks);
-    const counts = (severity: string) =>
-      core.risks.filter((item) => item.severity === severity).length;
+  async function analyze(userId: string, body: unknown) {
+    const request = parseAnalyzeRequest(body);
+    if (!isGeminiConfigured(env))
+      throw new AgreementError(
+        503,
+        "AI_SERVICE_NOT_CONFIGURED",
+        "Agreement analysis is unavailable because the AI service is not configured on the server.",
+      );
+    const listing = request.listingId ? await loadListing(request.listingId) : undefined;
+    await checkDailyLimit(userId);
+
+    const { core, model } = await readAgreement(userId, request, listing);
     await log(
       userId,
       listing?.id,
-      inputMeta,
-      core.isRentalAgreement
-        ? `risks H${counts("HIGH")} M${counts("MEDIUM")} L${counts("LOW")}`
-        : "not a rental agreement",
+      describeInput(request.source),
+      describeOutcome(core),
       AiActivityStatus.SUCCESS,
     );
 
     return {
       ...core,
-      overallRisk: risk,
+      overallRisk: overallRisk(core.risks),
       comparison:
         listing && core.isRentalAgreement ? compareWithListing(core.terms, listing.facts) : [],
       listing: listing ? { id: listing.id, title: listing.facts.title } : null,
       checks: core.isRentalAgreement ? runChecks(core.terms) : [],
       sourceKind: request.source.kind,
       disclaimer: DISCLAIMER,
-      model: reply.model,
+      model,
     };
   }
 

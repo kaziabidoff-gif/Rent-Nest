@@ -1,10 +1,9 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import type { PrismaClient } from "@prisma/client";
 import { looksLikeSearch } from "./chatbot.criteria";
 import { callGemini, requireGeminiKey } from "./chatbot.gemini";
 import { createListingLookup, type ListingSearchResult } from "./chatbot.listings";
 import { buildListingBlock } from "./chatbot.prompt";
-import { MAX_TURN_LENGTH, parseChatRequest } from "./chatbot.validation";
+import { MAX_TURN_LENGTH, parseChatRequest, type ChatRequest } from "./chatbot.validation";
 
 type Deps = {
   db: Pick<PrismaClient, "listing">;
@@ -66,35 +65,39 @@ export function createChatbotService({ db, env = process.env, fetchImpl }: Deps)
       error instanceof Error ? error.name : "unknown",
     );
 
-  async function chat(body: unknown): Promise<ChatReply> {
-    const request = parseChatRequest(body);
-    requireGeminiKey(env);
-
+  async function findListings(request: ChatRequest) {
     // A follow-up such as "what about in Mirpur?" only makes sense with the search before it.
     const wantsListings =
       looksLikeSearch(request.message) ||
       request.history.some((turn) => turn.role === "user" && looksLikeSearch(turn.content));
-    let found: ListingSearchResult | null | undefined;
-    if (wantsListings) {
-      // General questions should still be answered when the database is unavailable.
-      found = await lookup.search(request.message, request.history).catch((error) => {
-        logLookupError(error);
-        return null;
-      });
-    }
+    if (!wantsListings) return undefined;
+    // General questions should still be answered when the database is unavailable.
+    return lookup.search(request.message, request.history).catch((error) => {
+      logLookupError(error);
+      return null;
+    });
+  }
 
-    const reply = capReply(await callGemini(request, buildListingBlock(found), env, fetchImpl));
-
-    // Listings from earlier turns are re-checked because history comes from the browser.
+  /** The listings a reply may link to. Ones from earlier turns are re-checked because history comes from the browser. */
+  async function verifiedIds(reply: string, found: ListingSearchResult | null | undefined) {
     const validIds = new Set(found?.listings.map((listing) => listing.id.toLowerCase()));
     const unchecked = linkedListingIds(reply).filter((id) => !validIds.has(id));
-    if (unchecked.length) {
-      const ids = await lookup.publishedIds(unchecked).catch((error) => {
-        logLookupError(error);
-        return [] as string[];
-      });
-      for (const id of ids) validIds.add(id.toLowerCase());
-    }
+    if (!unchecked.length) return validIds;
+    const published = await lookup.publishedIds(unchecked).catch((error) => {
+      logLookupError(error);
+      return [] as string[];
+    });
+    for (const id of published) validIds.add(id.toLowerCase());
+    return validIds;
+  }
+
+  async function chat(body: unknown): Promise<ChatReply> {
+    const request = parseChatRequest(body);
+    requireGeminiKey(env);
+
+    const found = await findListings(request);
+    const reply = capReply(await callGemini(request, buildListingBlock(found), env, fetchImpl));
+    const validIds = await verifiedIds(reply, found);
     return { reply: capReply(sanitizeReply(reply, validIds)) };
   }
 

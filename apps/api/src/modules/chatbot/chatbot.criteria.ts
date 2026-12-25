@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import { ListingType, PropertyType, ShortTermCategory } from "@prisma/client";
 import type { ChatTurn } from "./chatbot.validation";
 
@@ -120,39 +119,52 @@ function readPrice(text: string): Pick<SearchCriteria, "minPrice" | "maxPrice"> 
   };
 }
 
-/** Turns "Find a 2-bedroom flat under 20k BDT" into filters. Only what the text states is set. */
-export function extractCriteria(message: string): SearchCriteria {
-  const text = normalise(message);
-  const criteria: SearchCriteria = readPrice(text);
-
-  const beds =
+function readBedrooms(text: string) {
+  const match =
     /(?<![\d.])(\d{1,2}|one|two|three|four|five|six)[\s-]*(?:bed(?:room)?s?\b|bhk\b|br\b|বেড)/.exec(
       text,
     );
-  if (beds) criteria.bedrooms = NUMBER_WORDS[beds[1]] ?? Number(beds[1]);
-  const guests = /(?<![\d.,])(\d{1,5})\s*\+?\s*(?:guests?\b|people\b|persons?\b|pax\b|জন)/.exec(
+  return match ? (NUMBER_WORDS[match[1]] ?? Number(match[1])) : undefined;
+}
+
+function readGuests(text: string) {
+  const match = /(?<![\d.,])(\d{1,5})\s*\+?\s*(?:guests?\b|people\b|persons?\b|pax\b|জন)/.exec(
     text,
   );
-  if (guests) criteria.minCapacity = Number(guests[1]);
+  return match ? Number(match[1]) : undefined;
+}
 
+/** Decides long-term or short-term from the kind of place named, or else from what was asked about it. */
+function applyListingType(criteria: SearchCriteria, text: string) {
   const category = CATEGORY_WORDS.find(([pattern]) => pattern.test(text))?.[1];
   let propertyType = PROPERTY_WORDS.find(([pattern]) => pattern.test(text))?.[1];
   // "2 bed room flat" describes bedrooms, not a single-room rental.
   if (criteria.bedrooms !== undefined && propertyType === PropertyType.ROOM)
     propertyType = undefined;
 
+  const onlyGuests =
+    criteria.minCapacity !== undefined && criteria.bedrooms === undefined && !propertyType;
   if (category) {
     criteria.listingType = ListingType.SHORT_TERM;
     criteria.category = category;
-  } else if (
-    SHORT_TERM_WORDS.test(text) ||
-    (criteria.minCapacity !== undefined && criteria.bedrooms === undefined && !propertyType)
-  ) {
+  } else if (SHORT_TERM_WORDS.test(text) || onlyGuests) {
     criteria.listingType = ListingType.SHORT_TERM;
   } else if (propertyType || criteria.bedrooms !== undefined || LONG_TERM_WORDS.test(text)) {
     criteria.listingType = ListingType.LONG_TERM;
     if (propertyType) criteria.propertyType = propertyType;
   }
+}
+
+/** Turns "Find a 2-bedroom flat under 20k BDT" into filters. Only what the text states is set. */
+export function extractCriteria(message: string): SearchCriteria {
+  const text = normalise(message);
+  const criteria: SearchCriteria = readPrice(text);
+  const bedrooms = readBedrooms(text);
+  if (bedrooms !== undefined) criteria.bedrooms = bedrooms;
+  const guests = readGuests(text);
+  if (guests !== undefined) criteria.minCapacity = guests;
+
+  applyListingType(criteria, text);
   // Bedrooms exist only on long-term listings and capacity only on short-term ones.
   if (criteria.listingType === ListingType.LONG_TERM) delete criteria.minCapacity;
   if (criteria.listingType === ListingType.SHORT_TERM) delete criteria.bedrooms;

@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import type { Lang } from "@/shared/i18n";
 
 type Strings = {

@@ -1,19 +1,17 @@
 import { Router, type RequestHandler, type Response } from "express";
 import { rateLimit } from "../../core/rate-limit";
+import { isStrictUuid } from "../../core/uuid";
 import { requireBookingUser, type BookingUser } from "../auth/auth.require-user";
 import { dateKeyOf } from "./availability.dhaka-time";
 import { AvailabilityError } from "./availability.errors";
 import { availabilityService, type AvailabilityService } from "./availability.service";
 import { parseBlockedPeriod, parseWeeklyHours } from "./availability.validation";
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
+/** The first value of a query or path parameter, or "" when there is none. */
 function one(value: unknown): string {
-  return typeof value === "string"
-    ? value
-    : Array.isArray(value) && typeof value[0] === "string"
-      ? value[0]
-      : "";
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  return "";
 }
 
 export function sendAvailabilityError(res: Response, error: unknown) {
@@ -40,6 +38,12 @@ function badRequest(res: Response, message: string, details?: unknown) {
   });
 }
 
+function notFound(res: Response, code: string, message: string) {
+  return res.status(404).json({ success: false, error: { code, message } });
+}
+
+const listingNotFound = (res: Response) => notFound(res, "LISTING_NOT_FOUND", "Listing not found.");
+
 /** Public calendar/slot reads, mounted at /api/v1/listings. Availability must be fresh, so nothing is cached. */
 export function createPublicAvailabilityRouter(service: AvailabilityService = availabilityService) {
   const router = Router();
@@ -54,7 +58,7 @@ export function createPublicAvailabilityRouter(service: AvailabilityService = av
 
   router.get("/:listingId/calendar", ...publicRead, async (req, res) => {
     const listingId = one(req.params.listingId);
-    if (!uuidPattern.test(listingId)) return badRequest(res, "A valid listing ID is required.");
+    if (!isStrictUuid(listingId)) return badRequest(res, "A valid listing ID is required.");
     const month = one(req.query.month) || dateKeyOf(new Date()).slice(0, 7);
     const span = req.query.span === undefined ? 1 : Number(one(req.query.span));
     try {
@@ -66,7 +70,7 @@ export function createPublicAvailabilityRouter(service: AvailabilityService = av
 
   router.get("/:listingId/slots", ...publicRead, async (req, res) => {
     const listingId = one(req.params.listingId);
-    if (!uuidPattern.test(listingId)) return badRequest(res, "A valid listing ID is required.");
+    if (!isStrictUuid(listingId)) return badRequest(res, "A valid listing ID is required.");
     try {
       return res.json({
         success: true,
@@ -91,7 +95,7 @@ export function createProviderAvailabilityRouter(
 
   router.get("/availability/agenda", authenticate, async (req, res) => {
     const listingId = one(req.query.listingId);
-    if (listingId && !uuidPattern.test(listingId))
+    if (listingId && !isStrictUuid(listingId))
       return badRequest(res, "listingId must be a valid ID.");
     try {
       return res.json({
@@ -109,11 +113,7 @@ export function createProviderAvailabilityRouter(
 
   router.get("/listings/:id/availability", authenticate, async (req, res) => {
     const id = one(req.params.id);
-    if (!uuidPattern.test(id))
-      return res.status(404).json({
-        success: false,
-        error: { code: "LISTING_NOT_FOUND", message: "Listing not found." },
-      });
+    if (!isStrictUuid(id)) return listingNotFound(res);
     try {
       return res.json({
         success: true,
@@ -126,11 +126,7 @@ export function createProviderAvailabilityRouter(
 
   router.put("/listings/:id/availability/weekly", authenticate, async (req, res) => {
     const id = one(req.params.id);
-    if (!uuidPattern.test(id))
-      return res.status(404).json({
-        success: false,
-        error: { code: "LISTING_NOT_FOUND", message: "Listing not found." },
-      });
+    if (!isStrictUuid(id)) return listingNotFound(res);
     const parsed = parseWeeklyHours(req.body);
     if (!parsed.data) return badRequest(res, "Check the weekly hours.", parsed.errors);
     try {
@@ -145,11 +141,7 @@ export function createProviderAvailabilityRouter(
 
   router.post("/listings/:id/availability/blocked", authenticate, async (req, res) => {
     const id = one(req.params.id);
-    if (!uuidPattern.test(id))
-      return res.status(404).json({
-        success: false,
-        error: { code: "LISTING_NOT_FOUND", message: "Listing not found." },
-      });
+    if (!isStrictUuid(id)) return listingNotFound(res);
     const parsed = parseBlockedPeriod(req.body);
     if (!parsed.data) return badRequest(res, "Check the blocked period.", parsed.errors);
     try {
@@ -165,11 +157,8 @@ export function createProviderAvailabilityRouter(
   router.delete("/listings/:id/availability/blocked/:blockId", authenticate, async (req, res) => {
     const id = one(req.params.id);
     const blockId = one(req.params.blockId);
-    if (!uuidPattern.test(id) || !uuidPattern.test(blockId))
-      return res.status(404).json({
-        success: false,
-        error: { code: "BLOCK_NOT_FOUND", message: "Blocked period not found." },
-      });
+    if (!isStrictUuid(id) || !isStrictUuid(blockId))
+      return notFound(res, "BLOCK_NOT_FOUND", "Blocked period not found.");
     try {
       await service.removeBlockedPeriod(userOf(res), id, blockId);
       return res.status(204).end();

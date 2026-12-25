@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";

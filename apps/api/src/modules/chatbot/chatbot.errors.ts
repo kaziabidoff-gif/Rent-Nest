@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import type { Response } from "express";
 
 /** Expected, user-facing failures. Messages never contain the conversation. */

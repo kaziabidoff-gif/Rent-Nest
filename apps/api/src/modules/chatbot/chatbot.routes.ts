@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import { Router } from "express";
 import { prisma } from "../../core/db";
 import { rateLimit } from "../../core/rate-limit";

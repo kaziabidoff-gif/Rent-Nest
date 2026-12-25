@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import { apiRequest, jsonBody } from "@/shared/api/client";
 import { MAX_HISTORY_TURNS, type ChatTurn } from "./chatbot.types";
 

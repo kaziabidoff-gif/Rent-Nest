@@ -1,5 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
-
 export type ChatRole = "user" | "assistant";
 export type ChatMessage = { id: number; role: ChatRole; content: string };
 export type ChatTurn = Pick<ChatMessage, "role" | "content">;

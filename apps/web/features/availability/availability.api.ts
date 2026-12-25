@@ -158,3 +158,28 @@ export const availabilityApi = {
     return response.blob();
   },
 };
+
+/** Returns the raw response: the booking panel reacts to the error code, not only the message. */
+export async function postBookingRequest(
+  token: string,
+  input: {
+    listingId: string;
+    startAt: string;
+    endAt: string;
+    guestCount: number;
+    extraChargeIds: string[];
+  },
+) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/bookings`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      // A repeated send of the same click must not create a second booking.
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(input),
+  });
+  const body = await response.json().catch(() => null);
+  return { ok: response.ok, body };
+}

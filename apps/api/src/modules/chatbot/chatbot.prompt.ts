@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import type { ListingSearchResult } from "./chatbot.listings";
 
 /** The booking facts mirror the current rules in modules/bookings and modules/visits; update them together. */

@@ -1,3 +1,4 @@
+import { isStrictUuid } from "../../core/uuid";
 import { AgreementError } from "./agreements.errors";
 
 export const PERSPECTIVES = ["TENANT", "LANDLORD"] as const;
@@ -30,7 +31,6 @@ export type AnalyzeRequest = {
   listingId?: string;
 };
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const base64Pattern = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /** Identifies a file by its first bytes, never by its name or the browser-supplied type. */
@@ -102,69 +102,89 @@ function parseFile(raw: unknown, index: number): AgreementFile {
   return { mimeType, dataBase64: data, bytes: bytes.length };
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** The value or its default, rejected unless it is one of the allowed choices. */
+function parseChoice<T extends string>(
+  value: unknown,
+  choices: readonly T[],
+  fallback: T,
+  message: string,
+  field: string,
+): T {
+  const choice = value === undefined ? fallback : value;
+  if (!choices.includes(choice as T)) invalid(message, field);
+  return choice as T;
+}
+
+function parseListingId(value: unknown) {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string" || !isStrictUuid(value))
+    invalid("listingId must be a valid id.", "listingId");
+  return value;
+}
+
+function tooLong(): never {
+  invalid(
+    `The agreement text is too long (limit ${MAX_TEXT_CHARS.toLocaleString("en-US")} characters).`,
+    "source.text",
+  );
+}
+
+function parseTextSource(raw: unknown): AgreementSource {
+  if (typeof raw !== "string") invalid("The agreement text must be text.", "source.text");
+  // Checked before cleaning too, so a huge paste is refused without processing it.
+  if (raw.length > MAX_TEXT_CHARS * 2) tooLong();
+  const text = normalizeText(raw);
+  if (text.length < MIN_TEXT_CHARS)
+    invalid(
+      `The text is too short to analyse (at least ${MIN_TEXT_CHARS} characters).`,
+      "source.text",
+    );
+  if (text.length > MAX_TEXT_CHARS) tooLong();
+  return { kind: "text", text };
+}
+
+function parseFileSource(raw: unknown): AgreementSource {
+  if (!Array.isArray(raw) || raw.length === 0) invalid("Add at least one file.", "source.files");
+  if (raw.length > MAX_FILES) invalid(`Add at most ${MAX_FILES} files.`, "source.files");
+  const files = raw.map(parseFile);
+  if (files.reduce((sum, file) => sum + file.bytes, 0) > MAX_TOTAL_BYTES)
+    throw new AgreementError(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "The files are larger than the 10 MB limit.",
+    );
+  return { kind: "files", files };
+}
+
+function parseSource(raw: unknown): AgreementSource {
+  if (!isObject(raw)) invalid("Add the agreement text or at least one file.", "source");
+  if (raw.kind === "text") return parseTextSource(raw.text);
+  if (raw.kind === "files") return parseFileSource(raw.files);
+  invalid("Source kind must be text or files.", "source.kind");
+}
+
 /** Validates the whole request before anything is sent to Gemini. Never echoes document content in errors. */
 export function parseAnalyzeRequest(body: unknown): AnalyzeRequest {
-  const input =
-    body && typeof body === "object" && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : invalid("The request body must be a JSON object.");
-  const perspective = input.perspective === undefined ? "TENANT" : input.perspective;
-  if (!PERSPECTIVES.includes(perspective as Perspective))
-    invalid("Perspective must be TENANT or LANDLORD.", "perspective");
-  const outputLanguage = input.outputLanguage === undefined ? "en" : input.outputLanguage;
-  if (!OUTPUT_LANGUAGES.includes(outputLanguage as OutputLanguage))
-    invalid("Output language must be en or bn.", "outputLanguage");
-  let listingId: string | undefined;
-  if (input.listingId !== undefined && input.listingId !== null && input.listingId !== "") {
-    if (typeof input.listingId !== "string" || !uuidPattern.test(input.listingId))
-      invalid("listingId must be a valid id.", "listingId");
-    listingId = input.listingId;
-  }
-
-  const rawSource =
-    input.source && typeof input.source === "object" && !Array.isArray(input.source)
-      ? (input.source as Record<string, unknown>)
-      : invalid("Add the agreement text or at least one file.", "source");
-  let source: AgreementSource;
-  if (rawSource.kind === "text") {
-    if (typeof rawSource.text !== "string")
-      invalid("The agreement text must be text.", "source.text");
-    if (rawSource.text.length > MAX_TEXT_CHARS * 2)
-      invalid(
-        `The agreement text is too long (limit ${MAX_TEXT_CHARS.toLocaleString("en-US")} characters).`,
-        "source.text",
-      );
-    const text = normalizeText(rawSource.text);
-    if (text.length < MIN_TEXT_CHARS)
-      invalid(
-        `The text is too short to analyse (at least ${MIN_TEXT_CHARS} characters).`,
-        "source.text",
-      );
-    if (text.length > MAX_TEXT_CHARS)
-      invalid(
-        `The agreement text is too long (limit ${MAX_TEXT_CHARS.toLocaleString("en-US")} characters).`,
-        "source.text",
-      );
-    source = { kind: "text", text };
-  } else if (rawSource.kind === "files") {
-    if (!Array.isArray(rawSource.files) || rawSource.files.length === 0)
-      invalid("Add at least one file.", "source.files");
-    if (rawSource.files.length > MAX_FILES)
-      invalid(`Add at most ${MAX_FILES} files.`, "source.files");
-    const files = rawSource.files.map(parseFile);
-    if (files.reduce((sum, file) => sum + file.bytes, 0) > MAX_TOTAL_BYTES)
-      throw new AgreementError(
-        413,
-        "PAYLOAD_TOO_LARGE",
-        "The files are larger than the 10 MB limit.",
-      );
-    source = { kind: "files", files };
-  } else invalid("Source kind must be text or files.", "source.kind");
-
-  return {
-    source,
-    perspective: perspective as Perspective,
-    outputLanguage: outputLanguage as OutputLanguage,
-    listingId,
-  };
+  if (!isObject(body)) invalid("The request body must be a JSON object.");
+  const perspective = parseChoice(
+    body.perspective,
+    PERSPECTIVES,
+    "TENANT",
+    "Perspective must be TENANT or LANDLORD.",
+    "perspective",
+  );
+  const outputLanguage = parseChoice(
+    body.outputLanguage,
+    OUTPUT_LANGUAGES,
+    "en",
+    "Output language must be en or bn.",
+    "outputLanguage",
+  );
+  const listingId = parseListingId(body.listingId);
+  const source = parseSource(body.source);
+  return { source, perspective, outputLanguage, listingId };
 }

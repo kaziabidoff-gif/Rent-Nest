@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import {
   geminiEndpoint,
   geminiErrorReason,

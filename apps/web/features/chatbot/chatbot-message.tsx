@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import Link from "next/link";
 import { parseReply } from "./chatbot-parse";
 import type { ChatRole, Segment } from "./chatbot.types";

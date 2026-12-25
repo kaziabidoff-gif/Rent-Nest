@@ -3,30 +3,20 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "../../core/db";
 import { rateLimit } from "../../core/rate-limit";
 import { isUuid } from "../../core/uuid";
-import { activeCategories, resolveCategories } from "./neighbourhood.categories";
-import { config, DEFAULT_RADIUS_M, INSIGHT_RADII } from "./neighbourhood.config";
+import { activeCategories } from "./neighbourhood.categories";
+import { config, INSIGHT_RADII } from "./neighbourhood.config";
 import { UpstreamUnavailableError } from "./neighbourhood.overpass";
 import { createNeighbourhoodService, SOURCE } from "./neighbourhood.service";
+import {
+  first,
+  parseBounds,
+  parseCategories,
+  parseOrigin,
+  parseRadius,
+} from "./neighbourhood.validation";
 
 function sendError(res: Response, status: number, code: string, message: string) {
   return res.status(status).json({ success: false, error: { code, message } });
-}
-
-const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
-
-/** Parses `categories`; undefined means "not supplied". */
-function parseCategories(raw: unknown) {
-  const text = first(raw);
-  if (typeof text !== "string") return { supplied: false as const, ...resolveCategories([]) };
-  return {
-    supplied: true as const,
-    ...resolveCategories(
-      text
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  };
 }
 
 export function createNeighbourhoodRouter(
@@ -53,9 +43,8 @@ export function createNeighbourhoodRouter(
     const id = first(req.params.id);
     if (!isUuid(id)) return sendError(res, 404, "LISTING_NOT_FOUND", "Listing not found.");
 
-    const radiusRaw = first(req.query.radius);
-    const radius = radiusRaw === undefined ? DEFAULT_RADIUS_M : Number(radiusRaw);
-    if (!(INSIGHT_RADII as readonly number[]).includes(radius))
+    const radius = parseRadius(req.query.radius);
+    if (radius === null)
       return sendError(
         res,
         400,
@@ -105,21 +94,8 @@ export function createNeighbourhoodRouter(
   });
 
   router.get("/map/facilities", rateLimit(config.rateLimits.facilities), async (req, res) => {
-    const [north, south, east, west] = ["north", "south", "east", "west"].map((key) =>
-      Number(first(req.query[key]) ?? NaN),
-    );
-    const maxSpan = config.mapMaxSpanDeg;
-    const validBounds =
-      [north, south, east, west].every(Number.isFinite) &&
-      north <= 90 &&
-      south >= -90 &&
-      east <= 180 &&
-      west >= -180 &&
-      north > south &&
-      east > west &&
-      north - south <= maxSpan &&
-      east - west <= maxSpan;
-    if (!validBounds)
+    const bounds = parseBounds(req.query);
+    if (!bounds)
       return sendError(
         res,
         400,
@@ -131,38 +107,19 @@ export function createNeighbourhoodRouter(
     if (parsed.invalid.length)
       return sendError(res, 400, "INVALID_CATEGORY", "One or more categories are not supported.");
 
-    const latRaw = first(req.query.originLat);
-    const lngRaw = first(req.query.originLng);
-    let origin: { latitude: number; longitude: number } | undefined;
-    if (latRaw !== undefined || lngRaw !== undefined) {
-      const latitude = Number(latRaw ?? NaN);
-      const longitude = Number(lngRaw ?? NaN);
-      if (
-        latRaw === undefined ||
-        lngRaw === undefined ||
-        !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude) ||
-        Math.abs(latitude) > 90 ||
-        Math.abs(longitude) > 180
-      ) {
-        return sendError(
-          res,
-          400,
-          "INVALID_ORIGIN",
-          "originLat and originLng must be provided together as valid coordinates.",
-        );
-      }
-      origin = { latitude, longitude };
-    }
+    const origin = parseOrigin(req.query);
+    if (origin === null)
+      return sendError(
+        res,
+        400,
+        "INVALID_ORIGIN",
+        "originLat and originLng must be provided together as valid coordinates.",
+      );
 
     try {
       return res.json({
         success: true,
-        data: await service.getFacilitiesInBounds(
-          { north, south, east, west },
-          parsed.categories,
-          origin,
-        ),
+        data: await service.getFacilitiesInBounds(bounds, parsed.categories, origin),
       });
     } catch (error) {
       if (!(error instanceof UpstreamUnavailableError))

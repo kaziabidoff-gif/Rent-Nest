@@ -1,24 +1,13 @@
-// Feature: AI Chatbot Assistant (Maisha)
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/provider";
 import { Icon } from "@/shared/ui/icons/icon";
-import { sendChatMessage } from "./chatbot.api";
-import { AiChatbotMessage } from "./chatbot-message";
+import { ChatbotConversation } from "./chatbot-conversation";
 import { CHATBOT_STRINGS } from "./chatbot.strings";
-import { MAX_MESSAGE_LENGTH, type ChatMessage } from "./chatbot.types";
+import { MAX_MESSAGE_LENGTH } from "./chatbot.types";
+import { useChat } from "./use-chat";
 import "./chatbot.css";
-
-type ErrorKey = "errorGeneric" | "errorUnavailable" | "errorRateLimited" | "errorNetwork";
-
-function errorKey(error: unknown): ErrorKey {
-  if (!(error instanceof ApiError)) return "errorGeneric";
-  if (error.status === 0) return "errorNetwork";
-  if (error.status === 429) return "errorRateLimited";
-  return error.status === 503 ? "errorUnavailable" : "errorGeneric";
-}
 
 /** Floating assistant on every page. It lives in the root layout, so the conversation survives page changes. */
 export function AiChatbotWidget() {
@@ -26,13 +15,10 @@ export function AiChatbotWidget() {
   const strings = CHATBOT_STRINGS[lang];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<ErrorKey | null>(null);
+  const { messages, sending, error, send: sendToChat, retry: retryLast } = useChat();
   const launcher = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  const nextId = useRef(1);
 
   useEffect(() => {
     if (open) input.current?.focus();
@@ -48,37 +34,14 @@ export function AiChatbotWidget() {
     requestAnimationFrame(() => launcher.current?.focus());
   }
 
-  async function ask(question: ChatMessage, history: ChatMessage[]) {
-    setMessages([...history, question]);
-    setError(null);
-    setSending(true);
-    try {
-      const reply = await sendChatMessage(question.content, history);
-      setMessages([
-        ...history,
-        question,
-        { id: nextId.current++, role: "assistant", content: reply },
-      ]);
-    } catch (caught) {
-      setError(errorKey(caught));
-    } finally {
-      setSending(false);
-    }
-  }
-
   function send(text: string) {
-    const content = text.trim();
-    if (!content || sending) return;
+    if (!sendToChat(text)) return;
     setDraft("");
     input.current?.focus();
-    void ask({ id: nextId.current++, role: "user", content }, messages);
   }
 
   function retry() {
-    const question = messages.at(-1);
-    if (question?.role !== "user" || sending) return;
-    input.current?.focus();
-    void ask(question, messages.slice(0, -1));
+    if (retryLast()) input.current?.focus();
   }
 
   function onSubmit(event: FormEvent) {
@@ -140,47 +103,15 @@ export function AiChatbotWidget() {
             aria-busy={sending}
             tabIndex={0}
           >
-            <AiChatbotMessage
-              role="assistant"
-              content={strings.greeting}
-              author={strings.title}
-              listingLabel={strings.viewListing}
+            <ChatbotConversation
+              strings={strings}
+              messages={messages}
+              sending={sending}
+              error={error}
+              onStarter={send}
+              onRetry={retry}
+              onNavigate={onNavigate}
             />
-            {messages.map((message) => (
-              <AiChatbotMessage
-                key={message.id}
-                role={message.role}
-                content={message.content}
-                author={message.role === "user" ? strings.you : strings.title}
-                listingLabel={strings.viewListing}
-                onNavigate={onNavigate}
-              />
-            ))}
-            {messages.length === 0 && (
-              <div className="ai-chatbot-chips" role="group" aria-label={strings.suggestions}>
-                {strings.starters.map((starter) => (
-                  <button key={starter} type="button" onClick={() => send(starter)}>
-                    {starter}
-                  </button>
-                ))}
-              </div>
-            )}
-            {sending && (
-              <div className="ai-chatbot-message is-assistant ai-chatbot-typing">
-                <span className="ai-chatbot-sr">{strings.typing}</span>
-                <i aria-hidden="true" />
-                <i aria-hidden="true" />
-                <i aria-hidden="true" />
-              </div>
-            )}
-            {error && (
-              <div className="ai-chatbot-error" role="alert">
-                <p>{strings[error]}</p>
-                <button type="button" onClick={retry}>
-                  {strings.retry}
-                </button>
-              </div>
-            )}
           </div>
 
           <form className="ai-chatbot-form" onSubmit={onSubmit}>

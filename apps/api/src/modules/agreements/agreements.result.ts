@@ -143,34 +143,22 @@ export function overallRisk(risks: Pick<Risk, "severity">[]): Severity {
   return medium > 0 ? "MEDIUM" : "LOW";
 }
 
-/** Validates and clamps model output (treated as untrusted). `sourceText` enables quote verification. */
-export function validateModelOutput(raw: string, sourceText?: string): AnalysisCore {
-  const parsed = extractJson(raw);
-  const data =
-    parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  if (!data)
-    throw new AgreementError(
-      502,
-      "AI_ANALYSIS_FAILED",
-      "The AI reply was not in the expected format. Please try again.",
-    );
-  const list = (value: unknown) =>
-    Array.isArray(value)
-      ? value.filter(
-          (item): item is Record<string, unknown> =>
-            !!item && typeof item === "object" && !Array.isArray(item),
-        )
-      : [];
-  const language = LANGUAGES.includes(data.documentLanguage as never)
-    ? (data.documentLanguage as (typeof LANGUAGES)[number])
-    : "unknown";
-  const isRentalAgreement = data.isRentalAgreement === true;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
 
+/** The objects in a list; anything else the model put there is dropped. */
+function list(value: unknown) {
+  return Array.isArray(value) ? value.filter(isObject) : [];
+}
+
+function failed(message: string): never {
+  throw new AgreementError(502, "AI_ANALYSIS_FAILED", message);
+}
+
+function parseTerms(value: unknown, sourceText: string | undefined): Term[] {
   const seen = new Set<string>();
   const terms: Term[] = [];
-  for (const item of list(data.terms)) {
+  for (const item of list(value)) {
     const key = item.key as TermKey;
     if (!TERM_KEYS.includes(key) || seen.has(key)) continue;
     const value = str(item.value, MAX.value);
@@ -194,9 +182,13 @@ export function validateModelOutput(raw: string, sourceText?: string): AnalysisC
     });
     if (terms.length >= LIMITS.terms) break;
   }
+  return terms;
+}
 
+/** Worst first. */
+function parseRisks(value: unknown, sourceText: string | undefined): Risk[] {
   const risks: Risk[] = [];
-  for (const item of list(data.risks)) {
+  for (const item of list(value)) {
     const severity = SEVERITIES.includes(item.severity as never)
       ? (item.severity as Severity)
       : null;
@@ -220,42 +212,49 @@ export function validateModelOutput(raw: string, sourceText?: string): AnalysisC
   }
   const rank = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
   risks.sort((a, b) => rank[a.severity] - rank[b.severity]);
+  return risks;
+}
 
-  const missingClauses = list(data.missingClauses)
+function parseMissingClauses(value: unknown): MissingClause[] {
+  return list(value)
     .map((item) => ({ clause: str(item.clause, MAX.clause), why: str(item.why, MAX.why) }))
     .filter((item) => item.clause)
     .slice(0, LIMITS.missing);
-  const questions = (Array.isArray(data.questions) ? data.questions : [])
+}
+
+function parseQuestions(value: unknown) {
+  return (Array.isArray(value) ? value : [])
     .map((item) => str(item, MAX.question))
     .filter(Boolean)
     .slice(0, LIMITS.questions);
-  const summary = str(data.summary, MAX.summary);
-  if (isRentalAgreement && !summary)
-    throw new AgreementError(
-      502,
-      "AI_ANALYSIS_FAILED",
-      "The AI reply was incomplete. Please try again.",
-    );
+}
 
-  return isRentalAgreement
-    ? {
-        isRentalAgreement,
-        documentLanguage: language,
-        agreementType: str(data.agreementType, MAX.type),
-        summary,
-        terms,
-        risks,
-        missingClauses,
-        questions,
-      }
-    : {
-        isRentalAgreement,
-        documentLanguage: language,
-        agreementType: str(data.agreementType, MAX.type),
-        summary,
-        terms: [],
-        risks: [],
-        missingClauses: [],
-        questions: [],
-      };
+/** Validates and clamps model output (treated as untrusted). `sourceText` enables quote verification. */
+export function validateModelOutput(raw: string, sourceText?: string): AnalysisCore {
+  const data = extractJson(raw);
+  if (!isObject(data)) failed("The AI reply was not in the expected format. Please try again.");
+
+  const documentLanguage = LANGUAGES.includes(data.documentLanguage as never)
+    ? (data.documentLanguage as (typeof LANGUAGES)[number])
+    : "unknown";
+  const isRentalAgreement = data.isRentalAgreement === true;
+  const summary = str(data.summary, MAX.summary);
+  if (isRentalAgreement && !summary) failed("The AI reply was incomplete. Please try again.");
+
+  const header = {
+    isRentalAgreement,
+    documentLanguage,
+    agreementType: str(data.agreementType, MAX.type),
+    summary,
+  };
+  // Findings about a document that is not a rental agreement would only mislead.
+  if (!isRentalAgreement)
+    return { ...header, terms: [], risks: [], missingClauses: [], questions: [] };
+  return {
+    ...header,
+    terms: parseTerms(data.terms, sourceText),
+    risks: parseRisks(data.risks, sourceText),
+    missingClauses: parseMissingClauses(data.missingClauses),
+    questions: parseQuestions(data.questions),
+  };
 }

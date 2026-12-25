@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import { ChatbotError } from "./chatbot.errors";
 
 export const MAX_MESSAGE_LENGTH = 1000;

@@ -1,4 +1,3 @@
-// Feature: AI Chatbot Assistant (Maisha)
 import { ListingStatus, ListingType, type Prisma, type PrismaClient } from "@prisma/client";
 import { TtlCache } from "../../core/ttl-cache";
 import {
@@ -25,36 +24,42 @@ export type ListingContext = {
 };
 export type ListingSearchResult = { exact: boolean; listings: ListingContext[] };
 
+function priceFilter({ minPrice, maxPrice }: SearchCriteria): Prisma.ListingWhereInput {
+  if (minPrice === undefined && maxPrice === undefined) return {};
+  return {
+    price: {
+      ...(minPrice !== undefined ? { gte: minPrice } : {}),
+      ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
+    },
+  };
+}
+
+/** Category and capacity exist only on short-term listings. */
+function shortTermFilter({ category, minCapacity }: SearchCriteria): Prisma.ListingWhereInput {
+  if (!category && minCapacity === undefined) return {};
+  return {
+    shortTermDetails: {
+      is: {
+        ...(category ? { category } : {}),
+        ...(minCapacity !== undefined ? { capacity: { gte: minCapacity } } : {}),
+      },
+    },
+  };
+}
+
 export function buildWhere(
   criteria: SearchCriteria,
   location: LocationMatch,
 ): Prisma.ListingWhereInput {
-  const { listingType, propertyType, category, bedrooms, minCapacity, minPrice, maxPrice } =
-    criteria;
+  const { listingType, propertyType, bedrooms } = criteria;
   return {
     // PUBLISHED is this schema's publicly visible ("active") status.
     status: ListingStatus.PUBLISHED,
     ...(listingType ? { listingType } : {}),
     ...(propertyType ? { propertyType } : {}),
-    ...(minPrice !== undefined || maxPrice !== undefined
-      ? {
-          price: {
-            ...(minPrice !== undefined ? { gte: minPrice } : {}),
-            ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
-          },
-        }
-      : {}),
+    ...priceFilter(criteria),
     ...(bedrooms !== undefined ? { longTermDetails: { is: { bedrooms } } } : {}),
-    ...(category || minCapacity !== undefined
-      ? {
-          shortTermDetails: {
-            is: {
-              ...(category ? { category } : {}),
-              ...(minCapacity !== undefined ? { capacity: { gte: minCapacity } } : {}),
-            },
-          },
-        }
-      : {}),
+    ...shortTermFilter(criteria),
     ...(location.areas.length ? { area: { in: location.areas } } : {}),
     ...(location.cities.length ? { city: { in: location.cities } } : {}),
   };

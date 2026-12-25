@@ -1,6 +1,5 @@
 "use client";
 
-import { SignOutAction } from "./sign-out-button";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +17,9 @@ import {
 } from "@/shared/mode";
 import { Icon } from "@/shared/ui/icons/icon";
 import { Logo } from "@/shared/ui/brand/logo";
+import { AccountMenu } from "./account-menu";
 import { LanguageSwitch } from "./language-switch";
+import { MobileSheet } from "./mobile-sheet";
 import { ThemeToggle } from "./theme-toggle";
 import { useAppUser, useUnreadCount } from "./use-app-user";
 
@@ -162,42 +163,13 @@ export function SiteHeader() {
                 {t("admin.enter")}
               </Link>
             )}
-            <div className="avatar-menu">
-              <button
-                type="button"
-                className="avatar-button"
-                aria-haspopup="menu"
-                aria-expanded={avatarOpen}
-                aria-label={t("account.menu")}
-                onClick={() => setAvatarFor(avatarOpen ? null : pathname)}
-              >
-                {user?.imageUrl ? (
-                  <img src={user.imageUrl} alt="" width={36} height={36} />
-                ) : (
-                  <span aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</span>
-                )}
-              </button>
-              {avatarOpen && (
-                <div className="avatar-popover" role="menu">
-                  <p className="avatar-name">{displayName}</p>
-                  <Link role="menuitem" href={CUSTOMER_HOME}>
-                    {t("account.dashboard")}
-                  </Link>
-                  <Link role="menuitem" href="/profile">
-                    {t("account.account")}
-                  </Link>
-                  {hostStatus !== "NONE" && (
-                    <Link
-                      role="menuitem"
-                      href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}
-                    >
-                      {t("account.hostStatus")}
-                    </Link>
-                  )}
-                  <SignOutAction role="menuitem">{t("account.signOut")}</SignOutAction>
-                </div>
-              )}
-            </div>
+            <AccountMenu
+              user={user}
+              displayName={displayName}
+              hostStatus={hostStatus}
+              open={avatarOpen}
+              onToggle={() => setAvatarFor(avatarOpen ? null : pathname)}
+            />
           </>
         )}
 
@@ -220,49 +192,16 @@ export function SiteHeader() {
       )}
 
       {sheetOpen && (
-        <div className="mobile-sheet" id="mobile-sheet" role="dialog" aria-label={t("nav.mobile")}>
-          <div className="mobile-sheet-top">
-            {isSignedIn && (
-              <button type="button" className="mode-toggle" onClick={switchMode}>
-                {modeLabel}
-              </button>
-            )}
-            <LanguageSwitch />
-            <ThemeToggle withLabel />
-          </div>
-          <nav aria-label={t("nav.mobile")}>
-            {links}
-            {isSignedIn && (
-              <Link
-                href="/notifications"
-                aria-current={pathname === "/notifications" ? "page" : undefined}
-              >
-                {t("nav.notifications")}
-                {unread > 0 ? ` (${unread})` : ""}
-              </Link>
-            )}
-            {isSignedIn && <Link href={CUSTOMER_HOME}>{t("account.dashboard")}</Link>}
-            {isSignedIn && <Link href="/profile">{t("account.account")}</Link>}
-            {isSignedIn && hostStatus !== "NONE" && (
-              <Link href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}>
-                {t("account.hostStatus")}
-              </Link>
-            )}
-            {isAdmin && (
-              <Link className="admin-button" href="/admin">
-                {t("admin.enter")}
-              </Link>
-            )}
-            {!isSignedIn && <Link href={HOST_APPLY}>{t("cta.host")}</Link>}
-            {!isSignedIn && <Link href="/sign-in">{t("nav.signIn")}</Link>}
-            {!isSignedIn && (
-              <Link className="nav-cta" href="/sign-up">
-                {t("nav.getStarted")}
-              </Link>
-            )}
-            {isSignedIn && <SignOutAction>{t("account.signOut")}</SignOutAction>}
-          </nav>
-        </div>
+        <MobileSheet
+          links={links}
+          pathname={pathname}
+          isSignedIn={isSignedIn}
+          isAdmin={isAdmin}
+          hostStatus={hostStatus}
+          unread={unread}
+          modeLabel={modeLabel}
+          onSwitchMode={switchMode}
+        />
       )}
     </header>
   );
