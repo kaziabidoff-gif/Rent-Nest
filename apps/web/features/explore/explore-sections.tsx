@@ -10,6 +10,7 @@ import { type Listing } from "../listings/listings.types";
 import { ExploreCard, ExploreTile } from "./explore-card";
 import { isTrip, kindOf, mixKinds, type KindFilter, type Point } from "./explore-items";
 import { factLine, placeLine, whenLine } from "./explore-labels";
+import { ScrollRow } from "./scroll-row";
 
 type SectionsProps = {
   /** Every place left after the filters. */
@@ -31,6 +32,8 @@ type SectionsProps = {
 
 const STARTERS = ["explore.ai.weekend", "explore.ai.flat", "explore.ai.holud"] as const;
 const FIRST_ROW = 3;
+/** The computer's "Near this week" row leads with experiences, so it keeps more before "See all". */
+const FIRST_ROW_NEAR = 8;
 
 function AssistantBand() {
   const { t } = useT();
@@ -131,9 +134,9 @@ export function ExploreSections({
   );
 
   if (wide) {
-    const row = (items: Listing[]) => (
+    const row = (items: Listing[], first = FIRST_ROW) => (
       <div className="explore-grid">
-        {(kind === "all" && !searching ? items.slice(0, FIRST_ROW) : items).map(card)}
+        {(kind === "all" && !searching ? items.slice(0, first) : items).map(card)}
       </div>
     );
     const shows = (value: KindFilter) => kind === "all" || kind === value;
@@ -142,7 +145,7 @@ export function ExploreSections({
         {near.length > 0 && (
           <section>
             {heading(t("explore.nearWeek"), "experience")}
-            {row(near)}
+            {row(near, FIRST_ROW_NEAR)}
           </section>
         )}
         {kind === "all" && <AssistantBand />}
@@ -182,7 +185,7 @@ export function ExploreSections({
             nearSub.filter(Boolean).join(" · "),
             onSeeAll,
           )}
-          <div className="explore-row">{near.map(card)}</div>
+          <ScrollRow className="explore-row">{near.map(card)}</ScrollRow>
         </section>
       )}
       <AssistantBand />
@@ -221,9 +224,9 @@ export function ExploreSections({
       {stays.length > 0 && (
         <section>
           {heading(t("explore.stayVenues"), "stay")}
-          <div className="explore-row is-tiles">
+          <ScrollRow className="explore-row is-tiles">
             {stays.map((listing) => tile(listing, "stay", facts(listing).join(", ")))}
-          </div>
+          </ScrollRow>
         </section>
       )}
       {homes.length > 0 && (

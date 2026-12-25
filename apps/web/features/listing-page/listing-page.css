@@ -221,15 +221,24 @@
   box-sizing: border-box;
   width: 100%;
 }
-.listing-ask-ai.button {
+.listing-ask-ai {
   position: fixed;
   z-index: 40;
   right: 28px;
   bottom: 28px;
+  width: 48px;
+  height: 48px;
+  background: var(--sf);
+  box-shadow:
+    0 2px 10px rgba(37, 42, 39, 0.22),
+    inset 0 0 0 1px var(--line2);
+}
+.listing-ask-ai:hover {
+  background: var(--fill);
 }
 /* On a narrower window the card reaches the corner, so the button would sit on it. */
 @media (max-width: 1260px) {
-  .listing-ask-ai.button {
+  .listing-ask-ai {
     display: none;
   }
 }
@@ -517,7 +526,7 @@
     padding: 0 0 110px;
   }
   .listing-top,
-  .listing-ask-ai.button,
+  .listing-ask-ai,
   .listing-mosaic,
   .listing-ask-box {
     display: none;

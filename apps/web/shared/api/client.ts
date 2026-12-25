@@ -37,9 +37,12 @@ export async function apiEnvelope<T, Extra extends object = object>(
 ): Promise<{ data: T } & Extra> {
   let response: Response;
   try {
+    // Callers that want caching set `cache` or `next` themselves (Next.js rejects both at once);
+    // everything else defaults to uncached, since most of this API's data changes on every request.
+    const cacheDefault = init.cache || init.next ? {} : { cache: "no-store" as const };
     response = await fetch(`${API_BASE_URL}${path}`, {
+      ...cacheDefault,
       ...init,
-      cache: "no-store",
       headers: {
         ...(init.headers as Record<string, string> | undefined),
         ...(init.body ? { "Content-Type": "application/json" } : {}),

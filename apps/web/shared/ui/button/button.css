@@ -17,6 +17,9 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    transform var(--d-fast) var(--ease-out),
+    filter var(--d-fast) var(--ease-out);
 }
 .button.secondary {
   background: var(--sf);
@@ -34,6 +37,10 @@
 .button:hover,
 .nav-cta:hover {
   filter: brightness(1.06);
+}
+.button:active,
+.nav-cta:active {
+  transform: scale(0.96);
 }
 .button:disabled,
 .button.disabled {
@@ -54,9 +61,15 @@
   color: var(--tx);
   cursor: pointer;
   text-decoration: none;
+  transition:
+    background var(--d-fast) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
 }
 .icon-button:hover {
   background: var(--fill);
+}
+.icon-button:active {
+  transform: scale(0.92);
 }
 .icon-button.glass:hover,
 .icon-button.glass-strong:hover {

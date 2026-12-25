@@ -1,5 +1,5 @@
-import { BookingsList } from "@/features/bookings/components/bookings-list";
+import { CustomerBookingsPage } from "@/features/bookings/components/customer-bookings-page";
 
 export default function BookingsPage() {
-  return <BookingsList />;
+  return <CustomerBookingsPage />;
 }

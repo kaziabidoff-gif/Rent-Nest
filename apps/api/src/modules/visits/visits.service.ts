@@ -8,6 +8,11 @@ import { isBlocked } from "../messages/messages.blocks";
 import { addToChat } from "../messages/messages.deliver";
 import { findOpenInquiry } from "../inquiries/inquiries.service";
 import { ADDRESS_VISIT_STATUSES } from "../listings/listings.address";
+import { serializeMedia } from "../listings/listings.serializers";
+import { createMediaPresenter } from "../media/media.presenter";
+import { r2Storage } from "../media/media.storage";
+
+const { presentMedia } = createMediaPresenter(r2Storage);
 
 const VISIT_DURATION_MS = 60 * 60 * 1000;
 const reservingStatuses: VisitStatus[] = [
@@ -32,7 +37,24 @@ const visitInclude = {
   inquiry: {
     select: {
       id: true,
-      listing: { select: { id: true, title: true, address: true, city: true, area: true } },
+      listing: {
+        select: {
+          id: true,
+          title: true,
+          address: true,
+          city: true,
+          area: true,
+          media: {
+            where: { mediaType: "IMAGE" as const, isPending: false },
+            orderBy: [
+              { isPrimary: "desc" as const },
+              { displayOrder: "asc" as const },
+              { createdAt: "asc" as const },
+            ],
+            take: 1,
+          },
+        },
+      },
     },
   },
   customer: { select: { id: true, firstName: true, lastName: true } },
@@ -64,6 +86,7 @@ function serializeVisit(visit: VisitResult) {
         area: inquiry.listing.area,
         // Shown once the owner has approved the visit.
         address: ADDRESS_VISIT_STATUSES.includes(data.status) ? inquiry.listing.address : null,
+        media: inquiry.listing.media.map(serializeMedia),
       },
     },
     customer: { firstName: customer.firstName, lastName: customer.lastName },
@@ -303,6 +326,15 @@ export async function createVisit(
   }
 }
 
+export async function presentVisit(visit: VisitResult, mediaPresenter = presentMedia) {
+  const serialized = serializeVisit(visit);
+  const media = await Promise.all(visit.inquiry.listing.media.map(mediaPresenter));
+  return {
+    ...serialized,
+    inquiry: { ...serialized.inquiry, listing: { ...serialized.inquiry.listing, media } },
+  };
+}
+
 export async function listVisits(user: BookingUser, providerView = false) {
   if (providerView && !isVerifiedProvider(user))
     throw new VisitError(403, "FORBIDDEN", "A verified provider account is required.");
@@ -314,7 +346,7 @@ export async function listVisits(user: BookingUser, providerView = false) {
     orderBy: { scheduledAt: "asc" },
     take: 100,
   });
-  return visits.map(serializeVisit);
+  return Promise.all(visits.map((visit) => presentVisit(visit)));
 }
 
 async function getOwnedVisit(user: BookingUser, id: string) {
@@ -333,6 +365,15 @@ async function getOwnedVisit(user: BookingUser, id: string) {
               address: true,
               city: true,
               area: true,
+              media: {
+                where: { mediaType: "IMAGE" as const, isPending: false },
+                orderBy: [
+                  { isPrimary: "desc" as const },
+                  { displayOrder: "asc" as const },
+                  { createdAt: "asc" as const },
+                ],
+                take: 1,
+              },
               availabilityRules: true,
               provider: { select: { userId: true } },
             },
@@ -352,7 +393,7 @@ async function getOwnedVisit(user: BookingUser, id: string) {
 }
 
 export async function getVisit(user: BookingUser, id: string) {
-  return serializeVisit(await getOwnedVisit(user, id));
+  return presentVisit(await getOwnedVisit(user, id));
 }
 
 async function recordEvent(

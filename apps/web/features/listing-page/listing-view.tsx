@@ -314,9 +314,13 @@ export function ListingView({
         </aside>
       </div>
 
-      <button type="button" className="button listing-ask-ai" onClick={() => ask()}>
+      <button
+        type="button"
+        className="icon-button listing-ask-ai"
+        aria-label={t("ask.ai")}
+        onClick={() => ask()}
+      >
         <SymbolIcon name="assistant" />
-        {t("ask.ai")}
       </button>
 
       <div className="listing-bar glass-strong">

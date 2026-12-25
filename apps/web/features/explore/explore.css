@@ -35,6 +35,23 @@
   height: 100%;
   background: var(--map);
 }
+.explore-map-loading {
+  background: linear-gradient(90deg, var(--map) 0%, var(--soft2) 50%, var(--map) 100%);
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .explore-map-loading {
+    animation: explore-map-shimmer 1.4s var(--ease-in-out) infinite;
+  }
+}
+@keyframes explore-map-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
 /* Quietens the tiles to the design's pale map; dark mode inverts them on top. */
 .explore-leaflet .leaflet-tile-pane {
   filter: grayscale(0.85) sepia(0.22) hue-rotate(40deg) brightness(1.07) contrast(0.86);
@@ -362,12 +379,36 @@
 }
 
 /* Cards */
+.explore-row-wrap {
+  position: relative;
+}
 .explore-row {
   display: flex;
   gap: 12px;
   overflow-x: auto;
   padding: 12px 20px 0;
   scrollbar-width: none;
+}
+.explore-row-fade {
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  width: 28px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-fast) var(--ease-in-out);
+}
+.explore-row-fade.is-start {
+  left: 0;
+  background: linear-gradient(to right, var(--sf), var(--sf0));
+}
+.explore-row-fade.is-end {
+  right: 0;
+  background: linear-gradient(to left, var(--sf), var(--sf0));
+}
+.explore-row-wrap.has-more-start .explore-row-fade.is-start,
+.explore-row-wrap.has-more-end .explore-row-fade.is-end {
+  opacity: 1;
 }
 .explore-card {
   position: relative;
@@ -376,6 +417,11 @@
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--sf);
+  transition: transform var(--d-fast) var(--ease-out);
+}
+.explore-card:active,
+.explore-tile:active {
+  transform: scale(0.98);
 }
 .explore-row > .explore-card {
   flex: 0 0 252px;
@@ -539,6 +585,7 @@
 /* Plain tiles: getaways, stays and venues, homes to rent */
 .explore-tile {
   min-width: 0;
+  transition: transform var(--d-fast) var(--ease-out);
 }
 .explore-tile.is-selected .explore-cover {
   outline: 2px solid var(--pri);
@@ -773,16 +820,16 @@
 .explore-ask {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 18px 0 14px;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 12px;
   border: 0;
   border-radius: var(--r-pill);
   background: var(--pri);
   box-shadow: 0 2px 10px rgba(37, 42, 39, 0.28);
   color: var(--on);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1160,7 +1207,7 @@
   }
   .explore-content {
     gap: 34px;
-    padding: 12px 28px 96px;
+    padding: 12px 10px 96px 28px;
   }
   .explore-stage {
     position: sticky;

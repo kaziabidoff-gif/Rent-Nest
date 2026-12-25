@@ -20,6 +20,8 @@ export async function getListing(id: string): Promise<Listing | null> {
   return body.data;
 }
 
+// The amenity list is reference data that barely ever changes, so a short cache keeps Explore
+// and the filter dialog opening instantly instead of refetching it on every page.
 export function getAmenities(): Promise<Amenity[]> {
-  return apiRequest<Amenity[]>("/api/v1/amenities", null);
+  return apiRequest<Amenity[]>("/api/v1/amenities", null, { next: { revalidate: 300 } });
 }

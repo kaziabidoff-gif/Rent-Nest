@@ -1,0 +1,509 @@
+/* Customer Bookings page (/dashboard/bookings) — matches the redesigned Explore and Dashboard tokens. */
+
+.cb-page {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 960px;
+  min-width: 0;
+}
+
+.cb-header {
+  display: grid;
+  gap: 6px;
+}
+
+.cb-header h1 {
+  margin: 0;
+  color: var(--tx);
+  font-size: var(--text-page);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.cb-subtitle {
+  margin: 0;
+  color: var(--mut);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.cb-tz-note {
+  margin: 0;
+  color: var(--mut2);
+  font-size: var(--text-xs);
+}
+
+.cb-feedback {
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.cb-feedback.is-error {
+  background: var(--expt);
+  color: var(--expi);
+}
+
+.cb-feedback.is-ok {
+  background: var(--rent);
+  color: var(--pri);
+}
+
+.cb-section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cb-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cb-section-head h2 {
+  margin: 0;
+  color: var(--tx);
+  font-size: var(--text-heading);
+  line-height: 1.28;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.cb-section-link {
+  color: var(--pri);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cb-section-link:hover {
+  text-decoration: underline;
+}
+
+.cb-loading-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Prominent booking cards */
+.cb-bookings-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.cb-booking-card {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--sf);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.cb-booking-cover-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.cb-booking-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--stat);
+  color: var(--stai);
+}
+
+.cb-booking-cover.is-experience {
+  background: var(--expt);
+  color: var(--expi);
+}
+
+.cb-booking-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cb-cover-badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cb-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cb-status-pill.is-good {
+  background: var(--rent);
+  color: var(--pri);
+}
+
+.cb-status-pill.is-warn {
+  background: var(--stat);
+  color: var(--warn);
+}
+
+.cb-status-pill.is-bad {
+  background: var(--expt);
+  color: var(--expi);
+}
+
+.cb-status-pill.is-neutral {
+  background: var(--soft);
+  color: var(--tx);
+}
+
+.cb-pay-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: var(--g2);
+  color: var(--tx);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.cb-booking-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  min-width: 0;
+}
+
+.cb-booking-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cb-booking-meta {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cb-booking-meta h3,
+.cb-visit-info h3 {
+  margin: 0;
+  color: var(--tx);
+  font-size: var(--text-title);
+  line-height: 1.28;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.cb-visit-info h3 {
+  font-size: var(--text-lg);
+}
+
+.cb-booking-meta h3 a,
+.cb-visit-info h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cb-booking-meta h3 a:hover,
+.cb-visit-info h3 a:hover {
+  text-decoration: underline;
+}
+
+.cb-meta-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--mut);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.cb-meta-line svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.cb-address-line {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+/* Prominent Forest Green rounded price element */
+.cb-price-badge {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--pri);
+  color: var(--on);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-price-badge b {
+  font-size: var(--text-title);
+  line-height: 1.1;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cb-price-badge span {
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.cb-booking-actions,
+.cb-visit-actions,
+.cb-reschedule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cb-booking-actions .button,
+.cb-visit-actions .button,
+.cb-reschedule-actions .button {
+  min-height: 44px;
+}
+
+.cb-cancel-btn.button.secondary {
+  color: var(--expi);
+  border-color: var(--line2);
+}
+
+.cb-cancel-btn.button.secondary:hover {
+  background: var(--expt);
+}
+
+/* House viewings list */
+.cb-visits-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cb-visit-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sf);
+  min-width: 0;
+}
+
+.cb-visit-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cb-visit-thumb {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--rent);
+  color: var(--pri);
+  text-decoration: none;
+}
+
+.cb-visit-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cb-visit-info {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cb-visit-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cb-visit-callout {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--soft2);
+  border-left: 3px solid var(--pri);
+  display: grid;
+  gap: 4px;
+}
+
+.cb-visit-callout.is-proposal {
+  background: var(--stat);
+  border-left-color: var(--amp);
+}
+
+.cb-callout-title,
+.cb-callout-note,
+.cb-waiting-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.cb-waiting-note {
+  color: var(--mut);
+  font-weight: 600;
+}
+
+.cb-reschedule-form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-sm);
+  background: var(--soft2);
+}
+
+.cb-reschedule-form label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.cb-reschedule-form input {
+  width: 100%;
+  max-width: 320px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-xs);
+  background: var(--sf);
+  color: var(--tx);
+  font: inherit;
+}
+
+.cb-inline-error {
+  margin: 0;
+  color: var(--expi);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.cb-detail-link {
+  margin-left: auto;
+  color: var(--pri);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  padding: 8px 4px;
+}
+
+.cb-detail-link:hover {
+  text-decoration: underline;
+}
+
+/* Tablet and desktop refinements */
+@media (min-width: 720px) {
+  .cb-booking-card {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  }
+
+  .cb-booking-cover {
+    height: 100%;
+    min-height: 220px;
+    aspect-ratio: auto;
+  }
+
+  .cb-booking-body {
+    align-content: space-between;
+    padding: var(--space-5);
+  }
+
+  .cb-visit-card {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .cb-visit-thumb {
+    width: 100px;
+    height: 100px;
+  }
+}
+
+/* Phone (matches 390px reference) */
+@media (max-width: 520px) {
+  .cb-header h1 {
+    font-size: 1.75rem;
+  }
+
+  .cb-booking-head {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .cb-price-badge {
+    justify-items: start;
+    grid-auto-flow: column;
+    align-items: baseline;
+    gap: 6px;
+    text-align: left;
+  }
+
+  .cb-booking-actions .button,
+  .cb-visit-actions .button {
+    flex: 1 1 auto;
+  }
+
+  .cb-detail-link {
+    margin-left: 0;
+  }
+
+  .cb-reschedule-form input {
+    max-width: none;
+  }
+}

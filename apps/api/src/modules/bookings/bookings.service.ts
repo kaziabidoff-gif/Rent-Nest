@@ -27,7 +27,12 @@ import type { BookingUser } from "../auth/auth.require-user";
 import { isBookingConflict } from "./bookings.conflict";
 import { expireStayHolds } from "./bookings.holds";
 import { sendBookingEmails, type BookingEmailEvent } from "./bookings.email";
+import { serializeMedia } from "../listings/listings.serializers";
+import { createMediaPresenter } from "../media/media.presenter";
+import { r2Storage } from "../media/media.storage";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./bookings.rules";
+
+const { presentMedia } = createMediaPresenter(r2Storage);
 
 const activeStatuses: BookingStatus[] = [
   BookingStatus.PENDING_PROVIDER,
@@ -48,6 +53,16 @@ export const bookingInclude = {
       currency: true,
       address: true,
       listingType: true,
+      shortTermDetails: { select: { pricingUnit: true, durationUnit: true } },
+      media: {
+        where: { mediaType: "IMAGE" as const, isPending: false },
+        orderBy: [
+          { isPrimary: "desc" as const },
+          { displayOrder: "asc" as const },
+          { createdAt: "asc" as const },
+        ],
+        take: 1,
+      },
       experienceDetails: { select: { meetingPoint: true } },
       provider: { select: { userId: true } },
     },
@@ -118,6 +133,8 @@ export function serialize(booking: BookingResult, includeCustomer = false) {
       listingType: listing.listingType,
       price: listing.price.toString(),
       currency: listing.currency,
+      shortTermDetails: listing.shortTermDetails,
+      media: listing.media.map(serializeMedia),
     },
     meetingPlace: meetingPlace(booking),
     payment: paymentSummary(payments),
@@ -406,6 +423,16 @@ export async function createBooking(
   }
 }
 
+export async function presentBooking(
+  booking: BookingResult,
+  includeCustomer = false,
+  mediaPresenter = presentMedia,
+) {
+  const serialized = serialize(booking, includeCustomer);
+  const media = await Promise.all(booking.listing.media.map(mediaPresenter));
+  return { ...serialized, listing: { ...serialized.listing, media } };
+}
+
 export async function listBookings(user: BookingUser, providerView = false) {
   if (providerView && !isVerifiedProvider(user))
     throw new BookingError(403, "FORBIDDEN", "A verified provider account is required.");
@@ -438,7 +465,7 @@ export async function listBookings(user: BookingUser, providerView = false) {
     orderBy: { createdAt: "desc" },
     take: 100,
   });
-  return bookings.map((booking) => serialize(booking, providerView));
+  return Promise.all(bookings.map((booking) => presentBooking(booking, providerView)));
 }
 
 function isVerifiedProvider(user: BookingUser) {
@@ -458,7 +485,7 @@ export async function getBooking(user: BookingUser, id: string) {
   if (booking?.customerId === user.id && !booking.ticketCode)
     if (await issueMissingStayTicket(id)) booking = await find();
   if (!booking) throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found.");
-  return serialize(
+  return presentBooking(
     booking,
     booking.listing && isVerifiedProvider(user) && booking.listing.provider.userId === user.id,
   );
