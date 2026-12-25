@@ -2,6 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { formatNumber, localeFor } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
@@ -24,7 +25,12 @@ import { SignInToRequest } from "./sign-in-to-request";
 import { SlotPicker } from "./slot-picker";
 
 export type { OptionalExtra };
-type Listing = { id: string; capacity: number | null; optionalExtras: OptionalExtra[] };
+type Listing = {
+  id: string;
+  capacity: number | null;
+  optionalExtras: OptionalExtra[];
+  instantBooking: boolean;
+};
 
 const SLOT_LEGEND: DayStatus[] = ["AVAILABLE", "LIMITED", "FULL", "BLOCKED", "CLOSED"];
 const STAY_LEGEND: DayStatus[] = ["AVAILABLE", "BOOKED", "BLOCKED", "CLOSED"];
@@ -47,6 +53,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
     reset: resetPrice,
   } = usePriceCheck(listing.id, period, guests, extraIds);
   const request = useBookingRequest();
+  const router = useRouter();
   const signedOut = isLoaded && !isSignedIn;
 
   const minMonth = monthOf(todayKey());
@@ -88,7 +95,9 @@ export function BookingPanel({ listing }: { listing: Listing }) {
         calendar.reload();
         slots.reload();
       },
-      onSent: () => {
+      onSent: (bookingId) => {
+        // An instant booking is paid for right away, on its own page.
+        if (listing.instantBooking) return router.push(`/bookings/${bookingId}`);
         clearSelection();
         calendar.reload();
       },
@@ -237,7 +246,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
           {request.error}
         </p>
       )}
-      {request.sent && (
+      {request.sent && !listing.instantBooking && (
         <div role="status" className="avail-success">
           <strong>{t("avail.sentTitle")}</strong>
           <p>{t("avail.sentBody", { ref: request.sent.reference, total: request.sent.total })}</p>

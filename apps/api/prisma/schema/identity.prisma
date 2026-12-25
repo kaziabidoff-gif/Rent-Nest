@@ -52,6 +52,7 @@ model User {
   adminAuditLogs           AdminAuditLog[]         @relation("AdminAuditAdmin")
   aiActivityLogs           AiActivityLog[]
   cashPaymentsRecorded     Payment[]               @relation("CashPaymentRecorder")
+  refundsProcessed         Refund[]                @relation("RefundProcessor")
 
   @@index([isActive])
   @@map("users")

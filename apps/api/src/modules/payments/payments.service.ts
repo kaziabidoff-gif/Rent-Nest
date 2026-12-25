@@ -1,4 +1,4 @@
-import { CheckoutStatus } from "@prisma/client";
+import { BookingStatus, CheckoutStatus } from "@prisma/client";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
 import { BookingError } from "../bookings/bookings.service";
@@ -55,7 +55,9 @@ export async function getCheckout(user: BookingUser, id: string, now = new Date(
         payments: {
           select: {
             bookingId: true,
-            booking: { select: { listing: { select: { title: true } } } },
+            booking: {
+              select: { status: true, expiresAt: true, listing: { select: { title: true } } },
+            },
           },
         },
       },
@@ -75,16 +77,25 @@ export async function getCheckout(user: BookingUser, id: string, now = new Date(
       console.error("[payments]", error.message);
     }
   }
+  const bookings = checkout.payments.map((payment) => ({
+    id: payment.bookingId,
+    title: payment.booking?.listing.title ?? "",
+  }));
+  // "Try again" is offered only while every booking is still held; the earliest deadline is the one that counts.
+  const deadlines = checkout.payments.map((payment) =>
+    payment.booking?.status === BookingStatus.AWAITING_PAYMENT ? payment.booking.expiresAt : null,
+  );
+  const held = deadlines.every((deadline) => deadline !== null && deadline > now);
   return {
     id: checkout.id,
     status: checkout.status,
     amount: checkout.amount.toString(),
     currency: checkout.currency,
     paidAt: checkout.paidAt,
-    bookings: checkout.payments.map((payment) => ({
-      id: payment.bookingId,
-      title: payment.booking?.listing.title ?? "",
-    })),
+    bookings,
+    heldUntil: held
+      ? new Date(Math.min(...deadlines.map((deadline) => deadline!.getTime())))
+      : null,
   };
 }
 

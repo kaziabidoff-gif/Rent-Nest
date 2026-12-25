@@ -9,15 +9,14 @@ import {
 } from "../auth/auth.require-user";
 import { parseDate, parseExtraIds, sendError } from "../bookings/bookings.http";
 import { BookingError } from "../bookings/bookings.service";
+import { confirmWithoutPayment, simulatedPaymentsOn } from "../payments/payments.simulated";
 import { checkIn, completeByGuest } from "./experiences.tickets";
 import { rateLimit } from "../../core/rate-limit";
 import {
   cancelSession,
   checkSeats,
-  confirmWithoutPayment,
   holdSeats,
   listHostSessions,
-  simulatedPaymentsOn,
   type SeatRequest,
 } from "./experiences.session-service";
 

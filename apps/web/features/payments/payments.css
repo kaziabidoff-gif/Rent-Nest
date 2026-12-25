@@ -1,0 +1,33 @@
+/* The soft box used for paying, the ticket and the meeting place on a booking. */
+.booking-box {
+  margin: 18px 0;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--soft);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.booking-box h2,
+.booking-box p {
+  margin: 0;
+}
+.booking-box h2 {
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.booking-box-time {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--forest);
+  font-variant-numeric: tabular-nums;
+}
+.booking-box-note {
+  color: var(--charcoal);
+  font-size: 0.92rem;
+}
+.test-money {
+  font-weight: 700;
+}

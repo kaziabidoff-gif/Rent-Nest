@@ -6,7 +6,7 @@ import { ensureApiUser } from "@/shared/api/auth-api";
 import { PriceLines, type PriceLine } from "./price-lines";
 import { AddToCalendar } from "@/features/availability/components/add-to-calendar";
 import { Ticket } from "@/features/experiences/components/ticket";
-import { SeatHold } from "@/features/experiences/components/seat-hold";
+import { PaymentHold } from "@/features/payments/components/payment-hold";
 import { MeetingPlace } from "@/features/experiences/components/meeting-place";
 import { PaymentFacts } from "@/features/payments/components/payment-facts";
 
@@ -96,8 +96,9 @@ export function BookingDetail({ id, provider = false }: { id: string; provider?:
           Customer: {booking.customer.firstName} {booking.customer.lastName ?? ""}
         </p>
       )}
-      {!provider && experience && booking.status === "AWAITING_PAYMENT" && booking.expiresAt && (
-        <SeatHold
+      {!provider && booking.status === "AWAITING_PAYMENT" && booking.expiresAt && (
+        <PaymentHold
+          seats={experience}
           bookingId={booking.id}
           listingId={booking.listing.id}
           expiresAt={booking.expiresAt}

@@ -208,7 +208,7 @@ try {
   });
   await check("two nights at 5000 costs 10000, and the host can approve it", async () => {
     const booking = await book(stay.id, { startAt: at("14:00"), endAt: at("12:00", 2) }, 2, 10000);
-    assert.equal((await decideBooking(hostUser, booking.id, "approve")).status, "CONFIRMED");
+    assert.equal((await decideBooking(hostUser, booking.id, "approve")).status, "AWAITING_PAYMENT");
   });
   await check(
     "an overlapping stay is refused; the next guest can arrive on check-out day",

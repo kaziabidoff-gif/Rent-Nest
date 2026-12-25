@@ -12,6 +12,7 @@ import {
 import { parseDate, parseExtraIds, sendError } from "./bookings.http";
 import {
   cancelBooking,
+  cancelByHost,
   createBooking,
   decideBooking,
   expireAndCompleteBookings,
@@ -228,6 +229,27 @@ async function providerDecision(
     return sendError(res, error);
   }
 }
+router.post("/:id/host-cancellation", providerOnly, screenReason, async (req, res) => {
+  const id = pathId(req.params.id);
+  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+  if (!uuidPattern.test(id) || !reason || reason.length > 1000)
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "A valid booking ID and a reason of at most 1000 characters are required.",
+      },
+    });
+  try {
+    return res.json({
+      success: true,
+      data: await cancelByHost(res.locals.bookingUser as BookingUser, id, reason),
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+});
+
 router.post("/:id/approve", providerOnly, (req, res) => providerDecision(req, res, "approve"));
 router.post("/:id/reject", providerOnly, (req, res) => providerDecision(req, res, "reject"));
 

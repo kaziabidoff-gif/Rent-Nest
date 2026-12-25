@@ -15,8 +15,9 @@ const { prisma } = await import("../src/core/db");
 const { availabilityService } = await import("../src/modules/availability/availability.service");
 const { cancelBooking, expireAndCompleteBookings, getBooking } =
   await import("../src/modules/bookings/bookings.service");
-const { cancelSession, checkSeats, confirmWithoutPayment, holdSeats, listHostSessions } =
+const { cancelSession, checkSeats, holdSeats, listHostSessions } =
   await import("../src/modules/experiences/experiences.session-service");
+const { confirmWithoutPayment } = await import("../src/modules/payments/payments.simulated");
 type BookingUser = import("../src/modules/auth/auth.require-user").BookingUser;
 
 const run = randomUUID().slice(0, 8);

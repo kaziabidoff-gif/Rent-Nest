@@ -9,8 +9,8 @@ import {
 } from "../auth/auth.require-user";
 import { sendError } from "../bookings/bookings.http";
 import { BookingError } from "../bookings/bookings.service";
-import { simulatedPaymentsOn } from "../experiences/experiences.session-service";
 import { gatewayConfig, GatewayError, webUrl } from "./payments.gateway";
+import { simulatedPaymentsOn } from "./payments.simulated";
 import {
   findCheckoutId,
   getCheckout,

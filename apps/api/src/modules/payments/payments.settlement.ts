@@ -1,5 +1,4 @@
 import {
-  BookingStatus,
   CheckoutStatus,
   NotificationType,
   PaymentStatus,
@@ -7,14 +6,10 @@ import {
   type Checkout,
 } from "@prisma/client";
 import { prisma } from "../../core/db";
-import { bookingInclude, type BookingResult } from "../bookings/bookings.service";
-import {
-  expireSessionHolds,
-  lockSession,
-  SEAT_TRANSACTION,
-  takeSeats,
-} from "../experiences/experiences.seats";
-import { announceConfirmed } from "../experiences/experiences.session-service";
+import { bookingInclude, emailLater, type BookingResult } from "../bookings/bookings.service";
+import { claimStays } from "../bookings/bookings.payment";
+import { claimSeats } from "../experiences/experiences.payment";
+import { SEAT_TRANSACTION } from "../experiences/experiences.seats";
 import { GATEWAY, type GatewayPayment } from "./payments.gateway";
 
 export async function closeUnpaid(checkoutId: string, status: "FAILED" | "CANCELLED" | "EXPIRED") {
@@ -41,7 +36,7 @@ function matchesCheckout(payment: GatewayPayment, checkout: Checkout) {
   );
 }
 
-/** The money is in but the seats cannot be given: owe all of it back and tell the guest why. */
+/** The money is in but the booking cannot be given: owe all of it back and tell the guest why. */
 async function recordRefunds(
   tx: Prisma.TransactionClient,
   checkout: Checkout,
@@ -69,6 +64,7 @@ async function recordRefunds(
 
 /** Money has arrived: give the guest every booking of the checkout, or none and record a full refund. */
 export async function settle(checkoutId: string, payment: GatewayPayment, now = new Date()) {
+  let confirmed: BookingResult[] = [];
   await prisma.$transaction(async (tx) => {
     // Notifications for the same payment take turns here, so only the first one acts.
     await tx.$queryRaw`SELECT id FROM checkouts WHERE id = ${checkoutId}::uuid FOR UPDATE`;
@@ -108,11 +104,10 @@ export async function settle(checkoutId: string, payment: GatewayPayment, now = 
     const bookings = await tx.booking.findMany({
       where: { id: { in: checkout.payments.flatMap((row) => row.bookingId ?? []) } },
       include: bookingInclude,
-      orderBy: { sessionId: "asc" },
     });
     const problem = payment.highRisk
       ? "The bank marked this payment as high risk."
-      : await giveSeats(tx, bookings, now);
+      : await giveBookings(tx, bookings, now);
     await tx.checkout.update({
       where: { id: checkoutId },
       data: {
@@ -127,47 +122,30 @@ export async function settle(checkoutId: string, payment: GatewayPayment, now = 
       data: { status: problem ? PaymentStatus.REFUND_PENDING : PaymentStatus.SUCCESS, paidAt: now },
     });
     if (problem) await recordRefunds(tx, checkout, problem, bookings[0]?.id);
+    else confirmed = bookings;
   }, SEAT_TRANSACTION);
+  // Only once it is saved, so nobody is emailed about a payment that was rolled back.
+  for (const booking of confirmed) emailLater("paid", booking);
 }
 
-/** Confirms all bookings, taking seats again where a hold ran out. Returns why not when any of them is impossible, having changed nothing. */
-async function giveSeats(
+/** Confirms every booking of one payment, or none. Returns why not. */
+async function giveBookings(
   tx: Prisma.TransactionClient,
   bookings: BookingResult[],
   now: Date,
 ): Promise<string | null> {
-  const needed = new Map<string, number>();
-  // One fixed order, so two checkouts for the same sessions cannot wait for each other.
-  for (const sessionId of [
-    ...new Set(bookings.flatMap((booking) => booking.sessionId ?? [])),
-  ].sort()) {
-    await lockSession(tx, sessionId);
-    await expireSessionHolds(tx, sessionId, now);
+  const sections = [
+    { claim: claimSeats, own: bookings.filter((booking) => booking.sessionId) },
+    { claim: claimStays, own: bookings.filter((booking) => !booking.sessionId) },
+  ];
+  // Every section is asked before any of them changes a booking.
+  const confirmations: Array<() => Promise<void>> = [];
+  for (const { claim, own } of sections) {
+    if (!own.length) continue;
+    const answer = await claim(tx, own, now);
+    if ("problem" in answer) return answer.problem;
+    confirmations.push(answer.confirm);
   }
-  const current = await tx.booking.findMany({
-    where: { id: { in: bookings.map((booking) => booking.id) } },
-    include: { session: true },
-  });
-  for (const booking of current) {
-    if (booking.status === BookingStatus.AWAITING_PAYMENT) continue;
-    if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.COMPLETED)
-      return "This booking was already paid for.";
-    if (booking.status !== BookingStatus.EXPIRED || !booking.session)
-      return "The booking was cancelled before the payment arrived.";
-    if (booking.session.cancelledAt || booking.startAt <= now)
-      return "This time is no longer running.";
-    const seats = (needed.get(booking.session.id) ?? 0) + booking.guestCount;
-    if (booking.session.seatsTaken + seats > booking.session.capacity)
-      return "The payment arrived after the seats were released, and they are taken now.";
-    needed.set(booking.session.id, seats);
-  }
-  for (const [sessionId, seats] of needed)
-    if (!(await takeSeats(tx, sessionId, seats)))
-      throw new Error("Seats changed while their session was locked.");
-  await tx.booking.updateMany({
-    where: { id: { in: current.map((booking) => booking.id) } },
-    data: { status: BookingStatus.CONFIRMED, expiresAt: null },
-  });
-  for (const booking of bookings) await announceConfirmed(tx, booking);
+  for (const confirm of confirmations) await confirm();
   return null;
 }

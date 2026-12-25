@@ -17,6 +17,7 @@ import {
   serialize,
   type BookingResult,
 } from "../bookings/bookings.service";
+import { HOST_CANCEL_REFUND_SHARE } from "../payments/payments.cancellation-rule";
 import { refundBooking } from "../payments/payments.refunds";
 import { quote, QuoteError, serializeQuoteLine } from "../pricing/pricing.quote";
 import {
@@ -293,50 +294,6 @@ export async function announceConfirmed(tx: Prisma.TransactionClient, booking: B
   });
 }
 
-/** Turns a hold into a booking when no payment is involved. Paid checkouts are settled in the payments module. */
-async function confirmHold(tx: Prisma.TransactionClient, bookingId: string, now: Date) {
-  const booking = await tx.booking.findUniqueOrThrow({
-    where: { id: bookingId },
-    include: bookingInclude,
-  });
-  if (booking.sessionId) await lockSession(tx, booking.sessionId);
-  const changed = await tx.booking.updateMany({
-    where: { id: bookingId, status: BookingStatus.AWAITING_PAYMENT, expiresAt: { gt: now } },
-    data: { status: BookingStatus.CONFIRMED, expiresAt: null },
-  });
-  if (!changed.count)
-    throw new BookingError(
-      409,
-      "HOLD_EXPIRED",
-      "These seats are no longer held for you. Choose a time again.",
-    );
-  await announceConfirmed(tx, booking);
-  return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude });
-}
-
-/** Prototype stand-in for a payment. Off unless SIMULATED_PAYMENTS=true, so a real deployment never gives seats away. */
-export const simulatedPaymentsOn = () => process.env.SIMULATED_PAYMENTS === "true";
-export async function confirmWithoutPayment(user: BookingUser, bookingId: string) {
-  if (!simulatedPaymentsOn())
-    throw new BookingError(
-      503,
-      "PAYMENTS_NOT_CONFIGURED",
-      "Payments are not set up yet, so seats cannot be confirmed.",
-    );
-  const owned = await prisma.booking.findFirst({
-    where: { id: bookingId, customerId: user.id, sessionId: { not: null } },
-    select: { id: true, status: true },
-  });
-  if (!owned) throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found.");
-  if (owned.status === BookingStatus.CONFIRMED)
-    return serialize(
-      await prisma.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude }),
-    );
-  return serialize(
-    await prisma.$transaction((tx) => confirmHold(tx, bookingId, new Date()), SEAT_TRANSACTION),
-  );
-}
-
 function requireHost(user: BookingUser) {
   if (
     !user.roles.includes(UserRole.PROVIDER) ||
@@ -442,7 +399,12 @@ export async function cancelSession(
       data: { status: BookingStatus.CANCELLED, expiresAt: null },
     });
     for (const booking of bookings)
-      await refundBooking(tx, booking.id, 1, "The host cancelled the session.");
+      await refundBooking(
+        tx,
+        booking.id,
+        HOST_CANCEL_REFUND_SHARE,
+        "The host cancelled the session.",
+      );
     await tx.bookingCancellation.createMany({
       data: bookings.map((booking) => ({
         bookingId: booking.id,

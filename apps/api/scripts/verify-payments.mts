@@ -371,7 +371,7 @@ try {
   });
 
   await check(
-    "cancelling refunds by the rules: all a day before, 80% later, all when the host cancels",
+    "cancelling refunds by the rules: all a day before, 75% later, all when the host cancels",
     async () => {
       const paid = async (user: BookingUser, time: Date) => {
         const booking = await hold(user, time, 1);
@@ -389,7 +389,7 @@ try {
         data: { startAt: new Date(Date.now() + 5 * 3_600_000) },
       });
       await cancelBooking(ana, late.booking.id);
-      assert.equal(await refunds(late.paying.id), 680);
+      assert.equal(await refunds(late.paying.id), 637.5);
       const time = nextTime();
       const [a, b] = [await paid(ana, time), await paid(ben, time)];
       const session = await prisma.experienceSession.findUniqueOrThrow({

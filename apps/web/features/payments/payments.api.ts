@@ -10,6 +10,8 @@ export type Checkout = {
   currency: string;
   paidAt: string | null;
   bookings: Array<{ id: string; title: string }>;
+  /** Set while every booking is still held, so paying can be tried again. */
+  heldUntil: string | null;
 };
 
 export const paymentsApi = {
@@ -20,6 +22,16 @@ export const paymentsApi = {
       body: JSON.stringify({ bookingIds }),
     }),
   get: (token: string, id: string) => apiRequest<Checkout>(`/api/v1/checkouts/${id}`, token),
+  confirmSimulated: (token: string, bookingId: string) =>
+    apiRequest<{ id: string }>(`/api/v1/bookings/${bookingId}/confirm-simulated`, token, {
+      method: "POST",
+    }),
+  /** Gives up an unpaid booking. */
+  release: (token: string, bookingId: string) =>
+    apiRequest<{ id: string }>(`/api/v1/bookings/${bookingId}/cancellations`, token, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
 };
 
 export const formatTaka = (lang: Lang, amount: string) => `৳${formatNumber(lang, Number(amount))}`;

@@ -128,10 +128,15 @@ model Refund {
   reason          String       @db.Text
   status          RefundStatus @default(PENDING)
   gatewayRefundId String?      @map("gateway_refund_id") @db.VarChar(191)
+  /// The admin who sent the money back by hand, when, and what they noted.
+  processedById   String?      @map("processed_by_id") @db.Uuid
+  processedAt     DateTime?    @map("processed_at") @db.Timestamptz(6)
+  note            String?      @db.Text
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  payment     Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  processedBy User?   @relation("RefundProcessor", fields: [processedById], references: [id], onDelete: Restrict)
 
   @@index([paymentId, status])
   @@map("refunds")

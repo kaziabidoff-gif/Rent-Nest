@@ -10,6 +10,9 @@ import "./earnings.css";
 type State = "UPCOMING" | "NOT_CHECKED_IN" | "CHECKED_IN" | "READY" | "PAID_OUT" | "REFUNDED";
 type Earnings = {
   commissionRate: number;
+  paid: string;
+  upcoming: string;
+  refunded: string;
   ready: string;
   waiting: string;
   paidOut: string;
@@ -19,6 +22,7 @@ type Earnings = {
     title: string;
     startAt: string;
     guestCount: number;
+    experience: boolean;
     paid: string;
     refunded: string;
     commission: string;
@@ -46,7 +50,7 @@ const day = (value: string) =>
     timeZone: "Asia/Dhaka",
   });
 
-/** What a host has earned from experiences, and a pretend withdrawal of what is ready. */
+/** What guests have paid a host, all test money, and a pretend withdrawal of experience earnings. */
 export function EarningsPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [data, setData] = useState<Earnings | null>(null);
@@ -97,6 +101,20 @@ export function EarningsPage() {
       <TestModeNote />
       <div className="panel earnings-totals">
         <div>
+          <p>Paid by guests (test money)</p>
+          <strong>{taka(data.paid)}</strong>
+        </div>
+        <div>
+          <p>Upcoming (test money)</p>
+          <strong>{taka(data.upcoming)}</strong>
+        </div>
+        <div>
+          <p>Refunded (test money)</p>
+          <strong>{taka(data.refunded)}</strong>
+        </div>
+      </div>
+      <div className="panel earnings-totals">
+        <div>
           <p>Ready to withdraw</p>
           <strong>{taka(data.ready)}</strong>
         </div>
@@ -117,14 +135,14 @@ export function EarningsPage() {
           {busy ? "Withdrawing…" : "Try a withdrawal"}
         </button>
         <p className="earnings-note">
-          Prototype: withdrawals are pretend and no money moves. Amounts are after the{" "}
-          {data.commissionRate}% commission.
+          Test money. Withdrawals cover experiences only, are pretend, and are after the{" "}
+          {data.commissionRate}% commission. Payouts for stays and venues are not decided yet.
         </p>
         <p role="status">{message}</p>
       </div>
       {data.bookings.length === 0 ? (
         <div className="panel">
-          <p>Paid bookings of your experiences will be listed here.</p>
+          <p>Paid bookings of your listings will be listed here.</p>
         </div>
       ) : (
         <div className="panel earnings-table">
@@ -144,7 +162,8 @@ export function EarningsPage() {
                     {booking.title}
                     <small>
                       {day(booking.startAt)} · {booking.guestCount}{" "}
-                      {booking.guestCount === 1 ? "seat" : "seats"} · {STATES[booking.state]}
+                      {booking.guestCount === 1 ? "guest" : "guests"}
+                      {booking.experience && ` · ${STATES[booking.state]}`}
                     </small>
                   </th>
                   <td>
@@ -153,9 +172,9 @@ export function EarningsPage() {
                       <small>{taka(booking.refunded)} refunded</small>
                     )}
                   </td>
-                  <td>{taka(booking.commission)}</td>
+                  <td>{booking.experience ? taka(booking.commission) : "—"}</td>
                   <td>
-                    <strong>{taka(booking.hostShare)}</strong>
+                    <strong>{booking.experience ? taka(booking.hostShare) : "—"}</strong>
                   </td>
                 </tr>
               ))}

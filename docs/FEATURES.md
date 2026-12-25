@@ -305,7 +305,7 @@ A customer requests a stay or slot, the host approves it, and either side can ca
 5. `api/bookings/bookings.rules.ts`, `api/bookings/bookings.email.ts`, `api/pricing/pricing.quote.ts`
 6. `schema/bookings.prisma`: `Booking`, `BookingLine`, `BookingCancellation`
 
-**Touches:** availability (date checks), payments (`api/payments/payments.refunds.ts`), notifications (inside the same transaction), experience seats.
+**Touches:** availability (date checks), payments (`api/payments/payments.refunds.ts`, `api/bookings/bookings.payment.ts`, `api/bookings/bookings.holds.ts`), notifications (inside the same transaction), experience seats.
 
 **Test:** `cd apps/api && node --import tsx --test src/modules/bookings/bookings.rules.test.ts`. With a local Postgres, `apps/api/scripts/verify-bookings.mts` checks the real flow.
 
@@ -313,6 +313,8 @@ A customer requests a stay or slot, the host approves it, and either side can ca
 
 | Change | File | Look for |
 |---|---|---|
+| Refund rule when someone cancels | `api/payments/payments.cancellation-rule.ts` | `guestRefundShare` |
+| How long an unpaid booking is held | `api/payments/payments.holds.ts` | `ACCEPTED_HOLD_MINUTES`, `INSTANT_HOLD_MINUTES` |
 | Which status may follow which | `api/bookings/bookings.rules.ts` | `canTransitionBooking` |
 | When a customer may no longer cancel | `api/bookings/bookings.service.ts` | `cancelBooking`, `cancellableStatuses` |
 | Hours before a stay is marked completed | `api/bookings/bookings.service.ts` | `AUTO_COMPLETE_HOURS`, `expireAndCompleteBookings` |
@@ -540,7 +542,7 @@ No table of its own; it reads published listings.
 | Extra | Page | Start reading at | Test |
 |---|---|---|---|
 | Experiences: seats and tickets | `/host/experiences` | `api/experiences/experiences.routes.ts`, `web/experiences/experiences.api.ts` | `apps/api/src/modules/experiences/experiences.validation.test.ts` |
-| Test payments (SSLCommerz sandbox) | `/checkout/[id]` | `api/payments/payments.routes.ts`, `api/payments/payments.checkout.ts` | `apps/api/src/modules/payments/payments.gateway.test.ts` |
+| Test payments (SSLCommerz sandbox), described in [features/payments.md](features/payments.md) | `/checkout/[id]`, `/admin/refunds` | `api/payments/payments.routes.ts`, `api/payments/payments.checkout.ts`, `api/payments/payments.settlement.ts` | `apps/api/src/modules/payments/payments.rules.test.ts` |
 | Host earnings | `/host/earnings` | `api/earnings/earnings.service.ts` | `apps/api/src/modules/earnings/earnings.rules.test.ts` |
 | AI price coach | the listing forms | `api/price-coach/price-coach.service.ts`, `web/price-coach/ai-price-coach.tsx` | `apps/api/src/modules/price-coach/price-coach.service.test.ts` |
 | Commute matching | `/matching` | `api/matching/matching.routes.ts`, `web/matching/components/matching-form.tsx` | `apps/api/src/modules/matching/matching.google-routes.test.ts` |

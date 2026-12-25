@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/shared/i18n/provider";
 import { seatsApi } from "../experiences.api";
 import "../experiences.css";
+import "@/features/payments/payments.css";
 
 type Props = {
   bookingId: string;
@@ -48,9 +49,9 @@ export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props)
 
   if (over) {
     return (
-      <section className="seat-hold">
+      <section className="booking-box">
         <h2>{t("ticket.after")}</h2>
-        <p className="seat-hold-note">{t("ticket.afterText")}</p>
+        <p className="booking-box-note">{t("ticket.afterText")}</p>
         <button type="button" className="button" disabled={busy} onClick={() => void confirm()}>
           {t(busy ? "ticket.saving" : "ticket.good")}
         </button>
@@ -63,14 +64,14 @@ export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props)
     );
   }
   return (
-    <section className="seat-hold">
+    <section className="booking-box">
       <h2>{t(checkedInAt ? "ticket.in" : "ticket.title")}</h2>
       {!checkedInAt && (
         <>
           <p className="ticket-code">
             {code.slice(0, 4)}-{code.slice(4)}
           </p>
-          <p className="seat-hold-note">{t("ticket.show")}</p>
+          <p className="booking-box-note">{t("ticket.show")}</p>
         </>
       )}
     </section>

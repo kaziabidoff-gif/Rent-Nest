@@ -4,7 +4,8 @@ import {
   type Mailer,
 } from "../notifications/reminders.email";
 
-export type BookingEmailEvent = "requested" | "approved" | "rejected" | "cancelled";
+export type BookingEmailEvent =
+  "requested" | "approved" | "paid" | "rejected" | "cancelled" | "hostCancelled";
 export type BookingEmailInfo = {
   id: string;
   reference: string;
@@ -27,7 +28,19 @@ const CUSTOMER_COPY: Record<BookingEmailEvent, Copy> = {
     subject: "Booking request sent",
     intro: "Your request was sent to the host. They have 24 hours to approve it.",
   },
-  approved: { subject: "Booking confirmed", intro: "Good news: the host approved your booking." },
+  approved: {
+    subject: "Pay to confirm your booking",
+    intro:
+      "The host approved your request. Open your bookings page and pay within 24 hours, or before it starts, to confirm it. Test payment. No real money moves.",
+  },
+  paid: {
+    subject: "Booking confirmed",
+    intro: "Your test payment arrived and your booking is confirmed. No real money moved.",
+  },
+  hostCancelled: {
+    subject: "The host cancelled your booking",
+    intro: "The host cancelled your booking. Anything you paid is marked for a full refund.",
+  },
   rejected: {
     subject: "Booking declined",
     intro: "The host declined your request. You have not been charged.",
@@ -35,6 +48,11 @@ const CUSTOMER_COPY: Record<BookingEmailEvent, Copy> = {
   cancelled: { subject: "Booking cancelled", intro: "Your booking was cancelled." },
 };
 const HOST_COPY: Partial<Record<BookingEmailEvent, Copy>> = {
+  approved: {
+    subject: "You accepted a booking request",
+    intro: "The guest has been asked to pay. We will email you when the payment arrives.",
+  },
+  paid: { subject: "Booking paid", intro: "A customer paid for their booking of your listing." },
   requested: {
     subject: "New booking request",
     intro:

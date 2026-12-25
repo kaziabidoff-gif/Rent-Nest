@@ -13,7 +13,7 @@ type Request = {
   extraIds: string[];
   /** Someone else took the time between choosing and sending. */
   onTaken: () => void;
-  onSent: () => void;
+  onSent: (bookingId: string) => void;
 };
 
 /** Sends the booking request and keeps its outcome for the panel to show. */
@@ -50,7 +50,7 @@ export function useBookingRequest() {
         reference: body.data.bookingReference,
         total: `${body.data.currency} ${body.data.totalPrice}`,
       });
-      onSent();
+      onSent(body.data.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("avail.sendFailed"));
     } finally {

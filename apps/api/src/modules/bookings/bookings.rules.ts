@@ -18,7 +18,7 @@ export function isOverlapping(startA: Date, endA: Date, startB: Date, endB: Date
 
 export function canTransitionBooking(from: string, to: string) {
   const transitions: Record<string, readonly string[]> = {
-    PENDING_PROVIDER: ["CONFIRMED", "REJECTED", "CANCELLED", "EXPIRED"],
+    PENDING_PROVIDER: ["AWAITING_PAYMENT", "REJECTED", "CANCELLED", "EXPIRED"],
     AWAITING_PAYMENT: ["CONFIRMED", "CANCELLED", "EXPIRED"],
     CONFIRMED: ["CANCELLED", "COMPLETED"],
   };

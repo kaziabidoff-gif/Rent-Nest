@@ -1,16 +1,8 @@
 import { PaymentStatus, Prisma, RefundStatus } from "@prisma/client";
 
 /**
- * Refunds are recorded here as PENDING. Nothing sends them to the gateway yet: the prototype only takes test money.
+ * Refunds are recorded here as PENDING. An admin sends the money by hand and marks each one, in `payments.admin.ts`.
  */
-const HOUR_MS = 3_600_000;
-/** The "Flexible" policy: everything back until a day before, then the first payment (20%) is kept. */
-const FULL_REFUND_HOURS = 24;
-const LATE_REFUND_SHARE = 0.8;
-
-export function guestRefundShare(startAt: Date, now: Date) {
-  return startAt.getTime() - now.getTime() >= FULL_REFUND_HOURS * HOUR_MS ? 1 : LATE_REFUND_SHARE;
-}
 
 /** Records what goes back to the guest for one booking. Returns null when nothing was paid. */
 export async function refundBooking(
@@ -19,6 +11,7 @@ export async function refundBooking(
   share: number,
   reason: string,
 ): Promise<Prisma.Decimal | null> {
+  if (share <= 0) return null;
   const paid = await tx.payment.findMany({
     where: { bookingId, status: PaymentStatus.SUCCESS },
     select: { id: true, amount: true },

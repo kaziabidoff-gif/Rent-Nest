@@ -4,9 +4,12 @@ import { prisma } from "./core/db";
 import { postBookingMessages } from "./modules/messages/messages.automatic";
 import { sendUnreadEmails } from "./modules/messages/messages.emails";
 import { runBookingLifecycle } from "./modules/bookings/bookings.routes";
+import { assertGatewayAddress } from "./modules/payments/payments.gateway";
 import { recheckOpenCheckouts } from "./modules/payments/payments.service";
 
 const PORT = Number(process.env.PORT) || 4000;
+// Refuses to start pointed at real money by mistake.
+assertGatewayAddress();
 
 const bookingLifecycle = setInterval(() => {
   void runBookingLifecycle().catch((error) =>

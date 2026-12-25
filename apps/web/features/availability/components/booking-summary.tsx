@@ -12,7 +12,12 @@ import { formatTime } from "./slot-picker";
 export type OptionalExtra = { id: string; name: string; price: string };
 
 type Props = {
-  listing: { id: string; capacity: number | null; optionalExtras: OptionalExtra[] };
+  listing: {
+    id: string;
+    capacity: number | null;
+    optionalExtras: OptionalExtra[];
+    instantBooking: boolean;
+  };
   meta: Pick<ListingCalendar, "unit">;
   period: BookingPeriod;
   stays: boolean;
@@ -156,7 +161,10 @@ export function BookingSummary({
           {price.reason ?? t("avail.unavailable")}
         </p>
       )}
-      <p className="avail-note">{t("avail.approvalNote")}</p>
+      <p className="avail-note">
+        {t(listing.instantBooking ? "avail.instantNote" : "avail.approvalNote")}
+      </p>
+      <p className="avail-note">{t("pay.rules")}</p>
       <div className="avail-actions">
         {signedOut ? (
           <SignInToRequest listingId={listing.id} />
@@ -166,7 +174,9 @@ export function BookingSummary({
             type="submit"
             disabled={!isLoaded || saving || checking || !price?.available}
           >
-            {saving ? t("avail.sending") : t("avail.request")}
+            {saving
+              ? t("avail.sending")
+              : t(listing.instantBooking ? "avail.instantButton" : "avail.request")}
           </button>
         )}
         <button className="button secondary" type="button" onClick={onClear}>

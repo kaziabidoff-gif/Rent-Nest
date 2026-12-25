@@ -15,12 +15,12 @@ type Booking = {
   currency: string;
   status: string;
   customer?: { firstName: string; lastName: string | null };
-  listing: { id: string; title: string; city: string; area: string | null };
+  listing: { id: string; title: string; city: string; area: string | null; listingType: string };
   payment: { paid: string; refund: string | null } | null;
 };
 function cancelQuestion(booking: Booking) {
   return booking.payment
-    ? "Cancel this booking? Up to 24 hours before the start you get everything back. After that, 20% is kept. This was a test payment, so no real money moves."
+    ? "Cancel this booking? More than 24 hours before the start you get everything back. Within the last 24 hours, you get 75% back. This was a test payment, so no real money moves."
     : "Cancel this booking? You have not paid, so there is no fee or refund.";
 }
 function statusLabel(status: string) {
@@ -80,6 +80,29 @@ export function BookingsList({ provider = false }: { provider?: boolean }) {
     try {
       const token = await getToken();
       const response = await fetch(`${apiUrl}/api/v1/bookings/${booking.id}/cancellations`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message ?? "Could not cancel this booking.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not cancel this booking.");
+    } finally {
+      setBusy("");
+    }
+  }
+  async function cancelAsHost(booking: Booking) {
+    const reason = window.prompt(
+      "Cancel this booking? The guest gets everything back. Tell them why:",
+    );
+    if (!reason?.trim()) return;
+    setBusy(booking.id);
+    setError("");
+    try {
+      const token = await getToken();
+      const response = await fetch(`${apiUrl}/api/v1/bookings/${booking.id}/host-cancellation`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ reason }),
@@ -164,11 +187,23 @@ export function BookingsList({ provider = false }: { provider?: boolean }) {
             )}
             {!provider && booking.status === "AWAITING_PAYMENT" && (
               <Link className="button" href={`/bookings/${booking.id}`}>
-                Finish booking
+                Pay now
               </Link>
             )}
+            {provider &&
+              booking.listing.listingType !== "EXPERIENCE" &&
+              ["AWAITING_PAYMENT", "CONFIRMED"].includes(booking.status) &&
+              new Date(booking.startAt) > new Date() && (
+                <button
+                  className="button secondary"
+                  disabled={busy === booking.id}
+                  onClick={() => void cancelAsHost(booking)}
+                >
+                  Cancel booking
+                </button>
+              )}
             {!provider &&
-              ["PENDING_PROVIDER", "CONFIRMED"].includes(booking.status) &&
+              ["PENDING_PROVIDER", "AWAITING_PAYMENT", "CONFIRMED"].includes(booking.status) &&
               new Date(booking.startAt) > new Date() && (
                 <button
                   className="button secondary"

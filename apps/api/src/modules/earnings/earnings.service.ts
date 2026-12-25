@@ -1,4 +1,4 @@
-import { Prisma, UserRole } from "@prisma/client";
+import { BookingStatus, Prisma, UserRole } from "@prisma/client";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
 import { BookingError } from "../bookings/bookings.service";
@@ -14,9 +14,13 @@ const include = {
 } satisfies Prisma.BookingInclude;
 const paidBookings = (providerId: string): Prisma.BookingWhereInput => ({
   listing: { providerId },
+  payments: { some: { paidAt: { not: null } } },
+});
+/** Only experiences have a commission and a pretend withdrawal. Stays and venues wait for a business decision. */
+const withdrawable = (providerId: string): Prisma.BookingWhereInput => ({
+  ...paidBookings(providerId),
   sessionId: { not: null },
   commissionRate: { not: null },
-  payments: { some: { paidAt: { not: null } } },
 });
 
 function hostProfileId(user: BookingUser) {
@@ -46,14 +50,23 @@ export async function getEarnings(user: BookingUser, now = new Date()) {
     }),
   ]);
   const rows = bookings.map((booking) => ({ booking, ...earningOf(booking, now) }));
+  const sum = (values: Prisma.Decimal[]) =>
+    values.reduce((total, value) => total.add(value), new Prisma.Decimal(0)).toString();
   const total = (...states: string[]) =>
-    rows
-      .filter((row) => states.includes(row.state))
-      .reduce((sum, row) => sum.add(row.hostShare), new Prisma.Decimal(0))
-      .toString();
+    sum(
+      rows
+        .filter((row) => row.booking.sessionId && states.includes(row.state))
+        .map((row) => row.hostShare),
+    );
+  const stillToCome = rows.filter(
+    (row) => row.booking.status !== BookingStatus.CANCELLED && row.booking.endAt > now,
+  );
   return {
     currency: "BDT",
     commissionRate: COMMISSION_RATE,
+    paid: sum(rows.map((row) => row.paid)),
+    upcoming: sum(stillToCome.map((row) => row.paid.sub(row.refunded))),
+    refunded: sum(rows.map((row) => row.refunded)),
     ready: total("READY"),
     waiting: total("UPCOMING", "NOT_CHECKED_IN", "CHECKED_IN"),
     paidOut: total("PAID_OUT"),
@@ -65,6 +78,7 @@ export async function getEarnings(user: BookingUser, now = new Date()) {
         title: booking.listing.title,
         startAt: booking.startAt,
         guestCount: booking.guestCount,
+        experience: booking.sessionId !== null,
         paid: paid.toString(),
         refunded: refunded.toString(),
         commission: commission.toString(),
@@ -82,7 +96,7 @@ export async function withdraw(user: BookingUser, now = new Date()) {
     // Two taps at once take turns, so the same booking is never paid out twice.
     await tx.$queryRaw`SELECT id FROM provider_profiles WHERE id = ${providerId}::uuid FOR UPDATE`;
     const bookings = await tx.booking.findMany({
-      where: { ...paidBookings(providerId), payoutId: null },
+      where: { ...withdrawable(providerId), payoutId: null },
       include,
     });
     const ready = bookings

@@ -39,13 +39,16 @@ test("a new request emails both the customer and the host", async () => {
   assert.deepEqual(sent.map((m) => m.to).sort(), ["c@x.com", "p@x.com"]);
 });
 
-test("approval emails only the customer", async () => {
+test("acceptance emails both the customer and the host", async () => {
   const { sent, mailer } = fakeMailer();
   await sendBookingEmails("approved", info, mailer, async () => users);
-  assert.deepEqual(
-    sent.map((m) => m.to),
-    ["c@x.com"],
-  );
+  assert.deepEqual(sent.map((m) => m.to).sort(), ["c@x.com", "p@x.com"]);
+});
+
+test("payment emails both the customer and the host", async () => {
+  const { sent, mailer } = fakeMailer();
+  await sendBookingEmails("paid", info, mailer, async () => users);
+  assert.deepEqual(sent.map((m) => m.to).sort(), ["c@x.com", "p@x.com"]);
 });
 
 test("a mail failure never throws", async () => {

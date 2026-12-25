@@ -53,15 +53,6 @@ export const seatsApi = {
       headers: { "Idempotency-Key": key },
       body: JSON.stringify({ listingId, ...input }),
     }),
-  confirm: (token: string, bookingId: string) =>
-    apiRequest<{ id: string }>(`/api/v1/bookings/${bookingId}/confirm-simulated`, token, {
-      method: "POST",
-    }),
-  release: (token: string, bookingId: string) =>
-    apiRequest<{ id: string }>(`/api/v1/bookings/${bookingId}/cancellations`, token, {
-      method: "POST",
-      body: JSON.stringify({}),
-    }),
   complete: (token: string, bookingId: string) =>
     apiRequest<{ id: string }>(`/api/v1/bookings/${bookingId}/complete`, token, { method: "POST" }),
   checkIn: (token: string, code: string) =>

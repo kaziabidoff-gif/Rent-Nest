@@ -140,6 +140,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               listing={{
                 id: listing.id,
                 capacity: listing.shortTermDetails.capacity,
+                instantBooking: listing.shortTermDetails.instantBooking,
                 optionalExtras,
               }}
             />

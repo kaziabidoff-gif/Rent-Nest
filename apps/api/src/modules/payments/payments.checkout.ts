@@ -10,6 +10,7 @@ import {
 import { randomBytes } from "node:crypto";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
+import { findStayProblem } from "../bookings/bookings.payment";
 import { BookingError } from "../bookings/bookings.service";
 import { GATEWAY, GatewayError, openSession, type GatewayConfig } from "./payments.gateway";
 import { requireGateway } from "./payments.require-gateway";
@@ -20,10 +21,10 @@ const MAX_BOOKINGS = 10;
 const MIN_AMOUNT = 10;
 const MAX_AMOUNT = 500_000;
 
-/** The guest's held bookings, all still waiting for payment. */
+/** The guest's held bookings, all still waiting for payment. Each is charged the price saved on it. */
 async function loadPayableBookings(user: BookingUser, ids: string[], now: Date) {
   const bookings = await prisma.booking.findMany({
-    where: { id: { in: ids }, customerId: user.id, sessionId: { not: null } },
+    where: { id: { in: ids }, customerId: user.id },
     include: { listing: { select: { title: true } } },
   });
   if (bookings.length !== ids.length)
@@ -41,8 +42,13 @@ async function loadPayableBookings(user: BookingUser, ids: string[], now: Date) 
     throw new BookingError(
       409,
       "HOLD_EXPIRED",
-      "These seats are no longer held for you. Choose a time again.",
+      "This booking is no longer held for you. Book again.",
     );
+  // A session's seats are already counted; a stay is checked again, as its host may have closed the dates since.
+  for (const booking of bookings.filter((item) => !item.sessionId)) {
+    const problem = await findStayProblem(prisma, booking, now);
+    if (problem) throw new BookingError(409, "BOOKING_UNAVAILABLE", problem);
+  }
   return bookings;
 }
 
@@ -115,7 +121,7 @@ async function openPaymentPage(
     throw new BookingError(
       502,
       "PAYMENT_GATEWAY_UNAVAILABLE",
-      "The payment page could not be opened. Your seats are still held, so please try again.",
+      "The payment page could not be opened. Your booking is still held, so please try again.",
     );
   }
 }

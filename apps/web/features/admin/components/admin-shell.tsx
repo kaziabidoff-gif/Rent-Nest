@@ -22,6 +22,7 @@ const NAV: NavEntry[] = [
   { href: "/admin/activity", label: "Audit log" },
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/bookings", label: "Bookings & payments" },
+  { href: "/admin/refunds", label: "Refunds" },
   { href: "/admin/reports", label: "Provider reports" },
   { href: "/admin/disputes", label: "Reports & disputes" },
   { href: "/admin/reviews", label: "Review moderation" },

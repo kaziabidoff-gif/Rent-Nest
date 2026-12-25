@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/shared/i18n/provider";
+import { payBy } from "../hold-time";
 import { formatTaka, paymentsApi, type Checkout } from "../payments.api";
 
 const CHECK_EVERY_MS = 3_000;
@@ -16,6 +17,7 @@ export function CheckoutResult({ id }: { id: string }) {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [checks, setChecks] = useState(0);
   const [error, setError] = useState("");
+  const [retrying, setRetrying] = useState(false);
   const waiting = !checkout || checkout.status === "PENDING";
 
   useEffect(() => {
@@ -45,6 +47,20 @@ export function CheckoutResult({ id }: { id: string }) {
       clearTimeout(timer);
     };
   }, [checks, getToken, id, isLoaded, isSignedIn, t, waiting]);
+
+  async function retry(bookingIds: string[]) {
+    setRetrying(true);
+    setError("");
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(t("avail.sessionExpired"));
+      const { paymentUrl } = await paymentsApi.start(token, bookingIds);
+      window.location.assign(paymentUrl);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("hold.failed"));
+      setRetrying(false);
+    }
+  }
 
   if (isLoaded && !isSignedIn)
     return (
@@ -87,17 +103,28 @@ export function CheckoutResult({ id }: { id: string }) {
         <strong>{formatTaka(lang, checkout.amount)}</strong>
       </p>
       <p>
-        {t(
-          paid
-            ? "pay.PAIDText"
-            : checkout.status === "REFUND_DUE"
-              ? "pay.REFUND_DUEText"
-              : "pay.retryText",
-        )}
+        {paid && t("pay.PAIDText")}
+        {checkout.status === "REFUND_DUE" && t("pay.REFUND_DUEText")}
+        {!paid &&
+          checkout.status !== "REFUND_DUE" &&
+          (checkout.heldUntil
+            ? t("pay.stillHeld", { time: payBy(lang, checkout.heldUntil) })
+            : t("pay.notHeld"))}
       </p>
-      <Link className="button" href={target}>
+      {checkout.heldUntil && !paid && (
+        <button
+          type="button"
+          className="button"
+          disabled={retrying}
+          onClick={() => void retry(checkout.bookings.map((booking) => booking.id))}
+        >
+          {retrying ? t("pay.opening") : t("pay.retry")}
+        </button>
+      )}{" "}
+      <Link className={checkout.heldUntil ? "button secondary" : "button"} href={target}>
         {t(paid ? "pay.open" : "pay.back")}
       </Link>
+      {error && <p role="alert">{error}</p>}
     </article>
   );
 }

@@ -14,10 +14,17 @@ import { latestBookableStart, validateSlotSpan } from "../availability/availabil
 import { localMinutesAfterMidnight } from "../availability/availability.time-rules";
 import { prisma } from "../../core/db";
 import { quote, QuoteError, serializeQuoteLine } from "../pricing/pricing.quote";
-import { guestRefundShare, paymentSummary, refundBooking } from "../payments/payments.refunds";
+import { guestRefundShare, HOST_CANCEL_REFUND_SHARE } from "../payments/payments.cancellation-rule";
+import {
+  ACCEPTED_HOLD_MINUTES,
+  INSTANT_HOLD_MINUTES,
+  paymentDeadline,
+} from "../payments/payments.holds";
+import { paymentSummary, refundBooking } from "../payments/payments.refunds";
 import { expireHolds, lockSession, returnSeats } from "../experiences/experiences.seats";
 import type { BookingUser } from "../auth/auth.require-user";
 import { isBookingConflict } from "./bookings.conflict";
+import { expireStayHolds } from "./bookings.holds";
 import { sendBookingEmails, type BookingEmailEvent } from "./bookings.email";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./bookings.rules";
 
@@ -135,9 +142,15 @@ function emailInfo(booking: BookingResult) {
   };
 }
 /** Fire and forget: the booking is already saved and emailing never fails the request. */
-function emailLater(event: BookingEmailEvent, booking: BookingResult) {
+export function emailLater(event: BookingEmailEvent, booking: BookingResult) {
   void sendBookingEmails(event, emailInfo(booking));
 }
+const dhakaTime = (value: Date) =>
+  value.toLocaleString("en-GB", {
+    timeZone: "Asia/Dhaka",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 function overlapConflict(message = "This time is no longer available."): never {
   throw new BookingError(409, "BOOKING_PERIOD_UNAVAILABLE", message);
 }
@@ -318,6 +331,11 @@ export async function createBooking(
   }
   await expireAndCompleteBookings();
   const { listing, lines, total } = await checkAndQuote(input);
+  // Instant booking skips the host's answer and goes straight to payment.
+  const instant = listing.shortTermDetails!.instantBooking;
+  if (instant && listing.provider.userId === user.id)
+    throw new BookingError(403, "OWN_LISTING", "You cannot book your own listing.");
+  const now = new Date();
   try {
     const booking = await prisma.$transaction(
       async (tx) => {
@@ -333,11 +351,16 @@ export async function createBooking(
             totalPrice: total,
             lines: { create: lines.map((line, position) => ({ position, ...line })) },
             currency: "BDT",
-            status: BookingStatus.PENDING_PROVIDER,
-            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+            instant,
+            status: instant ? BookingStatus.AWAITING_PAYMENT : BookingStatus.PENDING_PROVIDER,
+            expiresAt: instant
+              ? paymentDeadline(now, input.startAt, INSTANT_HOLD_MINUTES)
+              : new Date(now.getTime() + 24 * 60 * 60 * 1000),
           },
           include: bookingInclude,
         });
+        // The host hears of an instant booking once it is paid for.
+        if (instant) return created;
         await tx.notification.createMany({
           data: [
             {
@@ -362,7 +385,7 @@ export async function createBooking(
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    emailLater("requested", booking);
+    if (!instant) emailLater("requested", booking);
     return serialize(booking);
   } catch (error) {
     if (
@@ -388,6 +411,14 @@ export async function listBookings(user: BookingUser, providerView = false) {
   if (!providerView && !user.roles.includes(UserRole.CUSTOMER))
     throw new BookingError(403, "FORBIDDEN", "A customer role is required.");
   // Seats someone picked and then swapped or dropped before paying are noise: guests don't see swapped holds, hosts see no unpaid ones.
+  // The same goes for an instant booking of a stay or venue that was never paid for.
+  const unpaidInstant: Prisma.BookingWhereInput = {
+    instant: true,
+    payments: { none: { paidAt: { not: null } } },
+    status: {
+      in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.EXPIRED, BookingStatus.CANCELLED],
+    },
+  };
   const swappedHold: Prisma.BookingWhereInput = {
     sessionId: { not: null },
     status: BookingStatus.CANCELLED,
@@ -398,7 +429,7 @@ export async function listBookings(user: BookingUser, providerView = false) {
     status: { in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.EXPIRED] },
   };
   const where: Prisma.BookingWhereInput = providerView
-    ? { listing: { provider: { userId: user.id } }, NOT: [swappedHold, unpaidHold] }
+    ? { listing: { provider: { userId: user.id } }, NOT: [swappedHold, unpaidHold, unpaidInstant] }
     : { customerId: user.id, NOT: swappedHold };
   const bookings = await prisma.booking.findMany({
     where,
@@ -427,6 +458,14 @@ export async function getBooking(user: BookingUser, id: string) {
   return serialize(
     booking,
     booking.listing && isVerifiedProvider(user) && booking.listing.provider.userId === user.id,
+  );
+}
+
+/** An unpaid hold the host was never told about: seats, or an instant booking. */
+function isSilentHold(booking: BookingResult) {
+  return (
+    booking.status === BookingStatus.AWAITING_PAYMENT &&
+    (booking.sessionId !== null || booking.instant)
   );
 }
 
@@ -496,7 +535,7 @@ export async function cancelBooking(user: BookingUser, id: string, reason?: stri
       },
     });
     // The host never heard about an unpaid hold, so dropping one is silent.
-    if (booking.status !== BookingStatus.AWAITING_PAYMENT)
+    if (!isSilentHold(booking))
       await tx.notification.createMany({
         data: [
           {
@@ -519,7 +558,7 @@ export async function cancelBooking(user: BookingUser, id: string, reason?: stri
       });
     return tx.booking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
   });
-  emailLater("cancelled", updated);
+  if (!isSilentHold(booking)) emailLater("cancelled", updated);
   return serialize(updated);
 }
 
@@ -538,7 +577,11 @@ export async function decideBooking(user: BookingUser, id: string, decision: "ap
     booking.expiresAt <= now
   )
     throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This request is no longer pending.");
-  const nextStatus = decision === "approve" ? BookingStatus.CONFIRMED : BookingStatus.REJECTED;
+  const approved = decision === "approve";
+  if (approved && booking.startAt <= now)
+    throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This time has already started.");
+  const nextStatus = approved ? BookingStatus.AWAITING_PAYMENT : BookingStatus.REJECTED;
+  const payBy = approved ? paymentDeadline(now, booking.startAt, ACCEPTED_HOLD_MINUTES) : null;
   if (!canTransitionBooking(booking.status, nextStatus))
     throw new BookingError(
       409,
@@ -553,7 +596,7 @@ export async function decideBooking(user: BookingUser, id: string, decision: "ap
         status: BookingStatus.PENDING_PROVIDER,
         expiresAt: { gt: now },
       },
-      data: { status: nextStatus, providerResponseAt: now, expiresAt: null },
+      data: { status: nextStatus, providerResponseAt: now, expiresAt: payBy },
     });
     if (!changed.count)
       throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This request has already changed.");
@@ -561,8 +604,10 @@ export async function decideBooking(user: BookingUser, id: string, decision: "ap
     await tx.notification.create({
       data: {
         userId: booking.customerId,
-        title: decision === "approve" ? "Booking confirmed" : "Booking declined",
-        message: `${booking.listing.title}: your request was ${decision === "approve" ? "approved" : "declined"}.`,
+        title: payBy ? "Pay to confirm your booking" : "Booking declined",
+        message: payBy
+          ? `${booking.listing.title}: your request was approved. Pay by ${dhakaTime(payBy)} or the dates open again.`
+          : `${booking.listing.title}: your request was declined.`,
         notificationType: NotificationType.BOOKING,
         relatedEntityType: "BOOKING",
         relatedEntityId: id,
@@ -574,9 +619,65 @@ export async function decideBooking(user: BookingUser, id: string, decision: "ap
   return serialize(updated);
 }
 
+/** The host calls off a stay or venue booking. The guest gets everything back. Sessions are cancelled as a whole instead. */
+export async function cancelByHost(
+  user: BookingUser,
+  id: string,
+  reason: string,
+  now = new Date(),
+) {
+  if (!isVerifiedProvider(user))
+    throw new BookingError(403, "FORBIDDEN", "A verified provider account is required.");
+  const booking = await prisma.booking.findFirst({
+    where: { id, sessionId: null, listing: { provider: { userId: user.id } } },
+  });
+  if (!booking) throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found.");
+  const cancellable: BookingStatus[] = [BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED];
+  if (!cancellable.includes(booking.status) || booking.startAt <= now)
+    throw new BookingError(
+      409,
+      "CANCELLATION_NOT_ALLOWED",
+      "This booking can no longer be cancelled.",
+    );
+  const updated = await prisma.$transaction(async (tx) => {
+    const changed = await tx.booking.updateMany({
+      where: { id, status: booking.status },
+      data: { status: BookingStatus.CANCELLED, expiresAt: null },
+    });
+    if (!changed.count)
+      throw new BookingError(409, "BOOKING_STATE_CONFLICT", "This booking has already changed.");
+    await refundBooking(tx, id, HOST_CANCEL_REFUND_SHARE, "The host cancelled the booking.");
+    await tx.bookingCancellation.create({
+      data: {
+        bookingId: id,
+        requestedBy: user.id,
+        reason,
+        status: CancellationStatus.COMPLETED,
+        decisionNote: "Cancelled by the host.",
+        decidedAt: now,
+      },
+    });
+    const result = await tx.booking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
+    await tx.notification.create({
+      data: {
+        userId: booking.customerId,
+        title: "The host cancelled",
+        message: `Your booking of ${result.listing.title} was cancelled by the host. Reason: ${reason}`,
+        notificationType: NotificationType.BOOKING,
+        relatedEntityType: "BOOKING",
+        relatedEntityId: id,
+      },
+    });
+    return result;
+  });
+  emailLater("hostCancelled", updated);
+  return serialize(updated, true);
+}
+
 export async function expireAndCompleteBookings() {
   const now = new Date();
   await expireHolds(now);
+  await prisma.$transaction((tx) => expireStayHolds(tx, now));
   const expired = await prisma.booking.findMany({
     where: { status: BookingStatus.PENDING_PROVIDER, expiresAt: { lte: now } },
     select: {

@@ -4,6 +4,7 @@
  */
 export const GATEWAY = "SSLCOMMERZ";
 const SANDBOX = "https://sandbox.sslcommerz.com";
+const LIVE = "https://securepay.sslcommerz.com";
 const LOCAL_STAND_INS = ["localhost", "127.0.0.1"];
 const TIMEOUT_MS = 15_000;
 
@@ -23,8 +24,8 @@ export function gatewayConfig(): GatewayConfig | null {
   const storeId = process.env.SSLCOMMERZ_STORE_ID;
   const password = process.env.SSLCOMMERZ_STORE_PASSWORD;
   if (!storeId || !password) return null;
-  const baseUrl = (process.env.SSLCOMMERZ_BASE_URL || SANDBOX).replace(/\/+$/, "");
-  assertTestGateway(baseUrl);
+  const baseUrl = gatewayAddress();
+  assertGatewayAddress(baseUrl);
   return {
     storeId,
     password,
@@ -34,14 +35,17 @@ export function gatewayConfig(): GatewayConfig | null {
   };
 }
 
-/** Payments are test mode only: the live gateway is refused, so a wrong setting cannot take real money. */
-function assertTestGateway(baseUrl: string) {
+const gatewayAddress = () => (process.env.SSLCOMMERZ_BASE_URL || SANDBOX).replace(/\/+$/, "");
+
+/** Test money only, unless the live gateway is switched on by name. The server checks this before it starts. */
+export function assertGatewayAddress(baseUrl = gatewayAddress()) {
   const isSandbox = baseUrl === SANDBOX;
   const isLocalStandIn =
     process.env.NODE_ENV !== "production" && LOCAL_STAND_INS.includes(new URL(baseUrl).hostname);
-  if (!isSandbox && !isLocalStandIn)
+  const isAllowedLive = baseUrl === LIVE && process.env.SSLCOMMERZ_ALLOW_LIVE === "true";
+  if (!isSandbox && !isLocalStandIn && !isAllowedLive)
     throw new Error(
-      "SSLCOMMERZ_BASE_URL must be the SSLCommerz sandbox: payments are test mode only.",
+      "SSLCOMMERZ_BASE_URL must be the SSLCommerz sandbox. The live address also needs SSLCOMMERZ_ALLOW_LIVE=true.",
     );
 }
 
@@ -92,7 +96,7 @@ export async function openSession(
     cancel_url: `${callback}/return`,
     ipn_url: `${callback}/ipn`,
     product_name: input.description.slice(0, 255),
-    product_category: "Experience",
+    product_category: "Booking",
     product_profile: "non-physical-goods",
     shipping_method: "NO",
     num_of_item: String(input.items),

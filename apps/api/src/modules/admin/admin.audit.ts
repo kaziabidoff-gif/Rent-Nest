@@ -21,6 +21,7 @@ export const AUDIT_ACTIONS = [
   "AMENITY_DELETED",
   "CONVERSATION_VIEWED",
   "CONVERSATION_REPORT_CLOSED",
+  "REFUND_MARKED",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const AUDIT_TARGET_TYPES = [
@@ -32,6 +33,7 @@ export const AUDIT_TARGET_TYPES = [
   "REVIEW_REPORT",
   "AMENITY",
   "CONVERSATION",
+  "REFUND",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 

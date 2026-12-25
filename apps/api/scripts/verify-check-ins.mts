@@ -292,7 +292,7 @@ try {
     await assert.rejects(getEarnings(ana), refused("FORBIDDEN"));
   });
 
-  await check("a late cancellation leaves the host 88% of the 20% that was kept", async () => {
+  await check("a late cancellation leaves the host 88% of the 25% that was kept", async () => {
     const ticket = await paid(ana);
     await prisma.booking.update({
       where: { id: ticket.id },
@@ -302,7 +302,7 @@ try {
     const kept = await row(ticket.id);
     assert.deepEqual(
       [kept?.refunded, kept?.commission, kept?.hostShare, kept?.state],
-      ["1360", "40.8", "299.2", "READY"],
+      ["1275", "51", "374", "READY"],
     );
   });
   await check("a guest who attended can review the experience, and only once", async () => {

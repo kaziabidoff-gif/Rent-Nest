@@ -6,6 +6,31 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
+## Booking emails — 2026-12-25 (branch `feature/payments`, not committed)
+- Request, acceptance and payment emails now go to guest and host, through the Resend mailer in `modules/notifications`. Added: the host's email on acceptance, and both payment emails for experiences.
+- **None are delivered yet:** `RESEND_FROM_EMAIL` is not set, so Resend's test sender is used and refuses everyone except the Resend account owner (403). Needs a domain verified in Resend, then that setting in `apps/api/.env`.
+- Checks: type checks, API tests 340/340, lint 0 errors and 16 warnings, `format:check`, API build; local payment, seat, booking and stay scripts passed.
+
+## Local setup moved to the main database — 2026-12-25
+- `apps/api/.env` now points its three database addresses at the main database, at the owner's request. Test-database values are kept in the ignored `apps/api/.env.test-db.backup`; copy it back over `.env` to return.
+- Applied `20261226000000_payments_for_stays` there (adds columns only). No data was added or changed by hand.
+- The local API now works on real shared data and can send real email. Do not run the verify scripts or try things out with other people's accounts.
+
+## Fix: endless request loop on a held booking — 2026-12-25 (branch `feature/payments`, not committed)
+- Reported: a signed-in guest could not leave the bookings page. `useT()` returned a new `t` on every render, so the payment hold on `/bookings/<id>` fetched the payment options about 100 times a second. The fault is older than this branch; payments for stays and venues made more bookings reach that page. Fixed in `shared/i18n/provider.tsx`, with `provider.test.ts`.
+- Not proven to be the whole cause: in a test browser, links still opened, only slowly. The dev server also took up to 61 seconds to compile a page the first time, while the page loader gives up after 4 seconds. Waiting on the reporter to confirm.
+- Still open: under a heavily loaded machine the background booking job timed out once (Prisma `P2028`, the stay-hold transaction in `bookings.service.ts`).
+- Checks: type checks, web tests 42/42, lint 0 errors and 16 warnings, `format:check`, web build.
+
+## Test payments for stays and venues — 2026-12-25 (branch `feature/payments`, not committed)
+- One payments module for experiences, stays and venues; each section only checks and confirms its own bookings. Details: [`features/payments.md`](features/payments.md).
+- Accepted requests wait for payment (24 hours or until the start); instant booking goes straight to a 10-minute hold; the host can cancel a stay; admin Refunds list; earnings show paid, upcoming and refunded.
+- Changed rule, experiences included: a guest cancelling within 24 hours now gets 75% back (was 80%), as the owner decided.
+- Database: migration `20261226000000_payments_for_stays`, run on local Postgres, and on 2026-12-25, with the owner's approval, on the `test-experiences` database in `apps/api/.env`. Also run on the main database on 2026-12-25 (see below). This branch's API does not work without it.
+- Checks: type checks, API tests 339/339, web tests 41/41, lint 0 errors and 16 warnings, `format:check`, both builds. Local verify scripts all passed (stay payments 14, experience payments 15).
+- Not checked: signed-in screens in a browser, Bangla layout, the real SSLCommerz sandbox.
+- Remaining: owner's decisions on payouts and commission for stays and venues; click-through; commit.
+
 ## Chat between guests and hosts — 2026-12-25 (branch `chore/tidy`, not committed)
 - One chat for all listing types (`modules/messages`, `features/messages`), with contact hiding, rule-based misconduct flags, report and block, limits, automatic messages, unread email, host tools and an admin "Chat safety" page. Details: [`features/chat.md`](features/chat.md).
 - Database: migration `20261225000000_chat` extends `inquiry_messages` and attaches old messages to conversations; tried on local Postgres with old-style rows. Run on the `test-experiences` branch in `apps/api/.env` on 2026-12-25 with the owner's approval; other databases still need `prisma migrate deploy`.

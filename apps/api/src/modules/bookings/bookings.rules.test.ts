@@ -70,7 +70,10 @@ test("uses half-open overlap semantics so adjacent bookings do not conflict", ()
 });
 
 test("allows only defined backend booking transitions", () => {
-  assert.equal(canTransitionBooking("PENDING_PROVIDER", "CONFIRMED"), true);
+  // Accepting a request never confirms it: the guest pays first.
+  assert.equal(canTransitionBooking("PENDING_PROVIDER", "AWAITING_PAYMENT"), true);
+  assert.equal(canTransitionBooking("PENDING_PROVIDER", "CONFIRMED"), false);
+  assert.equal(canTransitionBooking("AWAITING_PAYMENT", "CONFIRMED"), true);
   assert.equal(canTransitionBooking("PENDING_PROVIDER", "REJECTED"), true);
   assert.equal(canTransitionBooking("CONFIRMED", "COMPLETED"), true);
   assert.equal(canTransitionBooking("REJECTED", "CONFIRMED"), false);
