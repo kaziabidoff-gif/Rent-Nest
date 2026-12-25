@@ -2,6 +2,13 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Experiences run against a Neon test branch — 2026-12-25 (uncommitted)
+- Ran from a separate folder against the Neon branch `test-experiences`: 16 migrations applied, 13 sample places added.
+- Real SSLCommerz sandbox: pay confirmed the booking and issued a ticket; fail and cancel confirmed nothing and kept the seats held. The payment notice (IPN) cannot reach localhost, so it was not tested.
+- Fixed: the search dropdowns were 210px tall on phones; calendar weekday names overlapped in the narrow side column.
+- Checks after the style fixes: web type check, 39/39 web tests, lint 0 errors and 13 warnings. Builds not rerun.
+- Remaining: signed-in booking, host check-in and review in a browser; Bangla layout.
+
 ## Experiences brought into the project — 2026-12-25 (branch `feature/experiences`, not merged)
 - Merged local `main` into the branch; the only conflict was this tracker and both sides were kept.
 - Fixed: guests of an experience could not leave a review; the live SSLCommerz address was accepted (now sandbox only); a gateway answer about another order number could confirm a payment; old stuck payments could stop newer ones from being asked about; some payment screens had no test-mode notice; the mobile app would have priced experiences per night.

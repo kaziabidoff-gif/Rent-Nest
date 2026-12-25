@@ -26,3 +26,5 @@
 .result-summary{margin:0 0 16px}
 .pagination{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:30px}
 .button.disabled{opacity:.45;cursor:not-allowed}
+/* The search bar stacks on phones, where a flex basis would set the height of a select instead of its width. */
+@media(max-width:750px){.search-filters .search-bar select{flex-basis:auto}}
