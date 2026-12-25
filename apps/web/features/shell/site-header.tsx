@@ -22,6 +22,8 @@ import { LanguageSwitch } from "./language-switch";
 import { MobileSheet } from "./mobile-sheet";
 import { ThemeToggle } from "./theme-toggle";
 import { useAppUser, useUnreadCount } from "./use-app-user";
+import { InboxButton } from "@/features/messages/components/inbox-button";
+import { useUnreadMessages } from "@/features/messages/use-unread-messages";
 
 type NavItem = { href: string; label: DictKey };
 
@@ -57,6 +59,7 @@ export function SiteHeader() {
   const { authLoaded, isSignedIn, user, appUser, status, error } = useAppUser();
   const hostStatus = appUser?.hostStatus ?? "NONE";
   const unread = useUnreadCount(isSignedIn && status === "ready", pathname);
+  const messages = useUnreadMessages(isSignedIn && status === "ready", pathname);
   const stored = useStoredMode();
   const pathMode = modeForPath(pathname);
   // Host Mode only exists for approved hosts; a stale remembered "host" falls back to customer once the API says otherwise.
@@ -152,6 +155,10 @@ export function SiteHeader() {
 
         {authLoaded && isSignedIn && (
           <>
+            <InboxButton
+              host={mode === "host"}
+              unread={messages[mode === "host" ? "host" : "guest"]}
+            />
             <Feature4NotificationsBell unread={unread} />
             <button type="button" className="mode-toggle" onClick={switchMode}>
               {modeLabel}

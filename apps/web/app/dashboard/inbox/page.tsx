@@ -1,2 +1,5 @@
-// Inbox shows notifications for now; messages arrive with the messaging feature.
-export { default } from "@/app/notifications/page";
+import { InboxScreen } from "@/features/messages/components/inbox-screen";
+
+export default function InboxPage() {
+  return <InboxScreen side="guest" />;
+}

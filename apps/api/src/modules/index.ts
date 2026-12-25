@@ -31,6 +31,9 @@ import { checkoutRouter, paymentRouter } from "./payments/payments.routes";
 import providerListingRoutes from "./venues/venues.routes";
 import locationRoutes from "./locations/locations.routes";
 import matchingRoutes from "./matching/matching.routes";
+import messageAdminRoutes from "./messages/messages.admin-routes";
+import messageRoutes from "./messages/messages.routes";
+import sessionMessageRoutes from "./messages/messages.session-routes";
 import neighbourhoodRoutes from "./neighbourhood/neighbourhood.routes";
 import remindersRoutes from "./notifications/reminders.routes";
 import reviewRoutes, { publicReviewRouter } from "./reviews/reviews.routes";
@@ -54,6 +57,7 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/listings", availabilityRouter],
   ["/api/v1/listings", seatCheckRouter],
   ["/api/v1/provider/sessions", hostSessionRouter],
+  ["/api/v1/provider/sessions", sessionMessageRoutes],
   ["/api/v1/provider/check-ins", checkInRouter],
   ["/api/v1/provider/earnings", earningsRoutes],
   ["/api/v1/bookings", seatBookingRouter],
@@ -65,6 +69,7 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/reviews", reviewRoutes],
   ["/api/v1/inquiries", inquiryRoutes],
   ["/api/v1/visits", visitRoutes],
+  ["/api/v1/conversations", messageRoutes],
   ["/api/v1/provider", createProviderAvailabilityRouter()],
   ["/api/v1/provider/listings", providerListingRoutes],
   ["/api/v1/amenities", amenityRoutes],
@@ -75,6 +80,7 @@ export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]
   ["/api/v1/host", hostRoutes],
   // Before the general admin router so /api/v1/admin/analytics is handled here and not checked twice.
   ["/api/v1/admin/analytics", analyticsRoutes],
+  ["/api/v1/admin/conversations", messageAdminRoutes],
   ["/api/v1/admin", adminRoutes],
   // Operations pages (bookings & payments, reports, categories, content, settings); no path overlaps adminRoutes.
   ["/api/v1/admin", adminOperationsRoutes],

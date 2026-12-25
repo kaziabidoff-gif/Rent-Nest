@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { DictKey } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
 import type { Mode } from "@/shared/mode";
-import { useUnreadCount } from "@/features/shell/use-app-user";
+import { useUnreadMessages } from "@/features/messages/use-unread-messages";
 import { Icon } from "@/shared/ui/icons/icon";
 import { useSlidingIndicator } from "@/shared/ui/motion/use-sliding-indicator";
 import type { DashTab, SideGroup } from "./dash-tabs";
@@ -30,7 +30,7 @@ export function DashSidebar({ mode, tabs }: { mode: Mode; tabs: DashTab[] }) {
   const { t } = useT();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
-  const unread = useUnreadCount(true, pathname);
+  const unread = useUnreadMessages(true, pathname)[mode === "host" ? "host" : "guest"];
   const ref = useSlidingIndicator<HTMLElement>([pathname, collapsed]);
   const isActive = (tab: DashTab) =>
     tab.exact

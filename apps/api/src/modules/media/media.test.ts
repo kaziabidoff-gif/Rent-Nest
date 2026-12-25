@@ -60,6 +60,7 @@ function setup(options: Options = {}) {
   const deletedObjects: string[] = [];
   const presigned: Array<{ key: string; contentType: string; size: number }> = [];
   const storage: MediaStorage = {
+    putObject: async () => {},
     isConfigured: () => options.configured ?? true,
     publicUrlFor: (key) => (options.privateBucket ? null : `${PUBLIC_BASE}/${key}`),
     createPresignedDownloadUrl: async (key, expires = 3600) =>

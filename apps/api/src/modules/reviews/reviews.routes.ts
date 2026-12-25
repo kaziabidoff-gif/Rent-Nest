@@ -1,5 +1,6 @@
 import { UserRole } from "@prisma/client";
 import { Router } from "express";
+import { screenFields } from "../../core/screen-fields";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import {
   requireBookingRole,
@@ -76,6 +77,7 @@ publicRouter.get("/listings/:listingId/reviews", async (req, res) => {
 });
 
 router.use(requireBookingUser);
+router.use(screenFields("REVIEW", "comment"));
 
 router.get("/eligibility", requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
   const listingId = typeof req.query.listingId === "string" ? req.query.listingId : "";

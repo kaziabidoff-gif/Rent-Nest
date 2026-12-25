@@ -1,5 +1,6 @@
 import { UserRole } from "@prisma/client";
 import { Router } from "express";
+import { screenFields } from "../../core/screen-fields";
 import { isUuid } from "../../core/uuid";
 import {
   requireBookingRole,
@@ -162,7 +163,7 @@ hostSessionRouter.get("/", async (_req, res) => {
     return sendError(res, error);
   }
 });
-hostSessionRouter.post("/:id/cancel", async (req, res) => {
+hostSessionRouter.post("/:id/cancel", screenFields("CANCEL_REASON", "reason"), async (req, res) => {
   try {
     const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
     if (reason.length < 3 || reason.length > 500)

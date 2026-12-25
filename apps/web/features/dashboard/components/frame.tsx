@@ -55,6 +55,8 @@ export function DashboardFrame({
 
   // The map band sits in the middle of the overview page only; the other sections stay focused on their lists.
   const onOverview = pathname === tabs[0]?.href;
+  // A chat needs the room, so the inbox shows no overview cards.
+  const inInbox = pathname.includes("/inbox");
 
   return (
     <div className="dash dash-shell">
@@ -63,12 +65,14 @@ export function DashboardFrame({
         <DashHeader mode={mode} name={name} />
         <DashTabs tabs={tabs} />
         <div className="dash-main">
-          <section className="stat-grid" aria-label={t("card.overview")}>
-            {cards}
-          </section>
+          {!inInbox && (
+            <section className="stat-grid" aria-label={t("card.overview")}>
+              {cards}
+            </section>
+          )}
           {aside && onOverview && <div className="dash-map-band">{aside}</div>}
           {children}
-          {extra}
+          {!inInbox && extra}
         </div>
       </div>
     </div>

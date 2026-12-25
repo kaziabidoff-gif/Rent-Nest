@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MessageHost } from "@/features/messages/components/message-host";
 import Link from "next/link";
 import { formatLocation } from "@/features/listings/listing-format";
 import { getListing } from "@/features/listings/listings.api";
@@ -145,6 +146,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           ) : (
             <LongTermActions listingId={listing.id} />
           )}
+          <MessageHost listingId={listing.id} listingType={listing.listingType} />
         </aside>
       </div>
       <ReviewsSection listingId={listing.id} listingTitle={listing.title} />

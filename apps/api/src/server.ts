@@ -1,6 +1,8 @@
 import "dotenv/config";
 import app from "./app";
 import { prisma } from "./core/db";
+import { postBookingMessages } from "./modules/messages/messages.automatic";
+import { sendUnreadEmails } from "./modules/messages/messages.emails";
 import { runBookingLifecycle } from "./modules/bookings/bookings.routes";
 import { recheckOpenCheckouts } from "./modules/payments/payments.service";
 
@@ -11,6 +13,8 @@ const bookingLifecycle = setInterval(() => {
     console.error("Booking lifecycle update failed", error),
   );
   void recheckOpenCheckouts().catch((error) => console.error("Payment check failed", error));
+  void postBookingMessages().catch((error) => console.error("Booking messages failed", error));
+  void sendUnreadEmails().catch((error) => console.error("Unread message emails failed", error));
 }, 60_000);
 bookingLifecycle.unref();
 void runBookingLifecycle().catch((error) =>

@@ -11,3 +11,6 @@ export type Segment =
   { type: "text" | "bold"; text: string } | { type: "link"; text: string; href: string };
 export type Block =
   { type: "paragraph"; segments: Segment[] } | { type: "list"; items: Segment[][] };
+
+/** Sent on `window` by anything that wants the assistant to open. */
+export const OPEN_CHATBOT = "rentnest:open-chatbot";

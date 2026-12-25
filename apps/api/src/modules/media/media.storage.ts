@@ -115,6 +115,8 @@ export interface MediaStorage {
   /** Returns null when the object does not exist. */
   headObject(storageKey: string): Promise<StoredObjectInfo | null>;
   deleteObject(storageKey: string): Promise<void>;
+  /** For files the server changes before storing them, such as chat photos. */
+  putObject(storageKey: string, body: Buffer, contentType: string): Promise<void>;
 }
 
 export class MediaStorageNotConfiguredError extends Error {
@@ -222,6 +224,17 @@ export function createR2Storage(env: NodeJS.ProcessEnv = process.env): MediaStor
         if (status === 404 || (error as { name?: string }).name === "NotFound") return null;
         throw error;
       }
+    },
+    async putObject(storageKey, body, contentType) {
+      const { client, config } = connection();
+      await client.send(
+        new PutObjectCommand({
+          Bucket: config.bucket,
+          Key: storageKey,
+          Body: body,
+          ContentType: contentType,
+        }),
+      );
     },
     async deleteObject(storageKey) {
       const { client, config } = connection();

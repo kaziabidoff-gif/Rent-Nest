@@ -28,9 +28,9 @@ Rent-nest/
 └─ docs/
 ```
 
-`apps/api/src/modules/`: `admin`, `agreements`, `ai-description`, `analytics`, `auth`, `availability`, `bookings`, `chatbot`, `earnings`, `experiences`, `favourites`, `host`, `inquiries`, `listings`, `locations`, `long-term`, `matching`, `media`, `neighbourhood`, `notifications`, `payments`, `price-coach`, `pricing`, `reviews`, `search`, `venues`, `visits`.
+`apps/api/src/modules/`: `admin`, `agreements`, `ai-description`, `analytics`, `auth`, `availability`, `bookings`, `chatbot`, `earnings`, `experiences`, `favourites`, `host`, `inquiries`, `listings`, `locations`, `long-term`, `matching`, `media`, `messages`, `neighbourhood`, `notifications`, `payments`, `price-coach`, `pricing`, `reviews`, `search`, `venues`, `visits`.
 
-`apps/web/features/`: `admin`, `agreements`, `ai-description`, `analytics`, `auth`, `availability`, `bookings`, `chatbot`, `dashboard`, `earnings`, `experiences`, `favourites`, `host`, `inquiries`, `landing`, `listings`, `long-term`, `map`, `matching`, `media`, `neighbourhood`, `notifications`, `payments`, `price-coach`, `profile`, `reviews`, `search`, `shell` (header, footer, theme), `venues`, `visits`.
+`apps/web/features/`: `admin`, `agreements`, `ai-description`, `analytics`, `auth`, `availability`, `bookings`, `chatbot`, `dashboard`, `earnings`, `experiences`, `favourites`, `host`, `inquiries`, `landing`, `listings`, `long-term`, `map`, `matching`, `media`, `messages`, `neighbourhood`, `notifications`, `payments`, `price-coach`, `profile`, `reviews`, `search`, `shell` (header, footer, theme), `venues`, `visits`.
 
 `listings` holds only what every listing type shares.
 
@@ -65,7 +65,7 @@ Rent-nest/
 
 ## Database schema files
 
-`base` (generator and datasource) · `identity` (users, roles, provider profiles) · `listings` (listings, details, media, amenities) · `discovery` (favourites, search history) · `bookings` (bookings, availability, experience sessions) · `inquiries-visits` · `payments` · `reviews` · `notifications` (notifications, reminders) · `moderation` (moderation records, admin audit log) · `ai`.
+`base` (generator and datasource) · `identity` (users, roles, provider profiles) · `listings` (listings, details, media, amenities) · `discovery` (favourites, search history) · `bookings` (bookings, availability, experience sessions) · `inquiries-visits` · `messages` (chat, reports, blocks) · `payments` · `reviews` · `notifications` (notifications, reminders) · `moderation` (moderation records, admin audit log) · `ai`.
 
 A model can use a model from another file; Prisma reads the folder as one schema.
 
@@ -78,7 +78,7 @@ A model can use a model from another file; Prisma reads the folder as one schema
 | Abdullah | `bookings`, `inquiries`, `visits`, `reviews`, `admin` | the same names |
 | Maisha | `venues`, `search`, `favourites`, `notifications`, `chatbot` | the same names |
 
-Shared by the team: `auth`, `listings`, `host`, `core`, `shared`, `shell`, `dashboard`, `landing`, `profile`. Change shared files rarely, keep edits small, and say so in your pull request.
+Shared by the team: `auth`, `listings`, `host`, `messages`, `core`, `shared`, `shell`, `dashboard`, `landing`, `profile`. Change shared files rarely, keep edits small, and say so in your pull request.
 
 ## Rules
 

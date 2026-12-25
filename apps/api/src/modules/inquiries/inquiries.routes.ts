@@ -14,11 +14,12 @@ import {
   sendInquiryMessage,
   updateInquiryStatus,
 } from "./inquiries.service";
+import { MessageError } from "../messages/messages.errors";
 
 const router = Router();
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function sendError(res: import("express").Response, error: unknown) {
-  if (error instanceof InquiryError)
+  if (error instanceof InquiryError || error instanceof MessageError)
     return res
       .status(error.status)
       .json({ success: false, error: { code: error.code, message: error.message } });

@@ -1,5 +1,6 @@
 "use client";
 
+import { ContactNotice } from "@/features/messages/components/contact-notice";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -101,6 +102,7 @@ export function SeatHold({ bookingId, listingId, expiresAt, amount, onChange }: 
         </p>
       )}
       {options?.gateway && <p className="seat-hold-note">{t("pay.rules")}</p>}
+      <ContactNotice />
       <div className="avail-actions">
         {options?.gateway && (
           <button type="button" className="button" disabled={busy} onClick={() => void pay()}>

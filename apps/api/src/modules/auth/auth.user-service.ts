@@ -1,4 +1,5 @@
 import { UserRole, type ProviderVerificationStatus } from "@prisma/client";
+import { hideContacts } from "../../core/contact-filter";
 import { clerkClient } from "@clerk/express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../core/db";
@@ -74,8 +75,9 @@ export async function bootstrapUser(clerkUserId: string): Promise<ApplicationUse
         data: {
           clerkUserId,
           email: verifiedEmail,
-          firstName: clerkUser.firstName ?? "",
-          lastName: clerkUser.lastName,
+          // A display name is shown to strangers, so it may not carry a number or a link.
+          firstName: hideContacts(clerkUser.firstName ?? "").text,
+          lastName: clerkUser.lastName && hideContacts(clerkUser.lastName).text,
           profileImageUrl: clerkUser.imageUrl,
           roles: { create: { role: UserRole.CUSTOMER } },
         },

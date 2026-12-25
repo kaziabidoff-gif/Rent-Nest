@@ -5,7 +5,7 @@ import { useT } from "@/shared/i18n/provider";
 import { Icon } from "@/shared/ui/icons/icon";
 import { ChatbotConversation } from "./chatbot-conversation";
 import { CHATBOT_STRINGS } from "./chatbot.strings";
-import { MAX_MESSAGE_LENGTH } from "./chatbot.types";
+import { MAX_MESSAGE_LENGTH, OPEN_CHATBOT } from "./chatbot.types";
 import { useChat } from "./use-chat";
 import "./chatbot.css";
 
@@ -23,6 +23,13 @@ export function AiChatbotWidget() {
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
+
+  // The "Ask AI" row in the inbox opens the assistant from outside this component.
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_CHATBOT, show);
+    return () => window.removeEventListener(OPEN_CHATBOT, show);
+  }, []);
 
   useEffect(() => {
     if (open && log.current) log.current.scrollTop = log.current.scrollHeight;

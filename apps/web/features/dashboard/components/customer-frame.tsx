@@ -1,5 +1,6 @@
 "use client";
 
+import { messagesApi } from "@/features/messages/messages.api";
 import { useUser } from "@clerk/nextjs";
 import { getFavourites } from "@/features/favourites/favourites.api";
 import { feature4Api } from "@/features/notifications/notifications.api";
@@ -26,10 +27,14 @@ const TABS: DashTab[] = [
 const loadSaved = (token: string) => getFavourites(token).then((items) => items.length);
 const loadUnread = (token: string) => feature4Api.list(token).then((data) => data.unread);
 
+const loadMessages = (token: string) =>
+  messagesApi.unreadCounts(token).then((counts) => counts.guest);
+
 function CustomerCards() {
   const { t } = useT();
   const saved = useCardValue(loadSaved);
   const unread = useCardValue(loadUnread);
+  const messages = useCardValue(loadMessages);
   const nearby = useNearby();
   return (
     <>
@@ -48,7 +53,7 @@ function CustomerCards() {
         label={t("card.unread")}
         state={unread.state}
         value={unread.value}
-        href="/dashboard/inbox"
+        href="/notifications"
         onRetry={unread.retry}
       />
       <StatCard
@@ -61,7 +66,14 @@ function CustomerCards() {
         onRetry={nearby.retry}
       />
       <StatCard icon="ticket" label={t("card.bookings")} state="soon" />
-      <StatCard icon="message" label={t("card.messages")} state="soon" />
+      <StatCard
+        icon="message"
+        label={t("card.messages")}
+        state={messages.state}
+        value={messages.value}
+        href="/dashboard/inbox"
+        onRetry={messages.retry}
+      />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { UserRole } from "@prisma/client";
 import { Router } from "express";
+import { screenFields } from "../../core/screen-fields";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { availabilityService } from "../availability/availability.service";
 import { sendAvailabilityError } from "../availability/availability.routes";
@@ -76,6 +77,7 @@ availabilityRouter.get("/:listingId/availability", async (req, res) => {
 });
 
 router.use(requireBookingUser);
+const screenReason = screenFields("CANCEL_REASON", "reason");
 
 router.post("/", requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
   const {
@@ -173,33 +175,38 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.post("/:id/cancellations", requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
-  const id = pathId(req.params.id);
-  const reason = req.body?.reason;
-  if (
-    !uuidPattern.test(id) ||
-    (reason !== undefined && (typeof reason !== "string" || reason.length > 1000))
-  )
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "A valid booking ID and reason of at most 1000 characters are required.",
-      },
-    });
-  try {
-    return res.json({
-      success: true,
-      data: await cancelBooking(
-        res.locals.bookingUser as BookingUser,
-        id,
-        typeof reason === "string" ? reason.trim() || undefined : undefined,
-      ),
-    });
-  } catch (error) {
-    return sendError(res, error);
-  }
-});
+router.post(
+  "/:id/cancellations",
+  requireBookingRole(UserRole.CUSTOMER),
+  screenReason,
+  async (req, res) => {
+    const id = pathId(req.params.id);
+    const reason = req.body?.reason;
+    if (
+      !uuidPattern.test(id) ||
+      (reason !== undefined && (typeof reason !== "string" || reason.length > 1000))
+    )
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "A valid booking ID and reason of at most 1000 characters are required.",
+        },
+      });
+    try {
+      return res.json({
+        success: true,
+        data: await cancelBooking(
+          res.locals.bookingUser as BookingUser,
+          id,
+          typeof reason === "string" ? reason.trim() || undefined : undefined,
+        ),
+      });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  },
+);
 
 async function providerDecision(
   req: AuthenticatedRequest,

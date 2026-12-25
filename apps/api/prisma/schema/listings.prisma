@@ -103,6 +103,7 @@ model Listing {
   bookings          Booking[]
   sessions          ExperienceSession[]
   inquiries         RentalInquiry[]
+  conversations     Conversation[]
   reviews           Review[]
   moderationRecords ModerationRecord[]
   aiActivityLogs    AiActivityLog[]

@@ -1,0 +1,145 @@
+/// One chat between a guest and a listing's host. Inquiries and bookings for that listing share it.
+model Conversation {
+  id               String    @id @default(uuid()) @db.Uuid
+  listingId        String    @map("listing_id") @db.Uuid
+  guestId          String    @map("guest_id") @db.Uuid
+  hostId           String    @map("host_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastMessageAt    DateTime  @default(now()) @map("last_message_at") @db.Timestamptz(6)
+  guestReadAt      DateTime? @map("guest_read_at") @db.Timestamptz(6)
+  hostReadAt       DateTime? @map("host_read_at") @db.Timestamptz(6)
+  /// When the oldest message this side has not read arrived. Empty means nothing is unread.
+  guestUnreadSince DateTime? @map("guest_unread_since") @db.Timestamptz(6)
+  hostUnreadSince  DateTime? @map("host_unread_since") @db.Timestamptz(6)
+  /// Set when the "you have a message" email went out, cleared when this side comes back.
+  guestEmailedAt   DateTime? @map("guest_emailed_at") @db.Timestamptz(6)
+  hostEmailedAt    DateTime? @map("host_emailed_at") @db.Timestamptz(6)
+
+  listing       Listing              @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  guest         User                 @relation("ConversationGuest", fields: [guestId], references: [id], onDelete: Restrict)
+  host          User                 @relation("ConversationHost", fields: [hostId], references: [id], onDelete: Restrict)
+  messages      Message[]
+  contactShares ContactShare[]
+  reports       ConversationReport[]
+
+  @@unique([guestId, listingId])
+  @@index([guestId, lastMessageAt])
+  @@index([hostId, lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String      @id @default(uuid()) @db.Uuid
+  conversationId String      @map("conversation_id") @db.Uuid
+  /// Set for messages that also belong to a long-term inquiry.
+  inquiryId      String?     @map("inquiry_id") @db.Uuid
+  /// Empty for automatic messages.
+  senderId       String?     @map("sender_id") @db.Uuid
+  type           MessageType @default(TEXT)
+  message        String      @db.Text
+  /// Sent by the browser with each message, so a double tap saves it once.
+  clientKey      String?     @map("client_key") @db.VarChar(64)
+  /// Names one automatic message, so it is posted once.
+  eventKey       String?     @unique @map("event_key") @db.VarChar(80)
+  eventAt        DateTime?   @map("event_at") @db.Timestamptz(6)
+  photoKey       String?     @map("photo_key") @db.Text
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  inquiry      RentalInquiry? @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  sender       User?          @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@unique([senderId, clientKey])
+  @@index([conversationId, createdAt])
+  @@index([inquiryId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("inquiry_messages")
+}
+
+/// Long-term homes have no booking, so contacts open only when both people agree here.
+model ContactShare {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  requestedById  String    @map("requested_by_id") @db.Uuid
+  requestedPhone String    @map("requested_phone") @db.VarChar(32)
+  requestedAt    DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  answeredById   String?   @map("answered_by_id") @db.Uuid
+  answeredPhone  String?   @map("answered_phone") @db.VarChar(32)
+  answeredAt     DateTime? @map("answered_at") @db.Timestamptz(6)
+  accepted       Boolean?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, requestedAt])
+  @@map("contact_shares")
+}
+
+/// An admin may read a conversation only while one of these exists for it.
+model ConversationReport {
+  id             String                   @id @default(uuid()) @db.Uuid
+  conversationId String                   @map("conversation_id") @db.Uuid
+  reporterId     String                   @map("reporter_id") @db.Uuid
+  reason         String                   @db.VarChar(500)
+  status         ConversationReportStatus @default(OPEN)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  closedAt       DateTime?                @map("closed_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reporter     User         @relation("ConversationReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([conversationId])
+  @@map("conversation_reports")
+}
+
+model UserBlock {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  blocker User @relation("BlockMaker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+}
+
+/// A hidden contact detail or an attempt to get around the app. The text itself is never kept.
+model SafetyFlag {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  place      String   @db.VarChar(40)
+  hidden     String[] @default([])
+  misconduct String[] @default([])
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("safety_flags")
+}
+
+model SavedReply {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  text      String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("saved_replies")
+}
+
+enum MessageType {
+  TEXT
+  PHOTO
+  AUTOMATIC
+}
+
+enum ConversationReportStatus {
+  OPEN
+  CLOSED
+}

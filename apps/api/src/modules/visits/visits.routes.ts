@@ -1,5 +1,6 @@
 import { UserRole } from "@prisma/client";
 import { Router } from "express";
+import { screenFields } from "../../core/screen-fields";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import {
   requireBookingRole,
@@ -80,6 +81,7 @@ router.get("/availability", async (req, res) => {
 });
 
 router.use(requireBookingUser);
+router.use(screenFields("VISIT_NOTE", "notes", "message"));
 
 router.post("/", requireBookingRole(UserRole.CUSTOMER), async (req, res) => {
   const { listingId, inquiryId, scheduledAt: rawScheduledAt, notes } = req.body ?? {};

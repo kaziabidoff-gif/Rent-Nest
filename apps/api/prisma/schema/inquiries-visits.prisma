@@ -34,7 +34,7 @@ model RentalInquiry {
 
   listing         Listing          @relation(fields: [listingId], references: [id], onDelete: Restrict)
   customer        User             @relation("InquiryCustomer", fields: [customerId], references: [id], onDelete: Restrict)
-  messages        InquiryMessage[]
+  messages        Message[]
   visits          PropertyVisit[]
   rentalAgreement RentalAgreement?
 
@@ -43,38 +43,24 @@ model RentalInquiry {
   @@map("rental_inquiries")
 }
 
-model InquiryMessage {
-  id        String   @id @default(uuid()) @db.Uuid
-  inquiryId String   @map("inquiry_id") @db.Uuid
-  senderId  String   @map("sender_id") @db.Uuid
-  message   String   @db.Text
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  inquiry RentalInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  sender  User          @relation(fields: [senderId], references: [id], onDelete: Restrict)
-
-  @@index([inquiryId, createdAt])
-  @@map("inquiry_messages")
-}
-
 model PropertyVisit {
-  id          String      @id @default(uuid()) @db.Uuid
-  requestKey  String?     @unique @map("request_key") @db.VarChar(40)
-  inquiryId   String      @map("inquiry_id") @db.Uuid
-  customerId  String      @map("customer_id") @db.Uuid
-  providerId  String      @map("provider_id") @db.Uuid
-  scheduledAt DateTime    @map("scheduled_at") @db.Timestamptz(6)
-  status      VisitStatus @default(REQUESTED)
-  notes       String?     @db.Text
-  proposedAt  DateTime?   @map("proposed_at") @db.Timestamptz(6)
-  proposalPreviousStatus VisitStatus? @map("proposal_previous_status")
+  id                         String       @id @default(uuid()) @db.Uuid
+  requestKey                 String?      @unique @map("request_key") @db.VarChar(40)
+  inquiryId                  String       @map("inquiry_id") @db.Uuid
+  customerId                 String       @map("customer_id") @db.Uuid
+  providerId                 String       @map("provider_id") @db.Uuid
+  scheduledAt                DateTime     @map("scheduled_at") @db.Timestamptz(6)
+  status                     VisitStatus  @default(REQUESTED)
+  notes                      String?      @db.Text
+  proposedAt                 DateTime?    @map("proposed_at") @db.Timestamptz(6)
+  proposalPreviousStatus     VisitStatus? @map("proposal_previous_status")
   cancellationPreviousStatus VisitStatus? @map("cancellation_previous_status")
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt                  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  inquiry  RentalInquiry @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
-  customer User          @relation("VisitCustomer", fields: [customerId], references: [id], onDelete: Restrict)
-  provider User          @relation("VisitProvider", fields: [providerId], references: [id], onDelete: Restrict)
+  inquiry  RentalInquiry        @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+  customer User                 @relation("VisitCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  provider User                 @relation("VisitProvider", fields: [providerId], references: [id], onDelete: Restrict)
   events   PropertyVisitEvent[]
 
   @@index([providerId, scheduledAt, status])
@@ -83,15 +69,15 @@ model PropertyVisit {
 }
 
 model PropertyVisitEvent {
-  id             String   @id @default(uuid()) @db.Uuid
-  visitId        String   @map("visit_id") @db.Uuid
-  actorId        String   @map("actor_id") @db.Uuid
-  fromStatus     String?  @map("from_status") @db.VarChar(40)
-  toStatus       String   @map("to_status") @db.VarChar(40)
-  scheduledAt    DateTime @map("scheduled_at") @db.Timestamptz(6)
-  proposedAt     DateTime? @map("proposed_at") @db.Timestamptz(6)
-  message        String?  @db.VarChar(1000)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id          String    @id @default(uuid()) @db.Uuid
+  visitId     String    @map("visit_id") @db.Uuid
+  actorId     String    @map("actor_id") @db.Uuid
+  fromStatus  String?   @map("from_status") @db.VarChar(40)
+  toStatus    String    @map("to_status") @db.VarChar(40)
+  scheduledAt DateTime  @map("scheduled_at") @db.Timestamptz(6)
+  proposedAt  DateTime? @map("proposed_at") @db.Timestamptz(6)
+  message     String?   @db.VarChar(1000)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   visit PropertyVisit @relation(fields: [visitId], references: [id], onDelete: Restrict)
   actor User          @relation("VisitEventActor", fields: [actorId], references: [id], onDelete: Restrict)

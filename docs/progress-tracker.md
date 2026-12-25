@@ -6,6 +6,15 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
+## Chat between guests and hosts — 2026-12-25 (branch `chore/tidy`, not committed)
+- One chat for all listing types (`modules/messages`, `features/messages`), with contact hiding, rule-based misconduct flags, report and block, limits, automatic messages, unread email, host tools and an admin "Chat safety" page. Details: [`features/chat.md`](features/chat.md).
+- Database: migration `20261225000000_chat` extends `inquiry_messages` and attaches old messages to conversations; tried on local Postgres with old-style rows. Run on the `test-experiences` branch in `apps/api/.env` on 2026-12-25 with the owner's approval; other databases still need `prisma migrate deploy`.
+- Phone bottom bar is now Explore, Bookings, Map, Inbox, Profile; Saved is reached from Profile. New library: `sharp`.
+- Checks: type checks, API tests 336/336, web tests 41/41, lint 0 errors and 16 warnings (3 new, `<img>`), `format:check`, both builds. Verify scripts on local Postgres: chat 17, others 50, all passed.
+- Not checked: signed-in screens in a browser, Bangla layout, real Gemini, Resend and photo upload.
+- Remaining: click through both sides, commit.
+- Test data on the test branch (2026-12-25): a verified test host with one published experience and a session on 28 Dec. The guest booking and sample chat wait for the guest account to sign up.
+
 ## Cleanup Step 4: the guide — 2026-12-25 (branch `chore/tidy`, not committed)
 - Added `docs/FEATURES.md`, linked from the README. Merged the two structure documents into `docs/project-structure.md`. Spec files renamed to `NN-lower-case.md`; finished entries moved to `docs/progress/archive.md`.
 - Added `apps/web/.env.example` (names only) and corrected the README line about tests.

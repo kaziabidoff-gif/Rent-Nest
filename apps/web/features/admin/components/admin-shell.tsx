@@ -25,6 +25,7 @@ const NAV: NavEntry[] = [
   { href: "/admin/reports", label: "Provider reports" },
   { href: "/admin/disputes", label: "Reports & disputes" },
   { href: "/admin/reviews", label: "Review moderation" },
+  { href: "/admin/messages", label: "Chat safety" },
   { href: "/admin/categories", label: "Categories & locations" },
   { href: "/admin/content", label: "Content" },
   { href: "/admin/settings", label: "Settings" },

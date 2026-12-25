@@ -4,6 +4,8 @@ import { hasAnyHours, weeklyWindows } from "../availability/availability.rules";
 import { latestBookableStart, validateSlotSpan } from "../availability/availability.slots";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
+import { isBlocked } from "../messages/messages.blocks";
+import { addToChat } from "../messages/messages.deliver";
 
 const VISIT_DURATION_MS = 60 * 60 * 1000;
 const reservingStatuses: VisitStatus[] = [
@@ -178,6 +180,27 @@ export async function checkVisitAvailability(listingId: string, startAt: Date) {
   }
 }
 
+/** A visit needs an inquiry, and the request shows up in the chat unless one of them blocked the other. */
+async function openVisitInquiry(
+  tx: Prisma.TransactionClient,
+  customerId: string,
+  listing: { id: string; provider: { userId: string } },
+  notes: string | undefined,
+) {
+  const message = notes?.trim() || "Property visit request";
+  const inquiry = await tx.rentalInquiry.create({
+    data: { listingId: listing.id, customerId, message },
+  });
+  const hostId = listing.provider.userId;
+  if (!(await isBlocked(customerId, hostId)))
+    await addToChat(
+      tx,
+      { guestId: customerId, hostId, listingId: listing.id },
+      { senderId: customerId, message, inquiryId: inquiry.id },
+    );
+  return inquiry;
+}
+
 export async function createVisit(
   user: BookingUser,
   input: {
@@ -222,21 +245,7 @@ export async function createVisit(
     return await prisma.$transaction(async (tx) => {
       await lockProviderSchedule(tx, listing.provider.userId);
       await assertSlotAvailable(tx, listing.provider.userId, input.scheduledAt);
-      const linkedInquiry =
-        inquiry ??
-        (await tx.rentalInquiry.create({
-          data: {
-            listingId: listing.id,
-            customerId: user.id,
-            message: input.notes?.trim() || "Property visit request",
-            messages: {
-              create: {
-                senderId: user.id,
-                message: input.notes?.trim() || "Property visit request",
-              },
-            },
-          },
-        }));
+      const linkedInquiry = inquiry ?? (await openVisitInquiry(tx, user.id, listing, input.notes));
       const visit = await tx.propertyVisit.create({
         data: {
           requestKey: input.requestKey,

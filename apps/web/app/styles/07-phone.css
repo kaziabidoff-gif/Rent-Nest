@@ -68,3 +68,27 @@
     margin-bottom: 0;
   }
 }
+
+@media (max-width: 750px) {
+  .bottom-tabs a {
+    position: relative;
+  }
+  .bottom-tabs a.is-highlight,
+  .bottom-tabs a.is-highlight[aria-current="page"] {
+    background: var(--forest);
+    color: var(--white);
+  }
+  .bottom-tabs .tab-dot {
+    position: absolute;
+    top: 6px;
+    right: calc(50% - 16px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+  /* The bottom bar already has Inbox. Host pages have no bottom bar, so theirs stays. */
+  .site-actions .nav-inbox:not(.is-host) {
+    display: none;
+  }
+}

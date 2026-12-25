@@ -8,15 +8,17 @@ import { modeForPath } from "@/shared/mode";
 import { Icon, type IconName } from "@/shared/ui/icons/icon";
 import { useSlidingIndicator } from "@/shared/ui/motion/use-sliding-indicator";
 import { useAppUser } from "./use-app-user";
+import { useUnreadMessages } from "@/features/messages/use-unread-messages";
 
-type Tab = { href: string; label: DictKey; icon: IconName };
+type Tab = { href: string; label: DictKey; icon: IconName; highlight?: boolean };
 
+const INBOX = "/dashboard/inbox";
 const CUSTOMER_TABS: Tab[] = [
-  { href: "/dashboard", label: "nav.home", icon: "home" },
   { href: "/listings", label: "nav.explore", icon: "search" },
-  { href: "/map", label: "nav.map", icon: "map" },
-  { href: "/dashboard/saved", label: "nav.saved", icon: "heart" },
-  { href: "/profile", label: "account.account", icon: "user" },
+  { href: "/dashboard/bookings", label: "tab.bookings", icon: "ticket" },
+  { href: "/map", label: "nav.map", icon: "map", highlight: true },
+  { href: INBOX, label: "tab.inbox", icon: "inbox" },
+  { href: "/profile", label: "tab.profile", icon: "user" },
 ];
 const GUEST_TABS: Tab[] = [
   { href: "/", label: "nav.home", icon: "home" },
@@ -29,7 +31,8 @@ const GUEST_TABS: Tab[] = [
 export function BottomTabs() {
   const { t } = useT();
   const pathname = usePathname();
-  const { isSignedIn } = useAppUser();
+  const { isSignedIn, status } = useAppUser();
+  const unread = useUnreadMessages(isSignedIn && status === "ready", pathname).total;
   // Host pages have their own section navigation, so the customer tab bar would be wrong there.
   const ref = useSlidingIndicator<HTMLElement>([pathname, isSignedIn]);
   if (modeForPath(pathname) === "host") return null;
@@ -47,9 +50,13 @@ export function BottomTabs() {
         <Link
           key={tab.href}
           href={tab.href}
+          className={tab.highlight ? "is-highlight" : undefined}
           aria-current={current?.href === tab.href ? "page" : undefined}
         >
           <Icon name={tab.icon} size={22} />
+          {tab.href === INBOX && unread > 0 && (
+            <span className="tab-dot" role="status" aria-label={String(unread)} />
+          )}
           <span>{t(tab.label)}</span>
         </Link>
       ))}

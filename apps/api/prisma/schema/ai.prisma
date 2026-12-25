@@ -3,6 +3,7 @@ enum AiFeatureType {
   CHATBOT
   AGREEMENT_ANALYSIS
   CONTENT_AUDIT
+  CHAT_REPLY
 }
 
 enum AiActivityStatus {

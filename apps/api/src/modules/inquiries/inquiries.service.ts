@@ -1,6 +1,13 @@
 import { InquiryStatus, NotificationType, Prisma, UserRole } from "@prisma/client";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
+import { screenText } from "../../core/screen-text";
+import { assertNotBlocked } from "../messages/messages.blocks";
+import { deliver } from "../messages/messages.deliver";
+import { assertMessageLimit } from "../messages/messages.limits";
+import { contactsOpen, openConversationIds } from "../messages/messages.open";
+import { findOrCreateConversation } from "../messages/messages.send";
+import { shownText } from "../messages/messages.serialize";
 
 export class InquiryError extends Error {
   constructor(
@@ -37,9 +44,10 @@ function isProvider(user: BookingUser) {
     user.providerProfile?.verificationStatus === "VERIFIED"
   );
 }
-function serializeInquiry(inquiry: InquiryResult) {
+function serializeInquiry(inquiry: InquiryResult, open: boolean) {
   return {
     ...inquiry,
+    message: shownText(inquiry, open),
     listing: {
       id: inquiry.listing.id,
       title: inquiry.listing.title,
@@ -47,12 +55,35 @@ function serializeInquiry(inquiry: InquiryResult) {
       area: inquiry.listing.area,
     },
     customer: { firstName: inquiry.customer.firstName, lastName: inquiry.customer.lastName },
-    messages: inquiry.messages.map(({ senderId: _senderId, sender, ...message }) => ({
-      ...message,
-      sender: { firstName: sender.firstName, lastName: sender.lastName },
+    messages: inquiry.messages.map((message) => ({
+      id: message.id,
+      inquiryId: message.inquiryId,
+      message: shownText(message, open),
+      createdAt: message.createdAt,
+      sender: {
+        firstName: message.sender?.firstName ?? "Rent & Nest",
+        lastName: message.sender?.lastName ?? null,
+      },
     })),
   };
 }
+
+/** Contact details stay masked until both people have agreed to share them. */
+async function presentInquiries(inquiries: InquiryResult[]) {
+  const chats = inquiries.flatMap((inquiry) =>
+    inquiry.messages.slice(0, 1).map((message) => ({
+      id: message.conversationId,
+      guestId: inquiry.customerId,
+      listingId: inquiry.listingId,
+      listing: { listingType: inquiry.listing.listingType },
+    })),
+  );
+  const open = await openConversationIds(chats);
+  return inquiries.map((inquiry) =>
+    serializeInquiry(inquiry, open.has(inquiry.messages[0]?.conversationId ?? "")),
+  );
+}
+const presentInquiry = async (inquiry: InquiryResult) => (await presentInquiries([inquiry]))[0]!;
 function assertParticipant(
   user: BookingUser,
   inquiry: { customerId: string; listing: { provider: { userId: string } } },
@@ -86,16 +117,15 @@ export async function createInquiry(user: BookingUser, listingId: string, messag
       "PROVIDER_NOT_VERIFIED",
       "This provider is not eligible to receive inquiries.",
     );
-  return prisma.$transaction(async (tx) => {
+  const conversation = await findOrCreateConversation(user.id, listing);
+  await assertNotBlocked(user.id, listing.provider.userId);
+  await assertMessageLimit(user.id);
+  const { text } = await screenText(user, "INQUIRY", message);
+  const inquiryId = await prisma.$transaction(async (tx) => {
     const inquiry = await tx.rentalInquiry.create({
-      data: {
-        listingId,
-        customerId: user.id,
-        message,
-        messages: { create: { senderId: user.id, message } },
-      },
-      include: inquiryInclude,
+      data: { listingId, customerId: user.id, message: text },
     });
+    await deliver(tx, conversation, { senderId: user.id, message: text, inquiryId: inquiry.id });
     await tx.notification.create({
       data: {
         userId: listing.provider.userId,
@@ -106,8 +136,9 @@ export async function createInquiry(user: BookingUser, listingId: string, messag
         relatedEntityId: inquiry.id,
       },
     });
-    return serializeInquiry(inquiry);
+    return inquiry.id;
   });
+  return getInquiry(user, inquiryId);
 }
 
 export async function listInquiries(user: BookingUser, providerView = false) {
@@ -124,20 +155,24 @@ export async function listInquiries(user: BookingUser, providerView = false) {
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
-  return inquiries.map(serializeInquiry);
+  return presentInquiries(inquiries);
 }
 
 export async function getInquiry(user: BookingUser, id: string) {
   const inquiry = await prisma.rentalInquiry.findUnique({ where: { id }, include: inquiryInclude });
   if (!inquiry) throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
   assertParticipant(user, inquiry);
-  return serializeInquiry(inquiry);
+  return presentInquiry(inquiry);
 }
 
 export async function sendInquiryMessage(user: BookingUser, id: string, message: string) {
   const inquiry = await prisma.rentalInquiry.findUnique({
     where: { id },
-    include: { listing: { select: { title: true, provider: { select: { userId: true } } } } },
+    include: {
+      listing: {
+        select: { title: true, listingType: true, provider: { select: { userId: true } } },
+      },
+    },
   });
   if (!inquiry) throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
   assertParticipant(user, inquiry);
@@ -147,13 +182,25 @@ export async function sendInquiryMessage(user: BookingUser, id: string, message:
   if (provider && !isProvider(user))
     throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
   const recipientId = provider ? inquiry.customerId : inquiry.listing.provider.userId;
+  const hostId = inquiry.listing.provider.userId;
+  const conversation = await prisma.conversation.upsert({
+    where: {
+      guestId_listingId: { guestId: inquiry.customerId, listingId: inquiry.listingId },
+    },
+    create: { guestId: inquiry.customerId, hostId, listingId: inquiry.listingId },
+    update: {},
+  });
+  await assertNotBlocked(inquiry.customerId, hostId);
+  await assertMessageLimit(user.id);
+  const open = await contactsOpen({ ...conversation, listing: inquiry.listing });
+  const { text } = await screenText(user, "MESSAGE", message, { contactsOpen: open });
   await prisma.$transaction(async (tx) => {
     const changed = await tx.rentalInquiry.updateMany({
       where: { id, status: { not: InquiryStatus.CLOSED } },
-      data: { ...(provider ? { status: InquiryStatus.RESPONDED } : {}), updatedAt: new Date() },
+      data: { updatedAt: new Date() },
     });
     if (!changed.count) throw new InquiryError(409, "INQUIRY_CLOSED", "This inquiry is closed.");
-    await tx.inquiryMessage.create({ data: { inquiryId: id, senderId: user.id, message } });
+    await deliver(tx, conversation, { senderId: user.id, message: text, inquiryId: id });
     await tx.notification.create({
       data: {
         userId: recipientId,

@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageGuests } from "@/features/messages/components/message-guests";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -119,6 +120,7 @@ export function SessionCard({ session, onChange }: { session: HostSession; onCha
           ))}
         </ul>
       )}
+      {!session.cancelled && session.confirmedSeats > 0 && <MessageGuests sessionId={session.id} />}
       {!session.cancelled && !asking && new Date(session.startAt) > new Date() && (
         <button type="button" className="link-button" onClick={() => setAsking(true)}>
           Call off this session

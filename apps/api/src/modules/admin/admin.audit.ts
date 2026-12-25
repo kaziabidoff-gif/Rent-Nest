@@ -19,6 +19,8 @@ export const AUDIT_ACTIONS = [
   "REPORT_DISMISSED",
   "AMENITY_CREATED",
   "AMENITY_DELETED",
+  "CONVERSATION_VIEWED",
+  "CONVERSATION_REPORT_CLOSED",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const AUDIT_TARGET_TYPES = [
@@ -29,6 +31,7 @@ export const AUDIT_TARGET_TYPES = [
   "REVIEW",
   "REVIEW_REPORT",
   "AMENITY",
+  "CONVERSATION",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 

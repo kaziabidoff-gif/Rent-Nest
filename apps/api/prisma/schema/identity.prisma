@@ -26,7 +26,14 @@ model User {
   providerProfile          ProviderProfile?
   favorites                Favorite[]
   inquiries                RentalInquiry[]         @relation("InquiryCustomer")
-  sentMessages             InquiryMessage[]
+  sentMessages             Message[]
+  guestConversations       Conversation[]          @relation("ConversationGuest")
+  hostConversations        Conversation[]          @relation("ConversationHost")
+  conversationReports      ConversationReport[]    @relation("ConversationReporter")
+  blocksMade               UserBlock[]             @relation("BlockMaker")
+  blocksReceived           UserBlock[]             @relation("BlockTarget")
+  safetyFlags              SafetyFlag[]
+  savedReplies             SavedReply[]
   cancellationRequests     BookingCancellation[]   @relation("CancellationRequester")
   searchHistory            SearchHistory[]
   visitsAsCustomer         PropertyVisit[]         @relation("VisitCustomer")

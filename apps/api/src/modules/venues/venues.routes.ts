@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { screenFields } from "../../core/screen-fields";
 import { requireClerkSession } from "../auth/auth.middleware";
 import { ListingServiceError, sendListingError } from "../../core/errors";
 import {
@@ -22,6 +23,7 @@ import {
 const router = Router();
 
 router.use(requireClerkSession);
+router.use(screenFields("LISTING", "title", "description"));
 
 function clerkUserIdOf(res: Response): string {
   return res.locals.clerkUserId as string;

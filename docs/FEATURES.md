@@ -334,7 +334,7 @@ A customer messages a host about a rental and asks to visit; the host replies, a
 **Read in order (visits)**
 1. `web/visits/components/visit-request.tsx`, `web/visits/components/visits-list.tsx`
 2. `api/visits/visits.routes.ts`, then `api/visits/visits.service.ts`
-3. `schema/inquiries-visits.prisma`: `RentalInquiry`, `InquiryMessage`, `PropertyVisit`, `PropertyVisitEvent`
+3. `schema/inquiries-visits.prisma`: `RentalInquiry`, `PropertyVisit`, `PropertyVisitEvent`
 
 **Touches:** availability (opening hours and the date picker `web/availability/components/visit-slot-field.tsx`), notifications, long-term listings.
 
@@ -544,6 +544,33 @@ No table of its own; it reads published listings.
 | Host earnings | `/host/earnings` | `api/earnings/earnings.service.ts` | `apps/api/src/modules/earnings/earnings.rules.test.ts` |
 | AI price coach | the listing forms | `api/price-coach/price-coach.service.ts`, `web/price-coach/ai-price-coach.tsx` | `apps/api/src/modules/price-coach/price-coach.service.test.ts` |
 | Commute matching | `/matching` | `api/matching/matching.routes.ts`, `web/matching/components/matching-form.tsx` | `apps/api/src/modules/matching/matching.google-routes.test.ts` |
+
+## Chat (guests and hosts)
+
+One conversation per guest and listing, with contact details hidden until a booking is confirmed or both agree. How it works: [features/chat.md](features/chat.md).
+
+**Open:** `/dashboard/inbox`, `/host/inbox`, `/admin/messages`
+
+**Read in order**
+1. `app/dashboard/inbox/page.tsx`
+2. `web/messages/components/inbox-screen.tsx`, then `web/messages/components/chat-thread.tsx`
+3. `web/messages/use-conversation.ts`, then `web/messages/messages.api.ts`
+4. `api/messages/messages.routes.ts`
+5. `api/messages/messages.send.ts`, then `api/messages/messages.deliver.ts`
+6. `apps/api/src/core/contact-filter.ts`, then `apps/api/src/core/misconduct.ts`
+7. `schema/messages.prisma`: `Conversation`, `Message`, `ContactShare`, `SafetyFlag`
+
+**Test:** `cd apps/api && node --import tsx --test src/core/contact-filter.test.ts src/core/misconduct.test.ts`
+
+**If you are asked to change…**
+
+| Change | File | Look for |
+|---|---|---|
+| Messages in 5 minutes, new chats a day | `api/messages/messages.limits.ts` | `MESSAGES_PER_WINDOW`, `NEW_CONVERSATIONS_PER_DAY` |
+| How long before the unread email | `api/messages/messages.emails.ts` | `UNREAD_MS` |
+| Who counts as a repeat case | `api/messages/messages.admin.ts` | `HIDDEN_PER_DAY`, `MISCONDUCT_PER_WEEK` |
+| The three ready questions | `web/messages/messages.strings.ts` | `READY_QUESTIONS` |
+| Words that trigger the money warning | `api/messages/messages.serialize.ts` | `MONEY_WORDS` |
 
 ## Shared by the team
 
