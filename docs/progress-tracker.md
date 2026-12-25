@@ -6,7 +6,26 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
-## New look: dashboards, Explore buttons and listing pages — 2026-12-26 (branch `feature/new-look`, not committed)
+## Live site: neighbourhood insight and dashboards — 2026-12-26 (branch `feature/new-look`, not committed)
+
+- The API is on Render (`rent-nest-soga.onrender.com`), not Railway; the website is `rent-nest-teal.vercel.app`.
+- Insight fails there with 503 in under half a second. Likely cause (Render's settings and logs not seen): `overpass-api.de` answers 406 to a blank or sample User-Agent, and there was no second server.
+- Fixed in code: blank variables count as unset, and `overpass.openstreetmap.fr` is the default fallback. Needs deploying, then checking on the live site.
+- Host and admin dashboards: **cause not found**. With the database forced read-only, all 19 migrations are applied and every dashboard lookup works for the 10 verified hosts and the admin views; the live API uses this database. Needs the on-screen error or Render's log lines.
+- Checks: type check, lint 0 errors and 20 warnings, `format:check`, API tests 355/355, forced build of both apps. The fixed lookup was run against the real map servers.
+
+## Logo, landing pages, full-screen map and QR check-in — 2026-12-26 (branch `feature/new-look`, not committed)
+
+- The logo opens Explore everywhere, the admin menu included. After sign-in, sign-up or a signed-in visit to `/`, `/signed-in` sends admins to `/admin` and everyone else to Explore. Approved hosts have "Host dashboard" in the account menu.
+- Explore: tapping the map opens it over the whole window on a computer ("Back to list" or Escape returns); on a phone or tablet it lowers the list, which pulls back up.
+- A paid ticket shows its code as a QR code. Hosts check in on Today, `/host/bookings` and the sessions page by camera (`jsqr`) or by typing. QR drawing uses `qrcode-generator`.
+- Check-in needs that host, a paid confirmed booking, the right time and an unused code. Experiences open one hour early. Stays and venues open at the start time, so an early check-in cannot take away a cancellation refund.
+- Stays and venues now get a ticket code on payment, with no commission. One paid for earlier gets its code when the guest opens the booking (that writes to the booking). No migration.
+- Not changed, waiting for a decision: stays and venues still complete by themselves at their end without a check-in, and an experience guest's "Yes, all good" still releases the host's money without one.
+- Checks: type check, lint 0 errors and 20 warnings, `format:check`, API tests 354/354, web tests 71/71, forced build of both apps. In headless Chrome on a local database: the three sign-ins (admin and guest through Clerk's form), a camera scan from a fake video of the QR code, typed codes (used, too early, unpaid), and the map at 1360 and 390 wide.
+- Not checked: a real phone, a real camera, Safari, the new Bangla wording on screen. The camera needs `https` or `localhost`.
+
+## New look: dashboards, Explore buttons and listing pages — 2026-12-26 (branch `feature/new-look`, committed as `1375b88`)
 
 - Host: `/host` is now Today, built to the design (next session with check-in, requests to answer, month's earnings, new messages), with the side menu Today, Listings, Calendar, Inbox, Earnings on every host page.
 - Admin: new side menu in seven groups and a "waiting for you" table; the old figures are under "All figures". The listing hint comes from fixed rules (`admin.listing-checks.ts`), not AI. API (additive): admin listing rows carry `check`.

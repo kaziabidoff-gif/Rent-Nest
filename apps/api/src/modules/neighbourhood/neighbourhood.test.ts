@@ -394,6 +394,42 @@ async function routerWith(
   };
 }
 
+test("OverpassProvider treats blank settings as unset and has a second server by default", async () => {
+  const original = globalThis.fetch;
+  const names = [
+    "OVERPASS_URL",
+    "OVERPASS_FALLBACK_URLS",
+    "OVERPASS_USER_AGENT",
+    "GEOCODING_USER_AGENT",
+  ];
+  const before = names.map((name) => process.env[name]);
+  for (const name of names) process.env[name] = "";
+  const calls: Array<{ url: string; agent: string }> = [];
+  globalThis.fetch = (async (url: string, init: { headers: Record<string, string> }) => {
+    calls.push({ url, agent: init.headers["User-Agent"]! });
+    return url.includes("overpass-api.de")
+      ? new Response("refused", { status: 406 })
+      : Response.json({ elements: [] });
+  }) as unknown as typeof fetch;
+  try {
+    await new OverpassProvider().fetchAround(
+      { latitude: 23.75, longitude: 90.38 },
+      500,
+      activeCategories(),
+    );
+    assert.deepEqual(calls, [
+      { url: "https://overpass-api.de/api/interpreter", agent: "RentAndNest/1.0" },
+      { url: "https://overpass.openstreetmap.fr/api/interpreter", agent: "RentAndNest/1.0" },
+    ]);
+  } finally {
+    globalThis.fetch = original;
+    names.forEach((name, index) => {
+      if (before[index] === undefined) delete process.env[name];
+      else process.env[name] = before[index];
+    });
+  }
+});
+
 test("insights route: success, privacy of response and select", async () => {
   const { router, selects } = await routerWith({
     id: LISTING_ID,

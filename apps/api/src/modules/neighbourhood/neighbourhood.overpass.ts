@@ -121,6 +121,14 @@ export function parseElements(
   return places;
 }
 
+const PRIMARY_URL = "https://overpass-api.de/api/interpreter";
+const FALLBACK_URL = "https://overpass.openstreetmap.fr/api/interpreter";
+
+/** A variable left blank, as `.env.example` leaves them, counts as not set. */
+function setting(name: string) {
+  return process.env[name]?.trim() || undefined;
+}
+
 /** Minimal concurrency gate: at most `limit` running, a small queue, then fail fast. */
 class Gate {
   private running = 0;
@@ -160,11 +168,11 @@ export class OverpassProvider implements InsightsProvider {
 
   private urls() {
     if (this.options.urls) return this.options.urls;
-    const primary = process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter";
-    const fallbacks = (process.env.OVERPASS_FALLBACK_URLS ?? "")
+    const primary = setting("OVERPASS_URL") ?? PRIMARY_URL;
+    const fallbacks = (setting("OVERPASS_FALLBACK_URLS") ?? FALLBACK_URL)
       .split(",")
       .map((url) => url.trim())
-      .filter(Boolean);
+      .filter((url) => url && url !== primary);
     return [primary, ...fallbacks];
   }
 
@@ -177,8 +185,8 @@ export class OverpassProvider implements InsightsProvider {
           "Content-Type": "application/x-www-form-urlencoded",
           "User-Agent":
             this.options.userAgent ??
-            process.env.OVERPASS_USER_AGENT ??
-            process.env.GEOCODING_USER_AGENT ??
+            setting("OVERPASS_USER_AGENT") ??
+            setting("GEOCODING_USER_AGENT") ??
             "RentAndNest/1.0",
         },
         body: `data=${encodeURIComponent(query)}`,
