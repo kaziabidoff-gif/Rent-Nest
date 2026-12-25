@@ -3,6 +3,9 @@
 **Assigned features:** 11 (role dashboards), 12 (UI/UX design system)
 **Current branch:** `feature/12-ui-ux-design-system` (not committed)
 
+## Removed the unused mobile app — 2026-12-25
+- Branch `chore/remove-mobile-app`; see the team tracker for details.
+
 ## Full project health check — 2026-12-20
 - API, web and mobile typechecks passed; API tests 282/282 and web tests 39/39 passed. API build passed.
 - Prisma schema is valid and all 10 migrations are applied. Local web/API smoke checks returned HTTP 200; API reported the database connected.

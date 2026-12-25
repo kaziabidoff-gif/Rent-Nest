@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # Feature 12 — UI/UX Design System: Liquid-Glass Cards, Tiles and Map-First Dashboard (Web, with mobile notes)
 
 **Status:** Phases 1–4 and the CSS part of 5 implemented on `feature/12-ui-ux-design-system` (2026-12-19). Token values stay PROPOSED until Figma/team approval (see `ui-context.md` §1). Implementation notes are in §18.

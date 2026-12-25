@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # Feature Specification 04 — Mobile Authentication & Customer Dashboard
 
 **Project:** Rent & Nest  

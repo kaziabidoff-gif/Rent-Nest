@@ -1,6 +1,6 @@
 # Code Standards — Rent & Nest
 
-**Purpose:** Shared coding expectations for web, mobile and backend.
+**Purpose:** Shared coding expectations for the website and backend.
 **Status:** Baseline; refine after repository configuration is established.
 **Updated:** 2026-12-07
 
@@ -27,14 +27,13 @@
 - Handle nullable and optional values explicitly.
 - Share types only through an agreed package or clear contract.
 
-## 4. React, Next.js and Expo
+## 4. React and Next.js
 - Use functional components and hooks.
 - Keep components small; extract reusable logic when justified.
 - Keep server-only secrets and privileged operations out of client bundles.
 - Handle loading, empty, error and success states.
 - Make forms accessible and validate input.
 - Ensure responsive web layouts and usable mobile layouts.
-- Do not assume browser APIs exist in React Native.
 
 ## 5. Express and Backend
 - Keep route handlers thin; put business rules in services.

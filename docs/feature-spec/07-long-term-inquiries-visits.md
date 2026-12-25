@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # 07 — Long-Term Rental Inquiries and Visits
 
 **Status:** Implementation in progress; web and API flows added 2026-12-16  

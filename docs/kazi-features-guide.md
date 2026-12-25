@@ -2,7 +2,7 @@
 
 **Owner:** Kazi Abiduzzaman  
 **Features covered:** 11 Role dashboards, host mode and landing page · 12 UI/UX design system · 13 Availability, time-slot and calendar engine · 14 AI rental agreement analyzer  
-**Repo:** `Rent-nest` monorepo (`apps/api` Express + Prisma, `apps/web` Next.js, `apps/mobile` Expo)  
+**Repo:** `Rent-nest` monorepo (`apps/api` Express + Prisma, `apps/web` Next.js)  
 **Snapshot:** integration branch, 2026-12-20. Paths are relative to the repo root.
 
 This guide tells you, for each feature, **where every file is, what role it plays** (route, service, validation, external call...), and shows the **important code** with an explanation. Source specs live in `docs/feature-spec/` (11, 12, 13, 14).

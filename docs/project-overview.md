@@ -6,7 +6,7 @@ Rent & Nest is a rental and booking marketplace platform.
 
 It connects customers with property owners and venue providers. Customers can discover long-term housing rentals and short-term venues or stays, communicate with providers, arrange visits, make bookings and complete payments.
 
-The platform consists of a website and a separate mobile application, targeting the Bangladesh market.
+The platform is one website that works on computers and phones, targeting the Bangladesh market.
 
 ## Goals
 
@@ -126,7 +126,7 @@ AI-generated information is assistive and must not replace user decisions, admin
 - Provider analytics, reviews and administration.
 - AI-assisted descriptions, discovery, agreement analysis and content moderation.
 - AI price guidance for hosts, based on published asking prices rather than completed transactions.
-- Website and separate mobile application.
+- A website that works well on computers and phones.
 - Google Calendar integration.
 
 ### Out of Scope
@@ -146,7 +146,7 @@ AI-generated information is assistive and must not replace user decisions, admin
 - Providers can manage availability, inquiries and bookings.
 - Administrators can verify providers and moderate platform content.
 - AI features provide useful assistance while keeping final decisions with users.
-- The website and mobile application provide a responsive and usable experience.
+- The website provides a responsive and usable experience on computers and phones.
 
 ## Team Responsibilities
 

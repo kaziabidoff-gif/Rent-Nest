@@ -2,6 +2,14 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Removed the unused mobile app — 2026-12-25 (branch `chore/remove-mobile-app`, not pushed)
+- Deleted `apps/mobile` (35 files), its packages, the `.expo` ignore lines and the `packages/*` workspace line. API and web package versions are unchanged.
+- Updated the documents that described it. Older dated entries are left as written.
+- No feature existed only in the mobile app. The website's phone layout was not touched.
+- Last commit that contains the app: `794bb02`.
+- Checks: API and web type checks, API tests 320/320, web tests 41/41, lint 0 errors and 13 warnings, both builds.
+- Remaining: push and open the pull request after `feature/experiences`; confirm the course feature title with the team.
+
 ## Experiences branch moved into the main folder — 2026-12-25 (uncommitted work restored)
 - Switched the main folder to `feature/experiences`. The uncommitted work was restored; the booking service and this tracker had clashes and both sides were kept.
 - `apps/api/.env` now points at the Neon branch `test-experiences`; the previous file is `apps/api/.env.backup`.
@@ -463,8 +471,8 @@ Live end-to-end verification (real R2 bucket, database and Clerk sessions), then
 ### Feature status
 | Feature | Status |
 |---|---|
-| Clerk auth (API, web, mobile) | Implemented; real-session flows not exercised end-to-end |
-| Public listing discovery (web, mobile) | Implemented |
+| Clerk auth (API, web) | Implemented; real-session flows not exercised end-to-end |
+| Public listing discovery (web) | Implemented |
 | Interactive web map (spec 05) | Implemented except the nearby-facility layer UI |
 | Long-term listings, provider CRUD (spec 06) | Complete against its Definition of Done (mocked tests) |
 | Photo & video upload via R2 (spec 07) | Implemented; not verified against a real R2 bucket, database or Clerk session |
@@ -496,11 +504,6 @@ Live end-to-end verification (real R2 bucket, database and Clerk sessions), then
 - `/map`: list/map toggle, cover thumbnails and popups, marker↔card selection, "Search this area". Location search is debounced and abortable. Choosing a result or granting geolocation moves the map and searches that area.
 - ESLint 9 flat config (`eslint-config-next`); `pnpm lint` passes with 0 errors.
 
-#### Mobile (`apps/mobile`, package `@rent-nest/mobile`)
-- Clerk Expo auth (email/password, email-code sign-up, Google SSO, secure token cache, protected route groups).
-- Explore tab with API search, category filters (same mapping as web) and loading/empty/error/refresh states. Saved, Bookings, Inbox and Profile tabs are placeholders.
-- Fixed on 2026-12-10: listing images (`media[].fileUrl`), category filters, Clerk error display, and non-JSON responses. Removed Expo starter files and added a `typecheck` script.
-
 ### In Progress / Remaining
 - **Live verification of feature 07:** needs a real R2 bucket whose CORS policy allows `PUT` with `Content-Type` from the web origin, plus a database and a Clerk provider session.
 - **Feature 07 follow-ups:**
@@ -508,11 +511,11 @@ Live end-to-end verification (real R2 bucket, database and Clerk sessions), then
   - Public images use plain `<img>` (6 lint warnings); there is no `next/image` remote pattern for the R2 domain.
 - The nearby-facility layer UI (spec 05) is not built; the API endpoint exists.
 - Public-coordinate backfill for older listings is pending. Marker clustering is not built.
-- No tests for web or mobile, and no API tests for the auth or location endpoints yet.
-- `packages/types`, `packages/api-client` and `packages/validation` are empty, so the web and mobile `Listing` types are duplicated.
+- No tests for web, and no API tests for the auth or location endpoints yet.
+- `packages/types`, `packages/api-client` and `packages/validation` are empty, so the web app keeps its own `Listing` type.
 - Web pages are protected client-side only; the API enforces auth.
-- Mobile and API have no lint setup.
-- Real Clerk flows (Google OAuth, email verification, sign-out, mobile on a device) have not been exercised end-to-end.
+- The API has no lint setup.
+- Real Clerk flows (Google OAuth, email verification, sign-out) have not been exercised end-to-end.
 
 ### Up Next
 1. Live R2 + database + Clerk verification of provider listing and media flows.

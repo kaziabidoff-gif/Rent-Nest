@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-Define application roles, permissions, resource ownership and authorization rules across the web application, mobile application and shared Express API.
+Define application roles, permissions, resource ownership and authorization rules across the web application and the Express API.
 
 The backend is the authority for all permission decisions. Hiding a button or page in the frontend does not replace backend authorization.
 

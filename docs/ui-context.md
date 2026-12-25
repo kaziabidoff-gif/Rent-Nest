@@ -1,11 +1,11 @@
 # UI Context — Rent & Nest
 
-**Purpose:** Shared design direction for web and mobile interfaces.
+**Purpose:** Shared design direction for the website on computers and phones.
 **Status:** Figma is the single visual source of truth; official prototype brand colors and component libraries are confirmed.
 **Updated:** 2026-12-07
 
 ## 1. Design Source of Truth
-- Use the Rent & Nest Figma file as the canonical visual source for both web and mobile.
+- Use the Rent & Nest Figma file as the canonical visual source for computer and phone layouts.
 - Add its exact URL, page/frame and approved design-token values when available.
 - Do not invent brand colors, logo variations, typography or spacing values.
 - If Figma does not specify a detail, label any suggestion PROPOSED until approved.
@@ -38,9 +38,7 @@ These are the official brand colors for the Rent & Nest prototype. Do not introd
 
 ## 3. Component Libraries
 - **Web:** shadcn/ui.
-- **Mobile:** React Native Paper.
-- Follow Figma for visual consistency across both platforms.
-- Adapt components to each platform rather than assuming web and native components behave identically.
+- Follow Figma for visual consistency across screen sizes.
 
 ## 4. Product Experience Goals
 - Make property and venue discovery clear and trustworthy.
@@ -50,7 +48,7 @@ These are the official brand colors for the Rent & Nest prototype. Do not introd
 - Keep provider management and admin moderation efficient.
 
 ## 5. Shared Design Principles
-- Maintain consistency across platforms while adapting layouts to web and native mobile.
+- Maintain consistency while adapting layouts to computers and phones.
 - Use clear hierarchy and readable typography.
 - Provide accessible contrast, focus states, touch targets and form labels.
 - Use predictable navigation and familiar interactions.
@@ -67,8 +65,7 @@ These are the official brand colors for the Rent & Nest prototype. Do not introd
 
 ## 7. Responsive and Platform Guidance
 - Web layouts must work on mobile, tablet and desktop widths.
-- Mobile screens should follow native navigation and interaction expectations.
-- Do not copy hover-only web interactions into mobile.
+- On phones, keep the bottom tabs and sheets; nothing may depend on hovering.
 - Maps, date/time selection, media upload and payment need platform-appropriate behaviour.
 - Keep essential content and actions available on small screens.
 
@@ -92,7 +89,7 @@ Detailed feature specifications should include:
 - Figma URL and approved page/frame.
 - Approved typography, spacing, radius, elevation and icon rules.
 - Logo and asset locations.
-- Web/mobile navigation patterns.
+- Computer and phone navigation patterns.
 - Motion guidance.
 
 **Rule:** Follow approved Figma decisions and official brand colors. Do not fabricate missing design tokens; ask or label proposals.

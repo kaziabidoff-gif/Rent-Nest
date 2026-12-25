@@ -8,7 +8,6 @@
 | Area | Technology | Responsibility |
 |---|---|---|
 | Web | Next.js, React, TypeScript | Website and web UI |
-| Mobile | Expo, React Native | Separate mobile application |
 | Backend | Node.js, Express.js, TypeScript | Shared API and business logic |
 | Database | PostgreSQL (Neon preferred) | Primary data source |
 | ORM | Prisma | Database access and migrations |
@@ -29,19 +28,17 @@ Use installed package versions and official documentation. Verify API behavior b
 
 ## 2. Architecture
 
-Use one shared Express backend and PostgreSQL database for both web and mobile clients.
+Use one shared Express backend and PostgreSQL database behind the website, which serves computers and phones.
 
-- Keep Next.js and Expo as separate client applications.
-- Both clients communicate with Express for application data and business operations.
+- The website communicates with Express for application data and business operations.
 - Organize backend functionality by domain.
 - Separate routes, services, validation, database access and external integrations.
 - Keep business logic, validation and authorization on the backend.
 - Avoid unnecessary microservices and infrastructure.
 
 ```text
-Web (Next.js) ──────┐
-                    ├── Express API ─── Prisma ─── PostgreSQL
-Mobile (Expo) ──────┘        │
+Web (Next.js) ─────── Express API ─── Prisma ─── PostgreSQL
+                             │
                              ├── Clerk
                              ├── Cloudflare R2
                              ├── Gemini / Cloudflare Workers AI / Resend
@@ -123,12 +120,9 @@ Detailed payment timing, cancellation, expiry and refund rules belong in feature
 
 - Use Leaflet and OpenStreetMap for web maps.
 - Use Nominatim for geocoding and Overpass for nearby facilities.
-- Use a separate native-compatible map library for Expo.
-- React-Leaflet is web-only; do not use it as the native map implementation.
 - Follow OpenStreetMap attribution and service policies.
 - Limit external API requests and handle timeouts, quotas and failures.
 - Keep privileged API credentials on the backend.
-- Do not assume browser APIs or web styling solutions work identically in React Native.
 
 ## 9. Security and Architecture Rules
 
@@ -146,8 +140,6 @@ Detailed payment timing, cancellation, expiry and refund rules belong in feature
 
 ## 10. Open Technical Decisions
 
-- Exact Expo-compatible map library.
-- Mobile styling solution.
 - Monorepo package layout and shared package boundaries.
 - API validation, versioning and documentation conventions.
 - Detailed Clerk token verification and application-user mapping.

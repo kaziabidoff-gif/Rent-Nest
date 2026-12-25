@@ -5,13 +5,12 @@ The repo was reorganised by **feature**. No behaviour changed: files only moved.
 
 The idea in one line: *everything for one feature lives together*, so you mostly work inside your own folders and rarely touch shared files.
 
-## 1. The three apps
+## 1. The two apps
 
 | App | Folder | What it is |
 |---|---|---|
 | API (backend) | `apps/api` | Express + Prisma + PostgreSQL. All business rules and permissions. |
 | Web | `apps/web` | Next.js website. |
-| Mobile | `apps/mobile` | Expo app (**not reorganised yet**). |
 
 ## 2. "I need to find the…" cheat sheet
 
@@ -128,4 +127,4 @@ cd ../web && npx tsc --noEmit && pnpm lint && pnpm test
 
 ## 8. Not changed yet
 
-Mobile app layout, per-feature translation files, an import-boundary lint rule, a shared `packages/contracts`, and real CODEOWNERS are still to do. Full layout and rules: `docs/project-structure.md`.
+Per-feature translation files, an import-boundary lint rule, a shared `packages/contracts`, and real CODEOWNERS are still to do. Full layout and rules: `docs/project-structure.md`.

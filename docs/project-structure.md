@@ -19,11 +19,10 @@ Rent-nest/
 │  │     └─ modules/
 │  │        ├─ index.ts            # ONE line per router: the API route registry
 │  │        └─ <feature>/          # routes.ts, service.ts, validation.ts, *.test.ts
-│  ├─ web/
-│  │  ├─ app/                      # Next.js routes only (thin pages) + globals.css, theme.css
-│  │  ├─ features/<feature>/       # components/, api.ts, <feature>.css, *.test.ts
-│  │  └─ shared/                   # api/ (client, auth-api), i18n/, shell/, ui/, mode.ts
-│  └─ mobile/                      # Expo app (unchanged for now)
+│  └─ web/
+│     ├─ app/                      # Next.js routes only (thin pages) + globals.css, theme.css
+│     ├─ features/<feature>/       # components/, api.ts, <feature>.css, *.test.ts
+│     └─ shared/                   # api/ (client, auth-api), i18n/, shell/, ui/, mode.ts
 └─ docs/
    ├─ feature-spec/                # one spec per feature (numbered)
    ├─ progress/                    # personal trackers (see progress/README.md)
@@ -54,9 +53,8 @@ Models may reference models in other files; Prisma merges the folder into one sc
 8. **Git:** `feature/<nn>-<topic>` branches; only the Team Lead merges into the shared branch (see the Member Development Workflow PDF in `docs/`).
 
 ## Not done yet (follow-ups)
-- Mobile (`apps/mobile`) still uses `components/ constants/ services/ types/`; move to `src/features/<feature>/` in a separate PR with a working Expo install.
 - Split `shared/i18n/en.ts` / `bn.ts` into one dictionary per feature.
 - Lint rule blocking imports into another feature's internals (e.g. `eslint-plugin-boundaries`); today this is a convention only.
-- `packages/contracts` for shared types/validation once web, mobile and API actually share them.
+- `packages/contracts` for shared types/validation once web and API actually share them.
 - Split `modules/listings/` into separate routers (long-term, short-term, media, AI description, search).
 - Fill in `.github/CODEOWNERS` with real GitHub usernames, then enable "require review from Code Owners" on the shared branch.

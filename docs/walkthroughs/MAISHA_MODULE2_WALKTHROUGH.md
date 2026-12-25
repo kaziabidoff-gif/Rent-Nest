@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # Rent & Nest — Maisha's Module 2 Walkthrough
 
 **Branch:** `maisha/search-filters-favourites` (built on Module 1, `maisha/short-term-venue-listings`)

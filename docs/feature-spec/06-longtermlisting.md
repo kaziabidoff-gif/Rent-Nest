@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # Feature Spec 06: Long-Term Rental Listings (Provider Creation, Management & Map Integration)
 
 - **Status:** Complete (Backend API, public map-coordinate integration, provider dashboard, and automated API tests implemented and verified against the Definition of Done. Live Clerk-session and database checks remain environment-dependent.)

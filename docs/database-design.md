@@ -21,14 +21,14 @@
 | ORM | Prisma | Project baseline |
 | Authentication | Clerk; application user/profile data in PostgreSQL | Project baseline |
 | Media storage | Cloudflare R2; database stores metadata and object keys | Project baseline |
-| API | Shared Express/Node.js TypeScript backend for web and mobile | Project baseline |
+| API | Express/Node.js TypeScript backend for the website | Project baseline |
 | Payment gateway | SSLCommerz is the initial candidate in architecture context; final integration details remain open | Open |
 
 **Scope precedence:** An earlier project overview describes long-term online and cash rent payments. The latest explicit database decision narrows the initial payment scope to short-term bookings only. Long-term payment processing is therefore excluded from this initial schema, and should be introduced later through a reviewed migration if the team changes scope.
 
 ## 2. System architecture and ownership
 
-- **Next.js web and Expo mobile:** client applications; neither is authoritative for prices, roles, booking state or payment state.
+- **Next.js web:** the client application; it is not authoritative for prices, roles, booking state or payment state.
 - **Express API:** authentication verification, authorization, validation, business rules, booking orchestration and payment verification.
 - **PostgreSQL:** source of truth for application and business records.
 - **Prisma:** data access, model definitions and migrations.

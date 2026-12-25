@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # 05 — Interactive Map (Web) Specification
 
 **Project:** Rent & Nest  

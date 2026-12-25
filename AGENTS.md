@@ -4,8 +4,7 @@
 
 Before reading documentation or editing code, classify the user's request into one or more categories:
 
-- **Frontend:** Next.js, React, UI, styling, web pages.
-- **Mobile:** Expo, React Native, mobile screens.
+- **Frontend:** Next.js, React, UI, styling, web pages, including their layout on phones.
 - **Backend:** Express, APIs, services, business logic.
 - **Database:** PostgreSQL, Prisma, schema, migrations.
 - **Authentication & Authorization:** Clerk, sessions, roles, permissions.
@@ -24,7 +23,6 @@ After classification, read only the necessary documents.
 | Task | Required context |
 |---|---|
 | Frontend | `docs/code-standards.md`, `docs/ui-context.md` |
-| Mobile | `docs/code-standards.md`, `docs/ui-context.md` |
 | Backend | `docs/code-standards.md`, `docs/architecture-context.md` |
 | Database | `docs/code-standards.md`, `docs/architecture-context.md` |
 | Authentication | `docs/code-standards.md`, `docs/architecture-context.md`, relevant feature spec |

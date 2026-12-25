@@ -1,6 +1,5 @@
 packages:
   - "apps/*"
-  - "packages/*"
 allowBuilds:
   "@prisma/engines": false
   browser-tabs-lock: false

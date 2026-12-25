@@ -8,13 +8,13 @@
 
 ## 1. Purpose
 
-Define consistent API conventions for the Rent & Nest web application, mobile application and shared Express backend.
+Define consistent API conventions for the Rent & Nest web application and Express backend.
 
 All clients must communicate with the shared backend using these conventions.
 
 ## 2. API Architecture
 
-- Express is the shared API for web and mobile.
+- Express is the API behind the website.
 - Business logic belongs in backend services.
 - Route handlers should remain thin.
 - Validate all untrusted request data.

@@ -1,3 +1,5 @@
+> **Note (2026-12-25):** The separate mobile app (`apps/mobile`) was removed; the website covers it on phones. Mobile app parts below are history.
+
 # Feature Spec 07: Property Photo & Video Upload System (Cloudflare R2 + Listing Integration)
 
 - **Status:** Ready for Implementation
