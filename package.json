@@ -8,9 +8,12 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
-    "clean": "turbo clean"
+    "clean": "turbo clean",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,mts,mjs,css}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,mts,mjs,css}\""
   },
   "devDependencies": {
+    "prettier": "3.10.3",
     "turbo": "^2.11.14",
     "typescript": "^5.9.0"
   }
