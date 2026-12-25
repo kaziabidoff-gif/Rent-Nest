@@ -23,6 +23,7 @@ import {
   waitingForApproval,
 } from "../listings/listings.changes";
 import { recordAudit, type AuditAction } from "./admin.audit";
+import { checkListing } from "./admin.listing-checks";
 import type { AuditFilters, Audience, Page, UserUpdate } from "./admin.validation";
 
 /**
@@ -551,6 +552,9 @@ export function createAdminService(
             currency: true,
             createdAt: true,
             updatedAt: true,
+            description: true,
+            latitude: true,
+            longitude: true,
             provider: {
               select: {
                 id: true,
@@ -567,7 +571,17 @@ export function createAdminService(
         }),
       ]);
       return {
-        data: listings.map((listing) => ({ ...listing, price: Number(listing.price.toString()) })),
+        // The description and exact point are only needed for the check, so they are not sent back.
+        data: listings.map(({ description, latitude, longitude, ...listing }) => ({
+          ...listing,
+          price: Number(listing.price.toString()),
+          check: checkListing({
+            title: listing.title,
+            description: description ?? "",
+            photos: listing._count?.media ?? 0,
+            hasMapPoint: latitude != null && longitude != null,
+          }),
+        })),
         pagination: pagination(filters, total),
       };
     },

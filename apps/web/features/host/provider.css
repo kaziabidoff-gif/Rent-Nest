@@ -294,3 +294,27 @@
   display: grid;
   place-items: center;
 }
+
+/* Homes, venues and experiences under one menu item. */
+.host-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.host-kinds a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--line2);
+  font-weight: 600;
+  color: var(--tx);
+  text-decoration: none;
+}
+.host-kinds a[aria-current="page"] {
+  background: var(--tx);
+  color: var(--on);
+  box-shadow: none;
+}

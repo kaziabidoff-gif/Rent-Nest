@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { type Listing } from "@/features/listings/listings.types";
+import { useT } from "@/shared/i18n/provider";
 import { useFavourites } from "./favourites-provider";
 
 /**
@@ -17,6 +18,7 @@ export function FavouriteButton({
 }) {
   const { authLoaded, isSignedIn, isSaved, isPending, toggle, state } = useFavourites();
   const router = useRouter();
+  const { t } = useT();
   const pathname = usePathname();
   // Signed-out visitors always see the unsaved "Save" state; only the signed-in owner's loaded list can mark it saved.
   const saved = isSignedIn && isSaved(listing.id);
@@ -50,7 +52,7 @@ export function FavouriteButton({
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path d="M12 20.5s-7.5-4.6-9.3-9.3C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" />
       </svg>
-      {variant === "labelled" && <span>{saved ? "Saved" : "Save"}</span>}
+      {variant === "labelled" && <span>{t(saved ? "fav.saved" : "fav.save")}</span>}
     </button>
   );
 }

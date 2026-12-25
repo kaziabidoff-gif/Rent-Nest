@@ -6,6 +6,18 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
+## New look: dashboards, Explore buttons and listing pages — 2026-12-26 (branch `feature/new-look`, not committed)
+
+- Host: `/host` is now Today, built to the design (next session with check-in, requests to answer, month's earnings, new messages), with the side menu Today, Listings, Calendar, Inbox, Earnings on every host page.
+- Admin: new side menu in seven groups and a "waiting for you" table; the old figures are under "All figures". The listing hint comes from fixed rules (`admin.listing-checks.ts`), not AI. API (additive): admin listing rows carry `check`.
+- Guest `/dashboard`: no design exists, so it follows the new Explore. The old dashboard parts are deleted.
+- Explore on a computer has a filter button (price, distance, travel) and the map layers and recentre buttons.
+- Listing pages (experience, home, stay) rebuilt in `features/listing-page/` to the design; booking, visit, inquiry, message, report and review tools are kept. Experience booking now uses day chips, time rows and a seat stepper.
+- Differences from the design: check-in asks for the guest's ticket code; no "Undo" after accept or decline; no host name on homes and stays (the API does not send it); floor has no total and furniture is yes or no; stays keep the month calendar; the map is OpenStreetMap; the admin phone view and the stay page have no design.
+- Checks: type check, lint 0 errors and 20 warnings (3 new, plain `<img>` in the listing photos), `format:check`, API tests 352/352, web tests 70/70, forced build of both apps. Browser screenshots beside the designs on a local database; seats were held and the contact sheet opened in a browser.
+- Not checked: a real phone, Safari, clicking Accept, Decline, Check in, Approve and Reject, sending a visit request or message from the new page, the AI reply draft (no local Gemini key).
+- Next: booking, checkout and bookings pages; inbox and chat; saved, profile and help; sign-in; the other host and admin pages; reviews and the home inquiry form still use the old inner styling.
+
 ## New look, part 1: shared styles and Explore — 2026-12-25 (branch `feature/new-look`, not committed)
 
 - The numbered style files and `theme.css` are replaced by `shared/styles/` and shared parts in `shared/ui/` (button, input, chips, tabs, dialog, sheet, states, glass, painted). The animated backdrop and reveal and icon animations are gone.

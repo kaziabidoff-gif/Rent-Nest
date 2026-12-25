@@ -55,10 +55,10 @@ export const seatsApi = {
     }),
   complete: (token: string, bookingId: string) =>
     apiRequest<{ id: string }>(`/api/v1/bookings/${bookingId}/complete`, token, { method: "POST" }),
-  checkIn: (token: string, code: string) =>
+  checkIn: (token: string, code: string, sessionId?: string) =>
     apiRequest<CheckIn>("/api/v1/provider/check-ins", token, {
       method: "POST",
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, sessionId }),
     }),
   hostSessions: (token: string) => apiRequest<HostSession[]>("/api/v1/provider/sessions", token),
   cancelSession: (token: string, sessionId: string, reason: string) =>

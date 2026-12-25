@@ -728,6 +728,11 @@
   color: var(--on);
 }
 
+/* The filter button and sort menu stay together when the row of kinds is full. */
+.explore-order {
+  display: contents;
+}
+
 /* Things floating on the map */
 .explore-top {
   display: none;
@@ -1199,7 +1204,7 @@
     align-items: center;
     gap: 9px;
     height: 46px;
-    padding: 0 16px 0 6px;
+    padding: 0 12px 0 6px;
     border-radius: var(--r-pill);
   }
   .explore-kind.kind-all {
@@ -1220,11 +1225,30 @@
     font-weight: 500;
     opacity: 0.8;
   }
+  .explore-order {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  /* 40 wide, so it shares the row with the four kinds at 1360. */
+  .explore-filter-wide {
+    flex: none;
+    width: 40px;
+    min-width: 0;
+    height: 40px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--line2);
+  }
+  .explore-filter-wide.is-on {
+    background: var(--pri);
+    box-shadow: none;
+    color: var(--on);
+  }
   .explore-sort {
     display: block;
     height: 44px;
-    margin-left: auto;
-    padding: 0 12px;
+    padding: 0 8px;
     border: 0;
     border-radius: var(--r-pill);
     background: var(--sf);
@@ -1309,8 +1333,11 @@
     bottom: 12px;
     left: 12px;
   }
+  /* The map buttons stand above "Ask AI" in the corner. */
   .explore-tool-row {
-    justify-content: flex-end;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 10px;
   }
   .explore-tools:has(.explore-selected) {
     gap: 12px;

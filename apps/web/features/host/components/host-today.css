@@ -1,0 +1,312 @@
+/* The host's Today screen, as drawn: rows and a guest table on a computer, a card on a phone. */
+.host-today h1 {
+  margin: 0 0 22px;
+  font-size: 32px;
+  line-height: 39px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.host-today-top,
+.host-cancel-phone {
+  display: none;
+}
+.host-today-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 36px 48px;
+}
+.host-today-main {
+  flex: 1.7 1 440px;
+  min-width: 0;
+}
+.host-today-side {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.host-session-about {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+  line-height: 23px;
+}
+.host-session-about img,
+.host-session-nophoto {
+  flex: none;
+  width: 150px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.host-session-nophoto {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--pri);
+}
+.host-session-about h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 23px;
+}
+.host-session-about p {
+  margin: 0;
+  color: var(--mut);
+}
+.host-cancel {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 34px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  color: var(--mut);
+  cursor: pointer;
+}
+.host-guests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+}
+.host-guests li {
+  display: grid;
+  grid-template-columns: 133px 1fr auto;
+  align-items: center;
+  gap: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--fill);
+}
+.host-guests .host-guests-head {
+  padding: 0 0 10px;
+  border-color: var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.host-guests .button {
+  min-height: 44px;
+  min-width: 104px;
+  padding: 0 18px;
+  font-size: 14.5px;
+}
+.host-today-section {
+  margin: 38px 0 4px;
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.host-today-empty {
+  margin: 12px 0;
+  color: var(--mut);
+}
+.host-today-note {
+  margin: 0 0 16px;
+  font-weight: 700;
+  color: var(--pri);
+}
+.host-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--fill);
+  line-height: 22px;
+}
+.host-request p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--mut);
+}
+.host-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.host-request-actions .button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14.5px;
+}
+.host-suggest {
+  margin-right: 8px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  color: var(--pri);
+}
+.host-earned {
+  background:
+    linear-gradient(100deg, var(--sf) 48%, var(--sf0) 100%),
+    var(--hydro-a) right center / cover;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px;
+}
+.host-earned span {
+  font-size: 14.5px;
+  color: var(--mut);
+}
+.host-earned b {
+  display: block;
+  font-size: 34px;
+  line-height: 42px;
+  letter-spacing: -0.03em;
+  color: var(--pri);
+}
+.host-today-side .host-today-section {
+  margin-top: 30px;
+}
+.host-message {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--fill);
+  line-height: 21px;
+  color: var(--tx);
+  text-decoration: none;
+}
+.host-message span {
+  font-size: 14.5px;
+}
+.host-message em {
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pri);
+}
+.host-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 40px;
+}
+.host-more a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+@media (max-width: 750px) {
+  /* Today carries its own switch and Ask AI button on a phone, as drawn. */
+  body:has(.host-today) .site-header {
+    display: none;
+  }
+  .host-today-top {
+    margin-top: -8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .host-today-top .button {
+    min-height: 46px;
+    padding: 0 16px 0 12px;
+    font-size: 14.5px;
+  }
+  .host-today h1 {
+    margin: 18px 0 16px;
+    font-size: 28px;
+    line-height: 34px;
+    letter-spacing: -0.02em;
+  }
+  .host-session-card {
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 7px;
+  }
+  .host-session-about {
+    display: block;
+    margin: 0;
+  }
+  .host-session-about img,
+  .host-session-nophoto {
+    width: 100%;
+    height: 150px;
+    border-radius: 16px;
+  }
+  .host-session-about > div {
+    padding: 12px 9px 6px;
+  }
+  .host-session-about h2 {
+    font-size: 16.5px;
+    line-height: 22px;
+  }
+  .host-session-about p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .host-cancel-wide,
+  .host-today .host-guests .host-guests-head,
+  .host-today-side {
+    display: none;
+  }
+  .host-cancel-phone {
+    display: block;
+    min-height: 44px;
+    margin: 4px 0 0 9px;
+  }
+  .host-guests {
+    padding: 0 9px 4px;
+  }
+  .host-guests li {
+    grid-template-columns: 1fr auto;
+    padding: 8px 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--fill);
+    line-height: 20px;
+  }
+  .host-guests li > span {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 13.5px;
+    color: var(--mut);
+  }
+  .host-guests .button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .host-today-section {
+    margin-top: 28px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .host-request {
+    display: block;
+    padding: 14px 0 16px;
+  }
+  .host-request p {
+    margin: 2px 0 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .host-request-actions {
+    gap: 10px;
+  }
+  .host-request-actions .button {
+    flex: 1;
+    min-height: 46px;
+    font-size: 15.5px;
+  }
+  .host-request-actions .host-suggest {
+    order: 1;
+    flex: 0 0 100%;
+    margin: 0;
+  }
+}

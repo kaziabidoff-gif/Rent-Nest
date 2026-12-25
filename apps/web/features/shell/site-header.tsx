@@ -66,9 +66,11 @@ export function SiteHeader() {
                 </Link>
               </>
             )}
-            <span className="header-bell">
-              <Feature4NotificationsBell unread={unread} />
-            </span>
+            {mode === "customer" && (
+              <span className="header-bell">
+                <Feature4NotificationsBell unread={unread} />
+              </span>
+            )}
             <AccountMenu />
           </>
         )}

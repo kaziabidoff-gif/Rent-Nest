@@ -1,0 +1,80 @@
+/* The side menu and the page beside it, as drawn in the host design. */
+.side-layout {
+  display: flex;
+  align-items: flex-start;
+}
+.side-menu {
+  flex: 0 0 220px;
+  box-sizing: border-box;
+  padding: 26px 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  position: sticky;
+  top: 72px;
+}
+.side-menu a {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  color: var(--mut);
+  text-decoration: none;
+}
+.side-menu a:hover {
+  background: var(--soft2);
+}
+.side-menu a[aria-current="page"] {
+  background: var(--fill);
+  color: var(--pri);
+}
+.side-main {
+  flex: 1 1 620px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 28px 40px 110px;
+  max-width: 1180px;
+}
+/* Older pages inside a dashboard keep their buttons on one line. */
+.side-main .button {
+  white-space: nowrap;
+}
+.side-main .provider-page {
+  margin: 0;
+  padding-top: 0;
+}
+
+/* Where the dashboards are drawn, the header has no line under it. */
+body:has(.side-layout) .site-header {
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+/* The floating "Ask AI" button on the computer dashboards. */
+.side-ask.button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  padding: 0 20px 0 16px;
+  box-shadow: 0 8px 24px var(--gsh);
+}
+
+@media (max-width: 750px) {
+  .side-ask.button {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .side-menu {
+    display: none;
+  }
+  .side-main {
+    padding: 22px 20px 120px;
+  }
+}

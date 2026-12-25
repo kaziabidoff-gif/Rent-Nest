@@ -176,6 +176,7 @@ export type AdminListingSummary = {
     user: { id: string; firstName: string; lastName: string | null; email: string };
   };
   _count: { media: number };
+  check: "PAYMENT" | "CONTACT" | "FEW_PHOTOS" | "NO_MAP_POINT" | "FINE";
 };
 
 export type AdminListingDetail = {

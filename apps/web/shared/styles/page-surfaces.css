@@ -336,22 +336,6 @@
   border-radius: var(--r-lg) !important;
 }
 
-/* Admin frame */
-.admin-bar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-}
-.admin-nav {
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--sf);
-}
-.admin-nav a.is-active {
-  background: var(--pri) !important;
-  color: var(--on) !important;
-}
-
 @media (max-width: 560px) {
   .dashboard-search {
     display: grid;

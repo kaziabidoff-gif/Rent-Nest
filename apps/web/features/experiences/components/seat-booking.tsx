@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ensureApiUser } from "@/shared/api/auth-api";
 import { ApiError } from "@/shared/api/client";
-import { localeFor } from "@/shared/i18n";
+import { formatNumber, localeFor } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
+import { IconButton } from "@/shared/ui/button/icon-button";
+import { SymbolIcon } from "@/shared/ui/icons/symbol-icon";
 import {
   addDays,
   monthOf,
@@ -18,32 +20,46 @@ import {
 } from "@/features/availability/calendar-math";
 import type { OptionalExtra } from "@/features/availability/components/booking-panel";
 import { MonthCalendar } from "@/features/availability/components/month-calendar";
-import { SlotPicker } from "@/features/availability/components/slot-picker";
+import { formatTime } from "@/features/availability/components/slot-picker";
 import { useDaySlots } from "@/features/availability/use-day-slots";
 import { useListingCalendar } from "@/features/availability/use-listing-calendar";
 import { PriceLines } from "@/features/bookings/components/price-lines";
 import { seatsApi, type SeatCheck, type SeatRequest } from "../experiences.api";
 
 const LEGEND: DayStatus[] = ["AVAILABLE", "LIMITED", "FULL", "CLOSED"];
-type Props = { listing: { id: string; maxGuests: number; optionalExtras: OptionalExtra[] } };
+const DAYS_SHOWN = 5;
+type Props = {
+  listing: { id: string; maxGuests: number; optionalExtras: OptionalExtra[] };
+  /** A time already chosen elsewhere on the page. */
+  initial?: { date: DateKey; startAt: string } | null;
+};
 
 /** Pick a day, a time and a number of seats, then hold them. The booking page takes over from there. */
-export function SeatBooking({ listing }: Props) {
+export function SeatBooking({ listing, initial = null }: Props) {
   const { t, lang } = useT();
   const locale = localeFor(lang);
   const router = useRouter();
   const { isLoaded, isSignedIn, getToken } = useAuth();
-  const [month, setMonth] = useState<MonthKey>(() => monthOf(todayKey()));
-  const [day, setDay] = useState<DateKey | null>(null);
-  const [startAt, setStartAt] = useState<string | null>(null);
+  const [month, setMonth] = useState<MonthKey>(() => monthOf(initial?.date ?? todayKey()));
+  const [day, setDay] = useState<DateKey | null>(initial?.date ?? null);
+  const [startAt, setStartAt] = useState<string | null>(initial?.startAt ?? null);
+  const [allDates, setAllDates] = useState(false);
   const [guests, setGuests] = useState(1);
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [answer, setAnswer] = useState<{ request: SeatRequest; value: SeatCheck } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const calendar = useListingCalendar(listing.id, month);
-  const slots = useDaySlots(listing.id, day);
   const { meta } = calendar;
+  const open = (date: DateKey) =>
+    ["AVAILABLE", "LIMITED"].includes(calendar.days[date]?.status ?? "");
+  const openDays = Object.keys(calendar.days)
+    .filter((date) => date >= todayKey() && open(date))
+    .sort();
+  // Until the person picks, the first open day is shown.
+  const shownDay = day ?? openDays[0] ?? null;
+  const slots = useDaySlots(listing.id, shownDay);
+  const times = (slots.data?.slots ?? []).filter((slot) => slot.status === "AVAILABLE");
 
   // The price answers one exact request; until it does, the button waits.
   const request = useMemo<SeatRequest | null>(
@@ -115,78 +131,128 @@ export function SeatBooking({ listing }: Props) {
       </div>
     );
 
-  const open = (date: DateKey) =>
-    ["AVAILABLE", "LIMITED"].includes(calendar.days[date]?.status ?? "");
-  const dayLabel = day
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-        new Date(`${day}T00:00:00Z`),
-      )
-    : undefined;
+  const chipDays = openDays.slice(0, DAYS_SHOWN);
+  if (day && !chipDays.includes(day)) chipDays[chipDays.length - 1] = day;
+  const format = (date: DateKey, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  const chooseDay = (date: DateKey) => {
+    setDay(date);
+    setStartAt(null);
+    setError("");
+  };
   return (
-    <section className="avail-panel" aria-labelledby={`seats-${listing.id}`}>
-      <h3 id={`seats-${listing.id}`} className="avail-step" aria-live="polite">
-        {!day ? t("exp.pickDay") : !startAt ? t("exp.pickTime") : t("exp.yourSeats")}
-      </h3>
-      <MonthCalendar
-        month={month}
-        onMonthChange={setMonth}
-        days={calendar.days}
-        mode="single"
-        start={day}
-        end={null}
-        isSelectable={open}
-        explain={(date) =>
-          t(`avail.reason.${calendar.days[date]?.status ?? "CLOSED"}` as never, {
-            days: meta.maxAdvanceDays,
-          })
-        }
-        onSelect={(date) => {
-          setDay(date);
-          setStartAt(null);
-          setError("");
-        }}
-        minMonth={monthOf(todayKey())}
-        maxMonth={monthOf(addDays(todayKey(), meta.maxAdvanceDays))}
-        loading={calendar.status === "loading"}
-        legend={LEGEND}
-      />
-      {day && (
-        <div className="avail-block">
-          <SlotPicker
-            slots={slots.data?.slots ?? []}
-            selected={startAt}
-            onSelect={(value) => {
-              setStartAt(value);
-              setError("");
-            }}
-            status={slots.status === "idle" ? "loading" : slots.status}
-            onRetry={slots.reload}
-            showRange
-            legend={dayLabel}
-          />
+    <section className="seat-booking" aria-label={t("exp.pickDay")}>
+      <b className="seat-label">{t("page.day")}</b>
+      <div className="seat-days">
+        {chipDays.map((date) => (
+          <button
+            key={date}
+            type="button"
+            aria-pressed={date === shownDay}
+            onClick={() => chooseDay(date)}
+          >
+            <span>{format(date, { weekday: "short" })}</span>
+            <b>{format(date, { day: "numeric" })}</b>
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="seat-more"
+        aria-expanded={allDates}
+        onClick={() => setAllDates(!allDates)}
+      >
+        {t(allDates ? "page.fewerDates" : "page.moreDates")}
+      </button>
+      {allDates && (
+        <MonthCalendar
+          month={month}
+          onMonthChange={setMonth}
+          days={calendar.days}
+          mode="single"
+          start={shownDay}
+          end={null}
+          isSelectable={open}
+          explain={(date) =>
+            t(`avail.reason.${calendar.days[date]?.status ?? "CLOSED"}` as never, {
+              days: meta.maxAdvanceDays,
+            })
+          }
+          onSelect={(date) => {
+            chooseDay(date);
+            setAllDates(false);
+          }}
+          minMonth={monthOf(todayKey())}
+          maxMonth={monthOf(addDays(todayKey(), meta.maxAdvanceDays))}
+          loading={calendar.status === "loading"}
+          legend={LEGEND}
+        />
+      )}
+
+      <b className="seat-label">{t("page.time")}</b>
+      {slots.status === "error" ? (
+        <p className="avail-note" role="alert">
+          {t("avail.loadError")}{" "}
+          <button type="button" className="link-button" onClick={slots.reload}>
+            {t("state.retry")}
+          </button>
+        </p>
+      ) : slots.status === "loading" ? (
+        <span className="skeleton" style={{ height: 50 }} aria-label={t("avail.loading")} />
+      ) : times.length === 0 ? (
+        <p className="avail-note" role="status">
+          {t("avail.noSlots")}
+        </p>
+      ) : (
+        <div className="seat-times">
+          {times.map((slot) => (
+            <button
+              key={slot.startAt}
+              type="button"
+              aria-pressed={slot.startAt === startAt}
+              onClick={() => {
+                setDay(shownDay);
+                setStartAt(slot.startAt);
+                setError("");
+              }}
+            >
+              <b>{formatTime(slot.startAt, locale)}</b>
+              {slot.seatsLeft !== undefined && (
+                <span>
+                  {t(slot.seatsLeft === 1 ? "exp.seatLeft" : "exp.seatsLeft", {
+                    n: formatNumber(lang, slot.seatsLeft),
+                  })}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       )}
+
+      <div className="seat-count">
+        <b>{t("page.seats")}</b>
+        <span>
+          <IconButton
+            label={t("page.fewerSeats")}
+            disabled={guests <= 1}
+            onClick={() => setGuests(guests - 1)}
+          >
+            <SymbolIcon name="minus" size={20} />
+          </IconButton>
+          <b aria-live="polite">{formatNumber(lang, guests)}</b>
+          <IconButton
+            label={t("page.moreSeats")}
+            disabled={guests >= listing.maxGuests}
+            onClick={() => setGuests(guests + 1)}
+          >
+            <SymbolIcon name="plus" size={20} />
+          </IconButton>
+        </span>
+      </div>
       {request && (
         <form className="avail-summary" onSubmit={submit}>
-          <label className="avail-field">
-            {t("avail.guests")}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={listing.maxGuests}
-              value={guests}
-              onChange={(event) =>
-                setGuests(
-                  Math.min(
-                    listing.maxGuests,
-                    Math.max(1, Math.floor(Number(event.target.value)) || 1),
-                  ),
-                )
-              }
-              required
-            />
-          </label>
           {listing.optionalExtras.length > 0 && (
             <fieldset className="avail-extras">
               <legend>{t("avail.extras")}</legend>
@@ -244,6 +310,13 @@ export function SeatBooking({ listing }: Props) {
             )}
           </div>
         </form>
+      )}
+      {!request && (
+        <div className="avail-actions">
+          <button className="button" type="button" disabled>
+            {t("exp.hold")}
+          </button>
+        </div>
       )}
       {error && (
         <p role="alert" className="avail-error">

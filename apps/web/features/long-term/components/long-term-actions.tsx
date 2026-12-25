@@ -15,7 +15,7 @@ export function LongTermActions({ listingId }: { listingId: string }) {
       </p>
       <h3>Send an inquiry</h3>
       <InquiryActions listingId={listingId} />
-      <div className="eyebrow" style={{ marginTop: 20 }}>
+      <div id="visit-request" className="eyebrow" style={{ marginTop: 20 }}>
         Property visit
       </div>
       <h3>Arrange a viewing</h3>

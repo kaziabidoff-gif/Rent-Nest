@@ -1,0 +1,115 @@
+/* The review table, as drawn in the admin design. */
+.admin-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-note {
+  margin: 4px 0 20px;
+  color: var(--mut);
+}
+.admin-waiting {
+  width: 100%;
+  border-collapse: collapse;
+}
+.admin-waiting th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mut);
+  border-bottom: 1px solid var(--line);
+}
+.admin-waiting th:last-child {
+  width: 220px;
+}
+.admin-waiting td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--fill);
+  vertical-align: top;
+  font-size: 14.5px;
+  line-height: 21px;
+}
+.admin-waiting td > a,
+.admin-waiting td > b {
+  display: block;
+  font-weight: 700;
+  color: var(--tx);
+  text-decoration: none;
+}
+.admin-waiting td > span {
+  display: block;
+}
+.admin-waiting td:first-child > span {
+  color: var(--mut);
+}
+.admin-waiting .is-fine {
+  color: var(--pri);
+}
+.admin-waiting .is-flag {
+  color: var(--expi);
+}
+.admin-decide {
+  display: flex;
+  gap: 8px;
+}
+.admin-decide .button {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.admin-changes {
+  margin-top: 18px;
+  font-weight: 600;
+}
+.admin-changes a {
+  color: var(--pri);
+}
+.admin-also {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 40px;
+}
+.admin-also a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.admin-figures {
+  margin-top: 8px;
+}
+.admin-figures > summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--mut);
+}
+.admin-figures-refresh {
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .admin-waiting thead {
+    display: none;
+  }
+  .admin-waiting,
+  .admin-waiting tbody,
+  .admin-waiting tr,
+  .admin-waiting td {
+    display: block;
+  }
+  .admin-waiting tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--fill);
+  }
+  .admin-waiting td {
+    padding: 0 0 8px;
+    border: 0;
+  }
+}

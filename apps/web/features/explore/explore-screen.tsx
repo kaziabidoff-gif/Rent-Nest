@@ -356,18 +356,30 @@ export function ExploreScreen({
                     )}
                   </button>
                 ))}
-                <select
-                  className="explore-sort"
-                  aria-label={t("explore.sort")}
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value as Sort)}
-                >
-                  {Object.entries(SORT_TITLES).map(([value, title]) => (
-                    <option key={value} value={value}>
-                      {t(title)}
-                    </option>
-                  ))}
-                </select>
+                <span className="explore-order">
+                  {/* A phone has this button in its search box; a computer's search is the header. */}
+                  {wide && (
+                    <IconButton
+                      label={t(filtersOn ? "explore.filtersOn" : "explore.filters")}
+                      className={`explore-filter-wide${filtersOn ? " is-on" : ""}`}
+                      onClick={() => setFiltersOpen(true)}
+                    >
+                      <SymbolIcon name="filter" />
+                    </IconButton>
+                  )}
+                  <select
+                    className="explore-sort"
+                    aria-label={t("explore.sort")}
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as Sort)}
+                  >
+                    {Object.entries(SORT_TITLES).map(([value, title]) => (
+                      <option key={value} value={value}>
+                        {t(title)}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               </div>
 
               {(commute || kind === "rent") && (
@@ -514,28 +526,26 @@ export function ExploreScreen({
         <div className="explore-tools">
           <div className="explore-tool-row">
             {askButton("explore-ask")}
-            {!wide && (
-              <span className="explore-tool-buttons">
-                <IconButton
-                  label={t("explore.places")}
-                  className="glass-strong"
-                  aria-pressed={layersOpen}
-                  onClick={() => {
-                    setLayersOpen(!layersOpen);
-                    setPlaceOpen(false);
-                  }}
-                >
-                  <SymbolIcon name="layers" />
-                </IconButton>
-                <IconButton
-                  label={t("explore.recentre")}
-                  className="glass-strong"
-                  onClick={() => locateMe(true)}
-                >
-                  <SymbolIcon name="recenter" />
-                </IconButton>
-              </span>
-            )}
+            <span className="explore-tool-buttons">
+              <IconButton
+                label={t("explore.places")}
+                className="glass-strong"
+                aria-pressed={layersOpen}
+                onClick={() => {
+                  setLayersOpen(!layersOpen);
+                  setPlaceOpen(false);
+                }}
+              >
+                <SymbolIcon name="layers" />
+              </IconButton>
+              <IconButton
+                label={t("explore.recentre")}
+                className="glass-strong"
+                onClick={() => locateMe(true)}
+              >
+                <SymbolIcon name="recenter" />
+              </IconButton>
+            </span>
           </div>
           {selected && !layersOpen && (
             <SelectedCard listing={selected} onClose={() => setSelectedId(null)} />

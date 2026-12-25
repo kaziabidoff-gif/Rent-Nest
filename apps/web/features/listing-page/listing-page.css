@@ -1,0 +1,772 @@
+/* The listing page. The computer layout comes first; the phone layout is at the end. */
+.listing-page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 18px 28px 110px;
+}
+.listing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.listing-top a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.listing-top .favourite-button.labelled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tx);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+.listing-top .favourite-button svg,
+.listing-hero-buttons .favourite-button svg {
+  stroke: var(--tx);
+}
+.listing-top .favourite-button.saved svg,
+.listing-hero-buttons .favourite-button.saved svg {
+  fill: var(--expi);
+  stroke: var(--expi);
+}
+.listing-head h1 {
+  margin: 8px 0 6px;
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.listing-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 18px;
+  font-size: 15px;
+}
+.listing-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.listing-rating svg,
+.listing-reviews .review-stars {
+  color: #c98f4e;
+}
+.listing-verified {
+  color: var(--pri);
+  font-weight: 600;
+}
+.listing-phone-price,
+.listing-hero-buttons,
+.listing-photos,
+.listing-phone-only,
+.listing-bar,
+.listing-card-close {
+  display: none;
+}
+
+.listing-mosaic {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  height: 440px;
+}
+.listing-cover {
+  flex: 2;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 24px;
+  background: var(--fill);
+}
+.listing-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.listing-side:empty {
+  display: none;
+}
+.listing-side > * {
+  flex: 1;
+  min-height: 0;
+  border-radius: 20px;
+}
+.listing-side > img {
+  width: 100%;
+  object-fit: cover;
+}
+.listing-all-photos {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--sf);
+  color: var(--tx);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.listing-photo-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-width: none;
+}
+.listing-map-box {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--map);
+}
+.listing-mini-map {
+  position: absolute;
+  inset: 0;
+}
+/* The same pale map as Explore. */
+.listing-mini-map .leaflet-tile-pane {
+  filter: grayscale(0.85) sepia(0.22) hue-rotate(40deg) brightness(1.07) contrast(0.86);
+}
+:root[data-theme="dark"] .listing-mini-map .leaflet-tile-pane {
+  filter: var(--mapf);
+}
+.listing-ring {
+  fill: var(--pri);
+  fill-opacity: 0.15;
+  stroke: var(--pri);
+  stroke-width: 2;
+}
+.listing-map-box > span {
+  position: absolute;
+  z-index: 500;
+  left: 12px;
+  bottom: 12px;
+  padding: 7px 13px;
+  border-radius: var(--r-pill);
+  background: var(--sf);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.listing-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px 56px;
+  margin-top: 30px;
+}
+.listing-main {
+  flex: 1.7 1 480px;
+  min-width: 0;
+}
+.listing-aside {
+  position: sticky;
+  top: 100px;
+  flex: 1 1 330px;
+  min-width: 0;
+  max-height: calc(100vh - 116px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 8px 26px rgba(37, 42, 39, 0.08);
+}
+.listing-card-box {
+  position: static;
+  display: block;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 22px;
+  border: 0;
+  background: var(--sf);
+  color: var(--tx);
+}
+/* The booking tools sit straight on the card, without a second box around them. */
+.listing-card-box .avail-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.listing-card-box .inquiry-form {
+  display: grid;
+  gap: 8px;
+}
+.listing-card-box textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+.listing-ask-ai.button {
+  position: fixed;
+  z-index: 40;
+  right: 28px;
+  bottom: 28px;
+}
+/* On a narrower window the card reaches the corner, so the button would sit on it. */
+@media (max-width: 1260px) {
+  .listing-ask-ai.button {
+    display: none;
+  }
+}
+.listing-price {
+  margin: 0;
+  font-size: 15px;
+}
+.listing-price b {
+  font-size: 25px;
+  letter-spacing: -0.02em;
+}
+.listing-advance {
+  margin: 16px 0 0;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: var(--soft);
+  font-size: 14.5px;
+  line-height: 21px;
+}
+.listing-muted {
+  color: var(--mut);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.listing-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.listing-facts li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.listing-facts svg,
+.listing-ask-box svg,
+.listing-ask-row > svg:first-child {
+  color: var(--pri);
+}
+.listing-home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 18px;
+  margin: 0;
+}
+.listing-home-grid:empty {
+  display: none;
+}
+.listing-home-grid dt {
+  color: var(--mut);
+  font-size: 13.5px;
+}
+.listing-home-grid dd {
+  margin: 0;
+  font-weight: 700;
+}
+.listing-ask-row {
+  display: none;
+}
+.listing-about h2 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.listing-section.listing-about p {
+  max-width: 66ch;
+  margin: 20px 0 0;
+  font-size: 17px;
+  line-height: 28px;
+  white-space: pre-line;
+}
+.listing-ask-box {
+  margin-top: 30px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.listing-ask-box > b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.listing-ask-box > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.listing-ask-box button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--sf);
+  color: var(--tx);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.listing-section {
+  margin-top: 30px;
+  padding-top: 30px;
+  border-top: 1px solid var(--fill);
+}
+.listing-about {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.listing-section h2 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.listing-section h3 {
+  margin: 16px 0 6px;
+  font-size: 15.5px;
+}
+.listing-section p,
+.listing-section .rule-list {
+  font-size: 15.5px;
+  line-height: 24px;
+}
+.listing-section .listing-muted {
+  font-size: 14px;
+  line-height: 20px;
+}
+.listing-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.listing-steps b {
+  display: block;
+  font-size: 15.5px;
+}
+.listing-steps small {
+  color: var(--mut);
+}
+.listing-steps p {
+  margin: 2px 0 0;
+  color: var(--mut);
+  font-size: 14.5px;
+  line-height: 21px;
+}
+/* The neighbourhood card and the reviews sit flat on the page, between the same thin rules. */
+.listing-section .neighbourhood {
+  margin: 0 !important;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.listing-reviews .reviews-section {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.listing-reviews .reviews-heading .eyebrow {
+  display: none;
+}
+
+/* The booking card's day, time and seat controls. */
+.seat-booking {
+  display: grid;
+}
+.seat-label {
+  margin: 18px 0 8px;
+  font-size: 14.5px;
+}
+.seat-days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.seat-days button {
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--tx);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.seat-days button b {
+  display: block;
+  font-size: 15.5px;
+}
+.seat-days button[aria-pressed="true"] {
+  background: var(--pri);
+  color: var(--on);
+}
+.seat-more {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pri);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seat-times {
+  display: grid;
+  gap: 8px;
+}
+.seat-times button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sf);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  color: var(--tx);
+  font: inherit;
+  cursor: pointer;
+}
+.seat-times button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--pri);
+}
+.seat-times span,
+.listing-next small,
+.listing-bar small {
+  color: var(--expi);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.seat-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0;
+  font-size: 14.5px;
+}
+.seat-count > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.seat-count .icon-button {
+  width: 44px;
+  height: 44px;
+  background: var(--soft);
+}
+.seat-booking .avail-actions .button {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* Phones: a full-width photo, one column, and a bar that opens the booking card as a sheet. */
+@media (max-width: 900px) {
+  body:has(.listing-page) .site-header,
+  body:has(.listing-page) .site-footer,
+  body:has(.listing-page) .bottom-bar {
+    display: none;
+  }
+  .listing-page {
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 110px;
+  }
+  .listing-top,
+  .listing-ask-ai.button,
+  .listing-mosaic,
+  .listing-ask-box {
+    display: none;
+  }
+  .listing-hero {
+    position: relative;
+    order: -1;
+  }
+  .listing-photos {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .listing-photos > * {
+    flex: none;
+    width: 100%;
+    height: 330px;
+    object-fit: cover;
+    scroll-snap-align: start;
+    background: var(--fill);
+  }
+  .listing-hero-buttons {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    left: 14px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .listing-hero-buttons .icon-button,
+  .listing-hero-buttons .favourite-button {
+    position: static;
+    width: 44px;
+    height: 44px;
+  }
+  .listing-hero-buttons .icon-button {
+    background: var(--g2);
+    color: var(--tx);
+  }
+  .listing-head,
+  .listing-columns {
+    padding: 0 20px;
+  }
+  .listing-head {
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
+  }
+  .listing-head h1 {
+    margin: 0;
+    font-size: 25px;
+    line-height: 31px;
+  }
+  .listing-where {
+    margin: 6px 0 18px;
+    color: var(--mut);
+    font-size: 14.5px;
+  }
+  /* A home leads with its rent. */
+  .listing-page[data-kind="LONG_TERM"] .listing-phone-price {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 15px;
+  }
+  .listing-phone-price b {
+    font-size: 27px;
+    letter-spacing: -0.02em;
+  }
+  .listing-page[data-kind="LONG_TERM"] .listing-head h1 {
+    font-size: 19px;
+    line-height: 25px;
+  }
+  .listing-columns {
+    display: block;
+    margin: 0;
+  }
+  .listing-phone-only {
+    display: block;
+  }
+  .listing-facts {
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .listing-facts li {
+    gap: 14px;
+  }
+  .listing-page[data-kind="LONG_TERM"] .listing-facts {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--rent);
+    color: var(--pri);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .listing-page[data-kind="LONG_TERM"] .listing-facts li {
+    gap: 8px;
+  }
+  .listing-home-grid {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 22px;
+  }
+  .listing-wide-only {
+    display: none;
+  }
+  .listing-main .listing-advance {
+    margin-top: 20px;
+    border: 1px solid var(--line2);
+    background: var(--sf);
+    color: var(--mut);
+  }
+  .listing-main .listing-advance b {
+    color: var(--tx);
+  }
+  .listing-ask-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    margin-top: 18px;
+    padding: 8px 14px 8px 16px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--soft);
+    color: var(--tx);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .listing-ask-row span {
+    flex: 1;
+  }
+  .listing-section,
+  .listing-about {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--fill);
+  }
+  .listing-section h2 {
+    margin-bottom: 12px;
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .listing-about h2 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .listing-section.listing-about p {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 24px;
+  }
+  .listing-next {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    margin: 0 -20px;
+    padding: 0 20px;
+    scrollbar-width: none;
+  }
+  .listing-next button {
+    display: grid;
+    flex: none;
+    min-width: 124px;
+    padding: 11px 14px;
+    border: 1px solid var(--line2);
+    border-radius: 14px;
+    background: var(--sf);
+    color: var(--tx);
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 20px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .listing-section .listing-map-box {
+    height: 150px;
+    margin-bottom: 10px;
+    border-radius: 18px;
+  }
+  .listing-section .listing-map-box > span {
+    display: none;
+  }
+  .listing-steps {
+    grid-template-columns: 1fr;
+    margin-top: 20px;
+  }
+  .listing-aside {
+    position: static;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .listing-card-box:not([open]) {
+    display: none;
+  }
+  .listing-card-box[open] {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    border-radius: 26px 26px 0 0;
+  }
+  .listing-card-box::backdrop {
+    background: rgba(20, 24, 22, 0.45);
+  }
+  .listing-card-close {
+    position: absolute;
+    top: 16px;
+    right: 14px;
+    display: grid;
+  }
+  .listing-bar {
+    position: fixed;
+    z-index: 50;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  }
+  .listing-bar > span {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .listing-bar > span b {
+    font-size: 18px;
+  }
+  .listing-bar small {
+    display: block;
+    font-size: 13px;
+  }
+  .listing-bar .button {
+    min-height: 52px;
+  }
+  .listing-page[data-kind="LONG_TERM"] .listing-bar .button {
+    flex: 1;
+  }
+}

@@ -1,131 +1,67 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useT } from "@/shared/i18n/provider";
-import type { DictKey } from "@/shared/i18n";
-import { HOST_APPLY, storeMode } from "@/shared/mode";
-import { DashboardFrame, type DashTab } from "@/features/dashboard/components/frame";
-import { FunFactCard } from "@/features/dashboard/components/fun-fact";
-import { StatCard, useCardValue } from "@/features/dashboard/components/stat-card";
-import { loadHostBookingStats } from "../booking-stats";
-import { loadHostRating } from "../host-rating";
-import { NearbyPanel } from "@/features/map/components/nearby-panel";
-import { NearbyProvider } from "@/features/map/components/nearby-provider";
+import { useEffect } from "react";
+import { openAssistant } from "@/features/chatbot/open-assistant";
 import { useAppUser } from "@/features/shell/use-app-user";
-import { IconBadge } from "@/shared/ui/surfaces";
+import type { DictKey } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { HOST_APPLY, storeMode } from "@/shared/mode";
+import { Button } from "@/shared/ui/button/button";
+import { SymbolIcon, type SymbolName } from "@/shared/ui/icons/symbol-icon";
+import { SideNav } from "@/shared/ui/side-nav/side-nav";
 import { ErrorState, Skeleton } from "@/shared/ui/states/states";
-import { HostListingsProvider, useHostListings } from "./host-listings";
+import { HostListingsProvider } from "./host-listings";
+import "@/features/dashboard/components/dashboard-frame.css";
 
-const TABS: DashTab[] = [
-  { href: "/host", label: "tab.overview", icon: "chart", group: "discover", exact: true },
-  { href: "/host/listings", label: "tab.listings", icon: "list", group: "manage" },
-  { href: "/host/venues", label: "tab.venues", icon: "venue", group: "manage" },
-  { href: "/host/experiences", label: "tab.experiences", icon: "spark", group: "manage" },
-  { href: "/host/bookings", label: "tab.bookings", icon: "ticket", group: "activity" },
-  { href: "/host/inquiries", label: "tab.inquiries", icon: "message", group: "activity" },
-  { href: "/host/visits", label: "tab.visits", icon: "calendar", group: "activity" },
-  { href: "/host/calendar", label: "tab.calendar", icon: "clock", group: "activity" },
-  { href: "/host/inbox", label: "tab.inbox", icon: "inbox", group: "activity" },
-  { href: "/host/earnings", label: "tab.earnings", icon: "wallet", group: "account" },
-  { href: "/host/profile", label: "tab.profile", icon: "user", group: "account" },
+type Section = { href: string; label: DictKey; icon: SymbolName; also: string[] };
+
+/** The five menu items. "also" lists the pages that belong under each one. */
+const SECTIONS: Section[] = [
+  { href: "/host", label: "shell.today", icon: "today", also: [] },
+  {
+    href: "/host/listings",
+    label: "shell.listings",
+    icon: "listings",
+    also: ["/host/venues", "/host/experiences"],
+  },
+  { href: "/host/calendar", label: "shell.calendar", icon: "calendar", also: [] },
+  { href: "/host/inbox", label: "tab.inbox", icon: "inbox", also: [] },
+  { href: "/host/earnings", label: "shell.earnings", icon: "earnings", also: [] },
 ];
 
-const TIPS: DictKey[] = ["tip.1", "tip.2", "tip.3"];
+const LISTING_KINDS: Array<{ href: string; label: DictKey }> = [
+  { href: "/host/listings", label: "tab.listings" },
+  { href: "/host/venues", label: "tab.venues" },
+  { href: "/host/experiences", label: "tab.experiences" },
+];
 
-function HostCards() {
-  const { t } = useT();
-  const { listings, status, retry } = useHostListings();
-  const bookingStats = useCardValue(loadHostBookingStats);
-  const rating = useCardValue(loadHostRating);
-  const count = (...states: string[]) =>
-    listings.filter((listing) => states.includes(listing.status)).length;
-  // One tip per day, so it does not flicker on every render.
-  const [tip] = useState<DictKey>(
-    () => TIPS[Math.floor(Date.now() / 86_400_000) % TIPS.length] as DictKey,
-  );
-  return (
-    <>
-      <StatCard
-        icon="alert"
-        tone="sand"
-        label={t("card.attention")}
-        state={status}
-        value={count("DRAFT", "REJECTED")}
-        href="/host"
-        onRetry={retry}
-      />
-      <StatCard
-        icon="eye"
-        tone="sage"
-        label={t("card.live")}
-        state={status}
-        value={count("PUBLISHED")}
-        href="/host/listings"
-        onRetry={retry}
-      />
-      <StatCard
-        icon="clock"
-        tone="soft"
-        label={t("card.review")}
-        state={status}
-        value={count("PENDING_REVIEW")}
-        onRetry={retry}
-      />
-      <StatCard
-        icon="inbox"
-        tone="sand"
-        label={t("card.requests")}
-        state={bookingStats.state}
-        value={bookingStats.value?.pending}
-        href="/host/bookings"
-        onRetry={bookingStats.retry}
-      />
-      <StatCard
-        icon="calendar"
-        tone="soft"
-        label={t("card.today")}
-        state={bookingStats.state}
-        value={bookingStats.value?.today}
-        href="/host/bookings"
-        onRetry={bookingStats.retry}
-      />
-      <StatCard
-        icon="wallet"
-        tone="soft"
-        label={t("card.earnings")}
-        state={bookingStats.state}
-        value={
-          bookingStats.value
-            ? `${bookingStats.value.currency} ${bookingStats.value.earningsThisMonth.toLocaleString("en-US")}`
-            : undefined
-        }
-        href="/host/bookings"
-        onRetry={bookingStats.retry}
-      />
-      <StatCard
-        icon="star"
-        tone="soft"
-        label={t("card.rating")}
-        state={rating.state}
-        value={rating.value?.averageRating?.toFixed(1) ?? "—"}
-        onRetry={rating.retry}
-      />
-      <div className="tip-card tip-tile">
-        <IconBadge name="bulb" tone="sand" size={36} />
-        <div>
-          <span className="stat-label">{t("card.tip")}</span>
-          <p>{t(tip)}</p>
-        </div>
-      </div>
-    </>
-  );
+const under = (path: string, pathname: string) =>
+  pathname === path || pathname.startsWith(`${path}/`);
+
+function isCurrent(section: Section, pathname: string) {
+  if (section.href === "/host") return pathname === "/host";
+  return [section.href, ...section.also].some((path) => under(path, pathname));
 }
 
-function HostPanel() {
-  const { listings } = useHostListings();
-  return <NearbyPanel ownListings={listings} />;
+/** Homes, venues and experiences are one "Listings" section, so they share a row of links. */
+function ListingKinds({ pathname }: { pathname: string }) {
+  const { t } = useT();
+  if (!LISTING_KINDS.some((kind) => kind.href === pathname)) return null;
+  return (
+    <nav className="host-kinds" aria-label={t("host.listingKinds")}>
+      {LISTING_KINDS.map((kind) => (
+        <Link
+          key={kind.href}
+          href={kind.href}
+          aria-current={kind.href === pathname ? "page" : undefined}
+        >
+          {t(kind.label)}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 /**
@@ -137,7 +73,6 @@ export function HostFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useT();
-  const { user } = useUser();
   const { authLoaded, isSignedIn, appUser, status, refresh } = useAppUser();
   const verified = appUser?.hostStatus === "VERIFIED";
 
@@ -168,20 +103,26 @@ export function HostFrame({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const items = SECTIONS.map((section) => ({
+    href: section.href,
+    label: t(section.label),
+    icon: section.icon,
+    active: isCurrent(section, pathname),
+  }));
+
   return (
-    <NearbyProvider>
-      <HostListingsProvider>
-        <DashboardFrame
-          mode="host"
-          name={user?.firstName ?? t("account.account")}
-          tabs={TABS}
-          cards={<HostCards />}
-          extra={<FunFactCard />}
-          aside={<HostPanel />}
-        >
+    <HostListingsProvider>
+      <div className="side-layout">
+        <SideNav items={items} label={t("side.nav")} />
+        <div className="side-main">
+          <ListingKinds pathname={pathname} />
           {children}
-        </DashboardFrame>
-      </HostListingsProvider>
-    </NearbyProvider>
+        </div>
+        <Button className="side-ask" onClick={() => openAssistant()}>
+          <SymbolIcon name="assistant" size={20} />
+          {t("ask.ai")}
+        </Button>
+      </div>
+    </HostListingsProvider>
   );
 }

@@ -1,7 +1,7 @@
 /** The words on Explore's cards and pins, in the reader's language. */
 import { formatNumber, localeFor, type DictKey, type Lang } from "@/shared/i18n";
 import { type Listing, type ShortTermDetails } from "../listings/listings.types";
-import { kindOf, metersFrom, type Kind, type Point } from "./explore-items";
+import { metersFrom, type Kind, type Point } from "./explore-items";
 
 export type Translate = (key: DictKey, values?: Record<string, string | number>) => string;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/i18n/provider";
 import { Icon } from "@/shared/ui/icons/icon";
 import { messagesApi } from "../messages.api";
@@ -29,6 +29,15 @@ export function HostTools({ chat }: { chat: Conversation }) {
     await act(async (token) => setDraft((await messagesApi.suggestReply(token, detail!.id)).text));
     setWriting(false);
   }
+
+  // "Draft a reply with AI" on the Today screen arrives here with ?draft=1.
+  const drafted = useRef(false);
+  useEffect(() => {
+    if (drafted.current || !detail?.id) return;
+    if (new URLSearchParams(window.location.search).get("draft") !== "1") return;
+    drafted.current = true;
+    queueMicrotask(() => void writeWithAi());
+  });
 
   return (
     <div className="chat-tools">
