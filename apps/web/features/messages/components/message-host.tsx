@@ -31,7 +31,11 @@ export function MessageHost({
 
   if (!isSignedIn)
     return (
-      <Link className="button secondary" href={`/sign-in?redirect_url=/listings/${listingId}`}>
+      <Link
+        id="message-owner"
+        className="button secondary"
+        href={`/sign-in?redirect_url=/listings/${listingId}`}
+      >
         {s.messageHost}
       </Link>
     );
@@ -53,7 +57,7 @@ export function MessageHost({
   }
 
   return (
-    <form className="message-host" onSubmit={submit}>
+    <form id="message-owner" className="message-host" onSubmit={submit}>
       <h3>{s.messageHost}</h3>
       <div className="message-host-chips">
         {READY_QUESTIONS[lang][listingType].map((question) => (

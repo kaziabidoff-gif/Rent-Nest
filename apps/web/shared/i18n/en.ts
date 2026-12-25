@@ -105,7 +105,6 @@ export const en = {
   "card.requests": "Pending requests",
   "card.today": "Today's check-ins & activities",
   "card.earnings": "Earnings this month",
-  "card.views": "Listing views",
   "card.rating": "Rating",
   "card.tip": "Host tip",
   "card.soon": "Coming soon",
@@ -127,6 +126,10 @@ export const en = {
   // Shared states
   "state.error": "Something went wrong.",
   "state.retry": "Try again",
+  "dialog.confirm": "Confirm",
+  "dialog.back": "Go back",
+  "visit.noHours": "The owner has not set visiting hours yet.",
+  "visit.messageOwner": "Message owner",
   "state.adminClear": "All clear. Go have some tea.",
 
   // Language switch: shows the language you can switch to

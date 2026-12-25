@@ -29,8 +29,10 @@ function positionOf(listing: Listing | null) {
   };
 }
 
-export default function MapSearch() {
-  const { listings, setListings, loading, setLoading, error, setError, load } = useMapListings();
+/** `filters` is the search page's query string, so the map shows what the list would. */
+export default function MapSearch({ filters }: { filters: string }) {
+  const { listings, setListings, loading, setLoading, error, setError, load } =
+    useMapListings(filters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<L.LatLngBounds | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
@@ -63,6 +65,7 @@ export default function MapSearch() {
     setView("map");
   }, []);
   useMapStart({
+    filters,
     setListings,
     setLoading,
     setError,

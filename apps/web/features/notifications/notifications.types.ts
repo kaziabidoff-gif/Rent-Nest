@@ -9,6 +9,8 @@ export type AppNotification = {
   createdAt: string;
   relatedEntityType?: string | null;
   relatedEntityId?: string | null;
+  /** The page this is about, or null when there is none. */
+  path: string | null;
 };
 export type NotificationsResponse = { notifications: AppNotification[]; unread: number };
 

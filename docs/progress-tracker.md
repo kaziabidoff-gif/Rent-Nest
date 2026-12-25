@@ -6,6 +6,12 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
+## Workflow gaps (prompt 06) — 2026-12-25 (branch `fix/workflow-gaps`)
+- **Part 1 done, not committed** (no database change): items 4, 5, 8, 12, 13, 14, 15, 16 and 17. Home details and a no-visiting-hours message on long-term pages; real cancelled bookings in admin; notifications open their subject; map and commute matching are now part of search (`/map` and `/matching` redirect); host menu on `/provider/*`; real dashboard numbers (the listing views card is removed, views are not tracked); our own confirm box.
+- **Part 2, not started** (database): 1, 2, 3, 6. **Part 3, not started** (database): 9, 10, 11. Each waits for the owner; ask before any migration on the main database.
+- Commute search needs `GOOGLE_MAPS_API_KEY` in `apps/api/.env`; it is not set, so the page says so and the travel-time results are untested.
+- Checks: type check, API tests 343/343, web tests 48/48, lint 0 errors and 16 warnings, `format:check`, both builds. Browser checks at 1280 and 390 px on a local database. Not checked: Bangla screens, the admin and host confirm boxes by clicking, commute results, a real phone.
+
 ## Booking emails — 2026-12-25 (branch `feature/payments`, not committed)
 - Request, acceptance and payment emails now go to guest and host, through the Resend mailer in `modules/notifications`. Added: the host's email on acceptance, and both payment emails for experiences.
 - **None are delivered yet:** `RESEND_FROM_EMAIL` is not set, so Resend's test sender is used and refuses everyone except the Resend account owner (403). Needs a domain verified in Resend, then that setting in `apps/api/.env`.

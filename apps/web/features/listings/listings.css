@@ -12,6 +12,10 @@
 .search-filters .search-bar select {
   flex: 0 1 210px;
 }
+/* Wide enough to start the second line, where the commute belongs. */
+.search-filters .search-bar .commute-input {
+  flex-basis: 50%;
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -143,7 +147,16 @@
 }
 /* The search bar stacks on phones, where a flex basis would set the height of a select instead of its width. */
 @media (max-width: 750px) {
-  .search-filters .search-bar select {
+  .search-filters .search-bar select,
+  .search-filters .search-bar .commute-input {
     flex-basis: auto;
   }
+}
+.view-switch {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.view-switch .button {
+  min-height: 44px;
 }

@@ -6,7 +6,7 @@ export default function AdminDisputesPage() {
     <>
       <PageHead eyebrow="Admin" title="Reports & disputes" />
       <p className="muted">
-        Resolve customer review reports and inspect pending booking cancellations.
+        Resolve customer review reports and see which bookings were cancelled, and why.
       </p>
       <AdminReports />
     </>

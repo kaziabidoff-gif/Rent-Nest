@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -61,6 +62,7 @@ export function VisitsList({
   visitId?: string;
 }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const confirm = useConfirm();
   const [items, setItems] = useState<Visit[]>([]);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -108,6 +110,12 @@ export function VisitsList({
       setBusy("");
     }
   }
+  async function askToCancel(visit: Visit) {
+    const title = "Ask the provider to cancel this visit?";
+    if (await confirm({ title, confirmLabel: "Ask to cancel", danger: true }))
+      await action(visit, `/${visit.id}/request-cancellation`);
+  }
+
   function scheduleAction(visit: Visit, endpoint: string) {
     const value = toIsoDhaka(proposed[visit.id] ?? "");
     if (!value) {
@@ -315,10 +323,7 @@ export function VisitsList({
                   <button
                     className="button secondary"
                     disabled={busy === visit.id}
-                    onClick={() =>
-                      window.confirm("Ask the provider to cancel this visit?") &&
-                      void action(visit, `/${visit.id}/request-cancellation`)
-                    }
+                    onClick={() => void askToCancel(visit)}
                   >
                     Request cancellation
                   </button>

@@ -101,7 +101,6 @@ export type AdminOverview = {
   bookings: number;
   payments: number;
   openReports: number;
-  openCancellations: number;
   flaggedReviews: number;
   recentDecisions: ModerationRecord[];
 };

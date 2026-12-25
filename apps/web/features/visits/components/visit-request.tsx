@@ -4,6 +4,9 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { ensureApiUser } from "@/shared/api/auth-api";
 import { VisitSlotField } from "@/features/availability/components/visit-slot-field";
+import { monthOf, todayKey } from "@/features/availability/calendar-math";
+import { useListingCalendar } from "@/features/availability/use-listing-calendar";
+import { useT } from "@/shared/i18n/provider";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type Availability = {
   available: boolean;
@@ -35,6 +38,9 @@ export function VisitRequest({ listingId }: { listingId: string }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
+  const { t } = useT();
+  const { meta } = useListingCalendar(listingId, monthOf(todayKey()));
+  const noHours = meta?.openForBooking === false && meta.closedReason === "NO_HOURS";
   useEffect(() => {
     const scheduledAt = parseDhakaInput(scheduledInput);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
@@ -106,6 +112,15 @@ export function VisitRequest({ listingId }: { listingId: string }) {
       setSaving(false);
     }
   }
+  if (noHours)
+    return (
+      <div>
+        <p role="status">{t("visit.noHours")}</p>
+        <a className="button secondary" href="#message-owner">
+          {t("visit.messageOwner")}
+        </a>
+      </div>
+    );
   if (!isLoaded) return <p>Loading visit scheduler…</p>;
   if (!isSignedIn)
     return (

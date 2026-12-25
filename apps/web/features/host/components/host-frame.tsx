@@ -10,6 +10,7 @@ import { DashboardFrame, type DashTab } from "@/features/dashboard/components/fr
 import { FunFactCard } from "@/features/dashboard/components/fun-fact";
 import { StatCard, useCardValue } from "@/features/dashboard/components/stat-card";
 import { loadHostBookingStats } from "../booking-stats";
+import { loadHostRating } from "../host-rating";
 import { NearbyPanel } from "@/features/map/components/nearby-panel";
 import { NearbyProvider } from "@/features/map/components/nearby-provider";
 import { useAppUser } from "@/features/shell/use-app-user";
@@ -37,6 +38,7 @@ function HostCards() {
   const { t } = useT();
   const { listings, status, retry } = useHostListings();
   const bookingStats = useCardValue(loadHostBookingStats);
+  const rating = useCardValue(loadHostRating);
   const count = (...states: string[]) =>
     listings.filter((listing) => states.includes(listing.status)).length;
   // One tip per day, so it does not flicker on every render.
@@ -102,8 +104,14 @@ function HostCards() {
         href="/host/bookings"
         onRetry={bookingStats.retry}
       />
-      <StatCard icon="chart" tone="soft" label={t("card.views")} state="soon" />
-      <StatCard icon="star" tone="soft" label={t("card.rating")} state="soon" />
+      <StatCard
+        icon="star"
+        tone="soft"
+        label={t("card.rating")}
+        state={rating.state}
+        value={rating.value?.averageRating?.toFixed(1) ?? "—"}
+        onRetry={rating.retry}
+      />
       <div className="tip-card tip-tile glass-clear hydro hydro-sheer">
         <IconBadge name="bulb" tone="sand" size={36} />
         <div>

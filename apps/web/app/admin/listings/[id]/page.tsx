@@ -12,7 +12,7 @@ import {
 import { formatMoney, LISTING_TYPE_LABELS, priceSuffix } from "@/features/listings/listing-format";
 import { ExperienceDetailsView } from "@/features/experiences/components/experience-details-view";
 import { Feedback, LoadState, PageHead, StatusBadge } from "@/features/admin/components/admin-ui";
-import { useConfirm } from "@/features/admin/components/confirm";
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
 
 const DECISIONS: Array<[ModerationDecision, string, string]> = [

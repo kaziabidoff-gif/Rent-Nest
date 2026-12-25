@@ -8,7 +8,7 @@ import {
   type Audience,
 } from "@/features/admin/admin.api";
 import { Feedback, PageHead, Segmented } from "@/features/admin/components/admin-ui";
-import { useConfirm } from "@/features/admin/components/confirm";
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
 
 type Mode = "audience" | "users";

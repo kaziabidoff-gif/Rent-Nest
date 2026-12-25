@@ -100,7 +100,6 @@ export function createAdminService(
         bookings,
         payments,
         openReports,
-        openCancellations,
         flaggedReviews,
         recentDecisions,
       ] = await Promise.all([
@@ -126,7 +125,6 @@ export function createAdminService(
         database.booking.count(),
         database.payment.count(),
         database.reviewReport.count({ where: { status: ReviewReportStatus.OPEN } }),
-        database.bookingCancellation.count({ where: { status: "REQUESTED" } }),
         database.review.count({
           where: { moderationStatus: ReviewModerationStatus.PENDING_REVIEW, deletedAt: null },
         }),
@@ -156,7 +154,6 @@ export function createAdminService(
         bookings,
         payments,
         openReports,
-        openCancellations,
         flaggedReviews,
         recentDecisions,
       };

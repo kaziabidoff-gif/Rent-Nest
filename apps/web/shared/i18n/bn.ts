@@ -95,7 +95,6 @@ export const bn: Dictionary = {
   "card.requests": "অপেক্ষমাণ অনুরোধ",
   "card.today": "আজকের চেক-ইন ও আয়োজন",
   "card.earnings": "এই মাসের আয়",
-  "card.views": "লিস্টিং ভিউ",
   "card.rating": "রেটিং",
   "card.tip": "হোস্ট টিপস",
   "card.soon": "শীঘ্রই আসছে",
@@ -115,6 +114,10 @@ export const bn: Dictionary = {
 
   "state.error": "কিছু একটা সমস্যা হয়েছে।",
   "state.retry": "আবার চেষ্টা করুন",
+  "dialog.confirm": "নিশ্চিত করুন",
+  "dialog.back": "ফিরে যান",
+  "visit.noHours": "মালিক এখনও পরিদর্শনের সময় ঠিক করেননি।",
+  "visit.messageOwner": "মালিককে বার্তা দিন",
   "state.adminClear": "সব কাজ শেষ। এবার এক কাপ চা হয়ে যাক।",
 
   "lang.switch": "English",

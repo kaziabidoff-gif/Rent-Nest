@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import Link from "next/link";
 import { AdminState, AdminPanel, Empty, date, Status } from "./admin-operations-parts";
 import { useAdminData } from "./use-admin-operations-data";
@@ -36,9 +37,10 @@ type ReportsData = {
 };
 export function AdminReports() {
   const state = useAdminData<ReportsData>("/reports");
+  const confirm = useConfirm();
   async function decide(id: string, decision: "RESOLVED" | "DISMISSED") {
-    if (!window.confirm(decision === "RESOLVED" ? "Resolve this report?" : "Dismiss this report?"))
-      return;
+    const title = decision === "RESOLVED" ? "Resolve this report?" : "Dismiss this report?";
+    if (!(await confirm({ title }))) return;
     try {
       await state.request(`/reports/${id}`, {
         method: "PATCH",
@@ -101,7 +103,7 @@ export function AdminReports() {
               <Empty />
             )}
           </AdminPanel>
-          <AdminPanel title="Booking cancellation requests">
+          <AdminPanel title="Cancelled bookings">
             {state.data.cancellations.length ? (
               state.data.cancellations.map((cancellation) => (
                 <article className="aops-record" key={cancellation.id}>
@@ -113,12 +115,9 @@ export function AdminReports() {
                   </div>
                   <p>{cancellation.reason || "No reason supplied."}</p>
                   <small>
-                    Requested by {cancellation.requester.email} · {date(cancellation.requestedAt)}
+                    Guest {cancellation.booking.customer.email} · Cancelled by{" "}
+                    {cancellation.requester.email} · {date(cancellation.requestedAt)}
                   </small>
-                  <p className="aops-hint">
-                    Cancellation decisions are handled by the booking workflow and authorized
-                    booking participants.
-                  </p>
                 </article>
               ))
             ) : (

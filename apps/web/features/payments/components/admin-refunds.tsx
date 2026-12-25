@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsk } from "@/shared/ui/confirm/confirm-box";
 import { formatDate } from "@/features/admin/admin.api";
 import { Feedback, LoadState, PageHead } from "@/features/admin/components/admin-ui";
 import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
@@ -10,12 +11,16 @@ import { TestModeNote } from "./test-mode-note";
 export function AdminRefunds() {
   const refunds = useAdminData("refunds", refundsAdminApi.list);
   const action = useAdminAction();
+  const ask = useAsk();
 
   async function mark(refund: Refund) {
-    const note = window.prompt(
-      `How was ${refund.currency} ${refund.amount} sent back to ${refund.guest.name}?`,
-    );
-    if (!note?.trim()) return;
+    const note = await ask({
+      title: "Mark as refunded",
+      label: `How was ${refund.currency} ${refund.amount} sent back to ${refund.guest.name}?`,
+      required: true,
+      confirmLabel: "Mark as refunded",
+    });
+    if (!note) return;
     await action.run(
       (token) => refundsAdminApi.markRefunded(token, refund.id, note),
       "Marked as refunded.",

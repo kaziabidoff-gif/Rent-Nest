@@ -75,3 +75,9 @@
     flex-direction: column;
   }
 }
+.f4-bell-title a,
+.notifications-list h2 a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

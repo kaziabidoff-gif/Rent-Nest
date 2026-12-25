@@ -30,7 +30,10 @@ export async function NeighbourhoodCard({ listingId }: { listingId: string }) {
           {COPY.title} <span className="muted">· within 1 km</span>
         </h2>
         {insights?.status === "ok" && (
-          <Link className="button" href={`/map?listing=${encodeURIComponent(listingId)}`}>
+          <Link
+            className="button"
+            href={`/listings?view=map&listing=${encodeURIComponent(listingId)}`}
+          >
             View on map
           </Link>
         )}

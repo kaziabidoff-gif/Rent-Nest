@@ -2,6 +2,7 @@
 
 import { messagesApi } from "@/features/messages/messages.api";
 import { useUser } from "@clerk/nextjs";
+import { loadUpcomingCount } from "@/features/bookings/upcoming";
 import { getFavourites } from "@/features/favourites/favourites.api";
 import { feature4Api } from "@/features/notifications/notifications.api";
 import { useT } from "@/shared/i18n/provider";
@@ -33,6 +34,7 @@ const loadMessages = (token: string) =>
 function CustomerCards() {
   const { t } = useT();
   const saved = useCardValue(loadSaved);
+  const upcoming = useCardValue(loadUpcomingCount);
   const unread = useCardValue(loadUnread);
   const messages = useCardValue(loadMessages);
   const nearby = useNearby();
@@ -62,10 +64,17 @@ function CustomerCards() {
         label={t("card.nearby")}
         state={nearby.status}
         value={nearby.listings.length}
-        href="/map"
+        href="/listings?view=map"
         onRetry={nearby.retry}
       />
-      <StatCard icon="ticket" label={t("card.bookings")} state="soon" />
+      <StatCard
+        icon="ticket"
+        label={t("card.bookings")}
+        state={upcoming.state}
+        value={upcoming.value}
+        href="/dashboard/bookings"
+        onRetry={upcoming.retry}
+      />
       <StatCard
         icon="message"
         label={t("card.messages")}

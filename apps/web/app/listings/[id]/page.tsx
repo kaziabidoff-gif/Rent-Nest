@@ -21,6 +21,7 @@ import {
   NeighbourhoodCard,
   NeighbourhoodSkeleton,
 } from "@/features/neighbourhood/components/neighbourhood-card";
+import { LongTermFactsPanel } from "@/features/long-term/components/long-term-facts-panel";
 import { LongTermActions } from "@/features/long-term/components/long-term-actions";
 import { ExtraChargeList } from "@/features/venues/components/extra-charge-list";
 import { ShortTermFacts, ShortTermRules } from "@/features/venues/components/short-term-facts";
@@ -98,6 +99,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             {!experience && <p className="muted">{listing.address}</p>}
           </div>
           {details && <ShortTermFacts details={details} />}
+          {listing.longTermDetails && <LongTermFactsPanel details={listing.longTermDetails} />}
           {experience ? (
             <div className="panel" style={{ marginTop: 20 }}>
               <ExperienceDetailsView details={experience} />
@@ -112,7 +114,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                   ))}
                 </ul>
               ) : (
-                <p className="muted">Details from the provider are coming soon.</p>
+                <p className="muted">The host has not added any yet.</p>
               )}
             </div>
           )}

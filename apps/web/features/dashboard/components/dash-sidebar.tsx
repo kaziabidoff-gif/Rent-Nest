@@ -8,7 +8,7 @@ import type { Mode } from "@/shared/mode";
 import { useUnreadMessages } from "@/features/messages/use-unread-messages";
 import { Icon } from "@/shared/ui/icons/icon";
 import { useSlidingIndicator } from "@/shared/ui/motion/use-sliding-indicator";
-import type { DashTab, SideGroup } from "./dash-tabs";
+import { isActiveTab, type DashTab, type SideGroup } from "./dash-tabs";
 import { useSidebarCollapsed } from "./use-sidebar-state";
 import "./dash-sidebar.css";
 
@@ -32,10 +32,6 @@ export function DashSidebar({ mode, tabs }: { mode: Mode; tabs: DashTab[] }) {
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const unread = useUnreadMessages(true, pathname)[mode === "host" ? "host" : "guest"];
   const ref = useSlidingIndicator<HTMLElement>([pathname, collapsed]);
-  const isActive = (tab: DashTab) =>
-    tab.exact
-      ? pathname === tab.href
-      : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
   const groups = GROUP_ORDER.map((group) => ({
     group,
     items: tabs.filter((tab) => tab.group === group),
@@ -66,7 +62,7 @@ export function DashSidebar({ mode, tabs }: { mode: Mode; tabs: DashTab[] }) {
                 key={tab.href}
                 href={tab.href}
                 className="side-link"
-                aria-current={isActive(tab) ? "page" : undefined}
+                aria-current={isActiveTab(tab, pathname) ? "page" : undefined}
                 title={t(tab.label)}
               >
                 <Icon name={tab.icon} size={20} />

@@ -432,20 +432,3 @@ footer {
     font-size: 2rem;
   }
 }
-.match-form {
-  align-items: stretch;
-  flex-wrap: wrap;
-}
-.match-form input,
-.match-form select {
-  min-width: 200px;
-}
-.match-form .button {
-  min-height: 46px;
-}
-@media (max-width: 750px) {
-  .match-form input,
-  .match-form select {
-    width: 100%;
-  }
-}

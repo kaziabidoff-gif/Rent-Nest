@@ -40,10 +40,22 @@ export const SORT_LABELS: Record<string, string> = {
   price_desc: "Price: high to low",
 };
 
+export const TRAVEL_MODES = {
+  DRIVE: "Driving",
+  TRANSIT: "Transit",
+  WALK: "Walking",
+  BICYCLE: "Cycling",
+} as const;
+export type TravelMode = keyof typeof TRAVEL_MODES;
+/** "Show me homes near this place", which ranks results by journey time. */
+export type Commute = { to: string; by: TravelMode };
+
 export type NormalizedSearch = {
   single: Partial<Record<(typeof SINGLE_FILTERS)[number], string>>;
   multi: Record<(typeof MULTI_FILTERS)[number], string[]>;
   page: number;
+  view: "list" | "map";
+  commute: Commute | null;
 };
 
 function values(value: string | string[] | undefined): string[] {
@@ -66,7 +78,29 @@ export function normalizeSearch(params: RawSearchParams): NormalizedSearch {
   }
   const multi = { category: values(params.category), amenities: values(params.amenities) };
   const page = Number(values(params.page)[0] ?? "1");
-  return { single, multi, page: Number.isInteger(page) && page > 0 ? page : 1 };
+  return {
+    single,
+    multi,
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    view: values(params.view)[0] === "map" ? "map" : "list",
+    commute: readCommute(params),
+  };
+}
+
+function readCommute(params: RawSearchParams): Commute | null {
+  // Not split on commas: an address is full of them.
+  const to = [params.commute].flat()[0]?.trim();
+  if (!to || to.length < 2) return null;
+  const by = [params.by].flat()[0] ?? "";
+  return { to, by: by in TRAVEL_MODES ? (by as TravelMode) : "DRIVE" };
+}
+
+/** The same search, shown as a list or on the map. */
+export function viewHref(search: NormalizedSearch, view: NormalizedSearch["view"]): string {
+  const query = new URLSearchParams(toQueryString(search, 1));
+  if (view === "map") query.set("view", "map");
+  const text = query.toString();
+  return text ? `/listings?${text}` : "/listings";
 }
 
 /** Query string for the API (and for links), optionally overriding the page. */

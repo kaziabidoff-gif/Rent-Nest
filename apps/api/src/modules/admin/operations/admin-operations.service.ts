@@ -95,9 +95,10 @@ export async function listAdminReports() {
         reporter: { select: { email: true } },
       },
     }),
+    // Cancelling finishes at once, so there is nothing to decide: this is the record of what was cancelled.
     prisma.bookingCancellation.findMany({
-      where: { status: "REQUESTED" },
-      orderBy: { requestedAt: "asc" },
+      where: { status: "COMPLETED" },
+      orderBy: { requestedAt: "desc" },
       take: 200,
       include: {
         booking: {

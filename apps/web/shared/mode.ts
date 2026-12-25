@@ -10,7 +10,7 @@ const MODE_EVENT = "rn:mode-changed";
 export const CUSTOMER_HOME = "/dashboard";
 export const HOST_HOME = "/host";
 export const HOST_APPLY = "/host/apply";
-export const HOST_PREFIXES = ["/host"];
+export const HOST_PREFIXES = ["/host", "/provider"];
 
 function matches(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

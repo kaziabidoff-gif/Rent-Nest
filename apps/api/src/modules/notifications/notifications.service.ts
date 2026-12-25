@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "../../core/db";
 import { isUuid } from "../../core/uuid";
 import { ListingServiceError } from "../../core/errors";
+import { withPaths } from "./notifications.links";
 
 export const MAX_NOTIFICATIONS_RETURNED = 50;
 
@@ -27,7 +28,7 @@ export function createNotificationsService(database: PrismaClient = prisma) {
         }),
         database.notification.count({ where: { userId, isRead: false } }),
       ]);
-      return { notifications, unread };
+      return { notifications: await withPaths(database, userId, notifications), unread };
     },
 
     async markRead(userId: string, notificationId: string) {

@@ -22,6 +22,7 @@ import { LanguageSwitch } from "./language-switch";
 import { MobileSheet } from "./mobile-sheet";
 import { ThemeToggle } from "./theme-toggle";
 import { useAppUser, useUnreadCount } from "./use-app-user";
+import { useNavPlace } from "./use-nav-place";
 import { InboxButton } from "@/features/messages/components/inbox-button";
 import { useUnreadMessages } from "@/features/messages/use-unread-messages";
 
@@ -29,12 +30,12 @@ type NavItem = { href: string; label: DictKey };
 
 const SIGNED_OUT_NAV: NavItem[] = [
   { href: "/listings", label: "nav.explore" },
-  { href: "/map", label: "nav.map" },
+  { href: "/listings?view=map", label: "nav.map" },
   { href: "/about", label: "nav.about" },
 ];
 const CUSTOMER_NAV: NavItem[] = [
   { href: "/listings", label: "nav.explore" },
-  { href: "/map", label: "nav.map" },
+  { href: "/listings?view=map", label: "nav.map" },
   { href: "/dashboard/saved", label: "nav.saved" },
 ];
 const HOST_NAV: NavItem[] = [
@@ -55,6 +56,7 @@ function isActive(pathname: string, href: string) {
 export function SiteHeader() {
   const { t } = useT();
   const pathname = usePathname();
+  const place = useNavPlace();
   const router = useRouter();
   const { authLoaded, isSignedIn, user, appUser, status, error } = useAppUser();
   const hostStatus = appUser?.hostStatus ?? "NONE";
@@ -118,7 +120,7 @@ export function SiteHeader() {
         <Link
           key={item.href}
           href={item.href}
-          aria-current={isActive(pathname, item.href) ? "page" : undefined}
+          aria-current={isActive(place, item.href) ? "page" : undefined}
         >
           {t(item.label)}
         </Link>

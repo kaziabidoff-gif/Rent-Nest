@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { adminApi, fullName, type AdminUserSummary } from "@/features/admin/admin.api";
 import { Feedback, LoadState, PageHead } from "@/features/admin/components/admin-ui";
-import { useConfirm } from "@/features/admin/components/confirm";
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
 
 /** Admin team: who holds ADMIN, with grant and remove through the existing roles endpoint. The API protects the last admin. */

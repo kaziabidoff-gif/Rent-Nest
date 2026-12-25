@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -34,6 +35,7 @@ type Props = {
 
 export function AiDescriptionAssistant({ form, onGenerated }: Props) {
   const { getToken } = useAuth();
+  const confirm = useConfirm();
   const [highlights, setHighlights] = useState("");
   const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>("en-US");
   const [tone, setTone] = useState<DescriptionTone>("professional");
@@ -125,7 +127,10 @@ export function AiDescriptionAssistant({ form, onGenerated }: Props) {
     if (
       description &&
       form.description !== lastGeneratedRef.current &&
-      !window.confirm("Replace the current description with an AI-generated one?")
+      !(await confirm({
+        title: "Replace the current description with an AI-generated one?",
+        confirmLabel: "Replace",
+      }))
     )
       return;
     setGenerating(true);

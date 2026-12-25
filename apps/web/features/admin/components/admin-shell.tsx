@@ -8,7 +8,6 @@ import { ThemeToggle } from "@/features/shell/theme-toggle";
 import { adminApi, fullName } from "../admin.api";
 import { useT } from "@/shared/i18n/provider";
 import { homeForMode, useStoredMode } from "@/shared/mode";
-import { ConfirmProvider } from "./confirm";
 import { useAdminData } from "./use-admin-data";
 
 type NavEntry = { href: string; label: string; soon?: boolean };
@@ -149,9 +148,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <main className="admin-main">
-          <ConfirmProvider>{children}</ConfirmProvider>
-        </main>
+        <main className="admin-main">{children}</main>
       </div>
     </div>
   );

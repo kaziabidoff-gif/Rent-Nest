@@ -1,3 +1,4 @@
+import { ConfirmProvider } from "@/shared/ui/confirm/confirm-box";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Hind_Siliguri, Plus_Jakarta_Sans } from "next/font/google";
@@ -64,7 +65,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <I18nProvider lang={lang} dict={getDictionary(lang)}>
             <AppUserProvider>
               <FavouritesProvider>
-                <SiteChrome>{children}</SiteChrome>
+                <ConfirmProvider>
+                  <SiteChrome>{children}</SiteChrome>
+                </ConfirmProvider>
               </FavouritesProvider>
             </AppUserProvider>
             <AiChatbotWidget />

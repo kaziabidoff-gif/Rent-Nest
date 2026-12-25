@@ -81,7 +81,7 @@ export default async function Home() {
           <div className="landing-map ui-card glass-frost hydro hydro-sheer hydro-br">
             <div className="landing-map-head">
               <strong>{t("landing.map.title")}</strong>
-              <Link href="/map">{t("landing.map.open")} →</Link>
+              <Link href="/listings?view=map">{t("landing.map.open")} →</Link>
             </div>
             <LandingMap />
           </div>

@@ -8,6 +8,7 @@ import { modeForPath } from "@/shared/mode";
 import { Icon, type IconName } from "@/shared/ui/icons/icon";
 import { useSlidingIndicator } from "@/shared/ui/motion/use-sliding-indicator";
 import { useAppUser } from "./use-app-user";
+import { useNavPlace } from "./use-nav-place";
 import { useUnreadMessages } from "@/features/messages/use-unread-messages";
 
 type Tab = { href: string; label: DictKey; icon: IconName; highlight?: boolean };
@@ -16,14 +17,14 @@ const INBOX = "/dashboard/inbox";
 const CUSTOMER_TABS: Tab[] = [
   { href: "/listings", label: "nav.explore", icon: "search" },
   { href: "/dashboard/bookings", label: "tab.bookings", icon: "ticket" },
-  { href: "/map", label: "nav.map", icon: "map", highlight: true },
+  { href: "/listings?view=map", label: "nav.map", icon: "map", highlight: true },
   { href: INBOX, label: "tab.inbox", icon: "inbox" },
   { href: "/profile", label: "tab.profile", icon: "user" },
 ];
 const GUEST_TABS: Tab[] = [
   { href: "/", label: "nav.home", icon: "home" },
   { href: "/listings", label: "nav.explore", icon: "search" },
-  { href: "/map", label: "nav.map", icon: "map" },
+  { href: "/listings?view=map", label: "nav.map", icon: "map" },
   { href: "/sign-in", label: "nav.signIn", icon: "user" },
 ];
 
@@ -31,6 +32,7 @@ const GUEST_TABS: Tab[] = [
 export function BottomTabs() {
   const { t } = useT();
   const pathname = usePathname();
+  const place = useNavPlace();
   const { isSignedIn, status } = useAppUser();
   const unread = useUnreadMessages(isSignedIn && status === "ready", pathname).total;
   // Host pages have their own section navigation, so the customer tab bar would be wrong there.
@@ -40,8 +42,8 @@ export function BottomTabs() {
   const current = tabs
     .filter((tab) =>
       tab.href === "/" || tab.href === "/dashboard"
-        ? pathname === tab.href
-        : pathname === tab.href || pathname.startsWith(`${tab.href}/`),
+        ? place === tab.href
+        : place === tab.href || place.startsWith(`${tab.href}/`),
     )
     .sort((a, b) => b.href.length - a.href.length)[0];
   return (

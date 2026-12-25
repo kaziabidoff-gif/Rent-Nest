@@ -25,7 +25,7 @@ export function NearbyPanel({ ownListings }: { ownListings?: Listing[] }) {
   const { center } = useNearby();
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const fullHref = `/map?lat=${center.lat.toFixed(5)}&lng=${center.lng.toFixed(5)}`;
+  const fullHref = `/listings?view=map&lat=${center.lat.toFixed(5)}&lng=${center.lng.toFixed(5)}`;
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape" && expanded) setExpanded(false);
   };

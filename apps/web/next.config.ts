@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/favourites", destination: "/dashboard/saved", permanent: true },
       { source: "/dashboard/listings", destination: "/host/listings", permanent: true },
+      // The map and commute matching are part of search now. Extra query values are passed on.
+      { source: "/map", destination: "/listings?view=map", permanent: true },
+      { source: "/matching", destination: "/listings?type=LONG_TERM", permanent: true },
       { source: "/admin/providers", destination: "/admin/hosts", permanent: true },
       { source: "/provider/venues", destination: "/host/venues", permanent: true },
       { source: "/provider/venues/:path*", destination: "/host/venues/:path*", permanent: true },

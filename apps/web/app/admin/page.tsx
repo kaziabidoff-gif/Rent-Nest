@@ -176,10 +176,10 @@ export default function AdminOverviewPage() {
           onRetry={overview.reload}
         />
         <Card
-          label="Open reports & cancellations"
+          label="Open reports"
           href="/admin/disputes"
           urgent
-          value={data ? data.openReports + data.openCancellations : undefined}
+          value={data?.openReports}
           loading={overview.loading}
           error={Boolean(overview.error)}
           onRetry={overview.reload}

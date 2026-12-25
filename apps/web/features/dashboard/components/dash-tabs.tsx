@@ -17,19 +17,25 @@ export type DashTab = {
   exact?: boolean;
 };
 
+/** A single item under /provider belongs to the same section as its list under /host. */
+export function isActiveTab(tab: DashTab, pathname: string) {
+  const path = pathname.replace(/^\/provider\//, "/host/");
+  return tab.exact ? path === tab.href : path === tab.href || path.startsWith(`${tab.href}/`);
+}
+
 /** Section tabs under the greeting. Wraps its own scroller so the page never scrolls sideways. */
 export function DashTabs({ tabs }: { tabs: DashTab[] }) {
   const { t } = useT();
   const pathname = usePathname();
-  const isActive = (tab: DashTab) =>
-    tab.exact
-      ? pathname === tab.href
-      : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
   const ref = useSlidingIndicator<HTMLElement>([pathname]);
   return (
     <nav ref={ref} className="dash-tabs glass slide-nav" aria-label={t("tab.sections")}>
       {tabs.map((tab) => (
-        <Link key={tab.href} href={tab.href} aria-current={isActive(tab) ? "page" : undefined}>
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={isActiveTab(tab, pathname) ? "page" : undefined}
+        >
           {t(tab.label)}
         </Link>
       ))}

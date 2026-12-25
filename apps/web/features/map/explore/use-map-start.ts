@@ -5,6 +5,7 @@ import { getMapListings } from "../map.api";
 import { hasCoordinates, type FlyTarget } from "./map-search-parts";
 
 type Start = {
+  filters: string;
   setListings: (update: Listing[] | ((current: Listing[]) => Listing[])) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: boolean) => void;
@@ -18,6 +19,7 @@ type Start = {
  * or else the visitor's own position. Every function passed in must keep the same identity.
  */
 export function useMapStart({
+  filters,
   setListings,
   setLoading,
   setError,
@@ -37,12 +39,12 @@ export function useMapStart({
       Number.isFinite(Number(params.get("lng"))) && params.has("lng")
         ? Number(params.get("lng"))
         : null;
-    getMapListings()
+    getMapListings(filters)
       .then(setListings)
       .catch(() => setError(true))
       .finally(() => setLoading(false));
     if (deepLinkId) {
-      // /map?listing=<id>: select that listing, fly to it and open its 1 km area.
+      // ?listing=<id>: select that listing, fly to it and open its 1 km area.
       getListing(deepLinkId)
         .then((found) => {
           if (!found) return;
@@ -58,7 +60,7 @@ export function useMapStart({
         })
         .catch(() => undefined);
     } else if (urlLat !== null && urlLng !== null) {
-      // /map?lat=…&lng=… (from "Open full map" on a dashboard): start at that position.
+      // ?lat=…&lng=… (from "Open full map" on a dashboard): start at that position.
       setTimeout(() => flyAndSearch([urlLat, urlLng], 14), 0);
     } else {
       navigator.geolocation?.getCurrentPosition(
@@ -67,5 +69,5 @@ export function useMapStart({
         { timeout: 5000 },
       );
     }
-  }, [flyAndSearch, setListings, setLoading, setError, onOpenListing, onFocus]);
+  }, [filters, flyAndSearch, setListings, setLoading, setError, onOpenListing, onFocus]);
 }

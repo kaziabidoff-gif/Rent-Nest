@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsk } from "@/shared/ui/confirm/confirm-box";
 import { AdminState, AdminPanel, Empty, money, date, Status } from "./admin-operations-parts";
 import { useAdminData } from "./use-admin-operations-data";
 
@@ -36,9 +37,18 @@ type ContentData = {
 };
 export function AdminContent() {
   const state = useAdminData<ContentData>("/content");
+  const ask = useAsk();
   async function decide(id: string, decision: "APPROVE" | "REJECT") {
     const reason =
-      decision === "REJECT" ? (window.prompt("Reason for rejection (optional):") ?? "") : "";
+      decision === "REJECT"
+        ? await ask({
+            title: "Reject this?",
+            label: "Reason (optional)",
+            confirmLabel: "Reject",
+            danger: true,
+          })
+        : "";
+    if (reason === null) return;
     try {
       await state.request(`/content/${id}`, {
         method: "PATCH",

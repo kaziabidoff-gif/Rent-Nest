@@ -79,6 +79,11 @@ export function Feature4NotificationsBell({ unread }: { unread: number }) {
     }
   }
 
+  function openFrom(item: AppNotification) {
+    setOpenFor(null);
+    if (!item.isRead) void run((token) => feature4Api.markRead(token, item.id));
+  }
+
   function toggle() {
     if (open) {
       setOpenFor(null);
@@ -157,7 +162,13 @@ export function Feature4NotificationsBell({ unread }: { unread: number }) {
                 <li key={item.id} className={item.isRead ? undefined : "is-unread"}>
                   <p className="f4-bell-title">
                     {!item.isRead && <span className="sr-only">{s.unread}: </span>}
-                    {item.title}
+                    {item.path ? (
+                      <Link href={item.path} onClick={() => openFrom(item)}>
+                        {item.title}
+                      </Link>
+                    ) : (
+                      item.title
+                    )}
                   </p>
                   <p>{item.message}</p>
                   <div className="f4-bell-meta">

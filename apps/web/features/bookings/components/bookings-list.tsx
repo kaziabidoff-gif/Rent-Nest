@@ -1,4 +1,5 @@
 "use client";
+import { useAsk } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -18,10 +19,10 @@ type Booking = {
   listing: { id: string; title: string; city: string; area: string | null; listingType: string };
   payment: { paid: string; refund: string | null } | null;
 };
-function cancelQuestion(booking: Booking) {
+function cancelTerms(booking: Booking) {
   return booking.payment
-    ? "Cancel this booking? More than 24 hours before the start you get everything back. Within the last 24 hours, you get 75% back. This was a test payment, so no real money moves."
-    : "Cancel this booking? You have not paid, so there is no fee or refund.";
+    ? "More than 24 hours before the start you get everything back. Within the last 24 hours, you get 75% back. This was a test payment, so no real money moves."
+    : "You have not paid, so there is no fee or refund.";
 }
 function statusLabel(status: string) {
   return status.replaceAll("_", " ");
@@ -35,6 +36,7 @@ export function BookingsList({ provider = false }: { provider?: boolean }) {
   const [items, setItems] = useState<Booking[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const ask = useAsk();
   const load = useCallback(async () => {
     const token = await getToken();
     if (!token) throw new Error("Your session has expired. Sign in again.");
@@ -73,8 +75,15 @@ export function BookingsList({ provider = false }: { provider?: boolean }) {
     }
   }
   async function cancel(booking: Booking) {
-    if (!window.confirm(cancelQuestion(booking))) return;
-    const reason = window.prompt("Optional cancellation reason:") ?? "";
+    const reason = await ask({
+      title: "Cancel this booking?",
+      message: cancelTerms(booking),
+      label: "Reason (optional)",
+      confirmLabel: "Cancel booking",
+      cancelLabel: "Keep booking",
+      danger: true,
+    });
+    if (reason === null) return;
     setBusy(booking.id);
     setError("");
     try {
@@ -94,10 +103,16 @@ export function BookingsList({ provider = false }: { provider?: boolean }) {
     }
   }
   async function cancelAsHost(booking: Booking) {
-    const reason = window.prompt(
-      "Cancel this booking? The guest gets everything back. Tell them why:",
-    );
-    if (!reason?.trim()) return;
+    const reason = await ask({
+      title: "Cancel this booking?",
+      message: "The guest gets everything back.",
+      label: "Tell the guest why",
+      required: true,
+      confirmLabel: "Cancel booking",
+      cancelLabel: "Keep booking",
+      danger: true,
+    });
+    if (!reason) return;
     setBusy(booking.id);
     setError("");
     try {

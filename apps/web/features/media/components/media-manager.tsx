@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import { useRef, useState, type DragEvent } from "react";
 import {
@@ -31,6 +32,7 @@ type Props = {
 
 export function MediaManager({ listingId, media, editable, onMediaChange }: Props) {
   const { getToken } = useAuth();
+  const confirm = useConfirm();
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -161,9 +163,12 @@ export function MediaManager({ listingId, media, editable, onMediaChange }: Prop
 
   async function remove(item: ListingMediaItem) {
     if (
-      !window.confirm(
-        `Delete this ${item.mediaType === "VIDEO" ? "video" : "photo"}? This cannot be undone.`,
-      )
+      !(await confirm({
+        title: `Delete this ${item.mediaType === "VIDEO" ? "video" : "photo"}?`,
+        message: "This cannot be undone.",
+        confirmLabel: "Delete",
+        danger: true,
+      }))
     )
       return;
     setBusy(true);

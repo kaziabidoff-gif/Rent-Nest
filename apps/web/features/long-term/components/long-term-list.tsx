@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import { ListingRow } from "@/features/listings/components/listing-row";
 /** The host's long-term homes: list first, with the form on its own page (audit P2). */
 export function LongTermList({ saved }: { saved?: string }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const confirm = useConfirm();
   const [listings, setListings] = useState<Listing[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [submittingId, setSubmittingId] = useState<string | null>(null);
@@ -34,9 +36,11 @@ export function LongTermList({ saved }: { saved?: string }) {
 
   async function submitForReview(listing: Listing) {
     if (
-      !window.confirm(
-        `Submit "${listing.title}" for review? You won't be able to edit it while an admin reviews it.`,
-      )
+      !(await confirm({
+        title: `Submit "${listing.title}" for review?`,
+        message: "You won't be able to edit it while an admin reviews it.",
+        confirmLabel: "Submit for review",
+      }))
     )
       return;
     setSubmittingId(listing.id);

@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
 import { ApiError } from "@/shared/api/client";
@@ -22,11 +23,15 @@ export function ArchiveButton({
 }: ArchiveButtonProps) {
   const { getToken } = useAuth();
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
 
   async function archive() {
-    const confirmed = window.confirm(
-      `Archive "${listing.title}"? It will be removed from search and can no longer be edited.`,
-    );
+    const confirmed = await confirm({
+      title: `Archive "${listing.title}"?`,
+      message: "It will be removed from search and can no longer be edited.",
+      confirmLabel: "Archive",
+      danger: true,
+    });
     if (!confirmed) return;
     setBusy(true);
     try {

@@ -1,7 +1,12 @@
 import Link from "next/link";
 import type { Amenity, ShortTermCategory } from "../../listings/listings.types";
 import { CATEGORY_LABELS } from "../../listings/listing-format";
-import { SORT_LABELS, activeDrawerFilterCount, type NormalizedSearch } from "../listing-search";
+import {
+  SORT_LABELS,
+  TRAVEL_MODES,
+  activeDrawerFilterCount,
+  type NormalizedSearch,
+} from "../listing-search";
 
 const CATEGORIES = Object.entries(CATEGORY_LABELS) as Array<[ShortTermCategory, string]>;
 
@@ -63,10 +68,32 @@ export function SearchFilters({
             </option>
           ))}
         </select>
+        <label className="visually-hidden" htmlFor="filter-commute">
+          Commute to
+        </label>
+        <input
+          id="filter-commute"
+          className="commute-input"
+          name="commute"
+          defaultValue={search.commute?.to}
+          placeholder="Commute to: work or school address (homes for rent)"
+          maxLength={300}
+        />
+        <label className="visually-hidden" htmlFor="filter-by">
+          Travel by
+        </label>
+        <select id="filter-by" name="by" defaultValue={search.commute?.by ?? "DRIVE"}>
+          {Object.entries(TRAVEL_MODES).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
         <button className="button" type="submit">
           Search
         </button>
       </div>
+      {search.view === "map" && <input type="hidden" name="view" value="map" />}
 
       <details className="filter-drawer" open={drawerCount > 0}>
         <summary>
@@ -189,7 +216,10 @@ export function SearchFilters({
           <button className="button" type="submit">
             Apply filters
           </button>
-          <Link className="button secondary" href="/listings">
+          <Link
+            className="button secondary"
+            href={search.view === "map" ? "/listings?view=map" : "/listings"}
+          >
             Clear all
           </Link>
         </div>

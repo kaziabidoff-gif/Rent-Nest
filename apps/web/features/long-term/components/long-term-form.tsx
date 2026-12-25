@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,6 +88,7 @@ function toForm(listing: Listing): LongTermListingPayload {
 /** Create (no `listingId`) or edit one long-term listing on its own page. Photos and videos appear once a draft exists. */
 export function LongTermForm({ listingId }: { listingId?: string }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const confirm = useConfirm();
   const router = useRouter();
   const [listing, setListing] = useState<Listing | null>(null);
   const [form, setForm] = useState<LongTermListingPayload>(emptyForm);
@@ -150,9 +152,11 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
     const forReview = Boolean(editing) && submitter?.value === "review";
     if (
       forReview &&
-      !window.confirm(
-        "Submit this listing for review? You won't be able to edit it while an admin reviews it.",
-      )
+      !(await confirm({
+        title: "Submit this listing for review?",
+        message: "You won't be able to edit it while an admin reviews it.",
+        confirmLabel: "Submit for review",
+      }))
     )
       return;
     setSaving(true);

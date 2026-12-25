@@ -161,10 +161,10 @@ Nothing is saved until the host saves the listing.
 
 Listings appear as price pins on a map with a place search; hosts pick a location, and the public only sees an approximate one.
 
-**Open:** `/map`
+**Open:** `/listings?view=map`, the Map view of search (`/map` redirects there)
 
 **Read in order**
-1. `app/map/page.tsx`
+1. `app/listings/page.tsx`
 2. `web/map/explore/map-client.tsx`, then `web/map/explore/map-search.tsx`
 3. Its hooks: `web/map/explore/use-map-start.ts`, `web/map/explore/use-map-listings.ts`, `web/map/explore/use-location-search.ts`
 4. `web/map/map.api.ts`
@@ -192,7 +192,7 @@ The pins themselves come from the search feature (`getMapListings` calls the lis
 
 Shows food, shops, hospitals, schools and more near a listing, using OpenStreetMap.
 
-**Open:** any listing page, the "Neighbourhood" box; or the category buttons on `/map`
+**Open:** any listing page, the "Neighbourhood" box; or the category buttons on the map view of `/listings`
 
 **Read in order**
 1. `app/listings/[id]/page.tsx`
@@ -545,7 +545,7 @@ No table of its own; it reads published listings.
 | Test payments (SSLCommerz sandbox), described in [features/payments.md](features/payments.md) | `/checkout/[id]`, `/admin/refunds` | `api/payments/payments.routes.ts`, `api/payments/payments.checkout.ts`, `api/payments/payments.settlement.ts` | `apps/api/src/modules/payments/payments.rules.test.ts` |
 | Host earnings | `/host/earnings` | `api/earnings/earnings.service.ts` | `apps/api/src/modules/earnings/earnings.rules.test.ts` |
 | AI price coach | the listing forms | `api/price-coach/price-coach.service.ts`, `web/price-coach/ai-price-coach.tsx` | `apps/api/src/modules/price-coach/price-coach.service.test.ts` |
-| Commute matching | `/matching` | `api/matching/matching.routes.ts`, `web/matching/components/matching-form.tsx` | `apps/api/src/modules/matching/matching.google-routes.test.ts` |
+| Commute matching, a search filter | `/listings` ("Commute to") | `api/matching/matching.routes.ts`, `web/matching/components/commute-results.tsx` | `apps/api/src/modules/matching/matching.google-routes.test.ts` |
 
 ## Chat (guests and hosts)
 

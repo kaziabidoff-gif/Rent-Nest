@@ -1,4 +1,5 @@
 "use client";
+import { useAsk, useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { ensureApiUser } from "@/shared/api/auth-api";
@@ -32,6 +33,8 @@ async function body(response: Response) {
 
 export function ReviewModerationQueue() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const ask = useAsk();
+  const confirm = useConfirm();
   const [queue, setQueue] = useState<QueueData | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -65,16 +68,18 @@ export function ReviewModerationQueue() {
     }; // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken, isLoaded, isSignedIn]);
   async function decide(id: string, decision: "APPROVE" | "REJECT") {
-    if (
-      !window.confirm(
-        decision === "APPROVE"
-          ? "Approve and publish this review?"
-          : "Reject and hide this review?",
-      )
-    )
-      return;
-    const reason =
-      decision === "REJECT" ? (window.prompt("Reason for rejection (optional):") ?? "") : "";
+    let reason: string | null = "";
+    if (decision === "APPROVE") {
+      if (!(await confirm({ title: "Approve and publish this review?" }))) return;
+    } else {
+      reason = await ask({
+        title: "Reject and hide this review?",
+        label: "Reason (optional)",
+        confirmLabel: "Reject",
+        danger: true,
+      });
+    }
+    if (reason === null) return;
     setBusy(id);
     setError("");
     try {

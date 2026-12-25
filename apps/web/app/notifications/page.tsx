@@ -98,7 +98,15 @@ export default function NotificationsPage() {
         {mine?.items.map((item) => (
           <li key={item.id} className={item.isRead ? "" : "is-unread"}>
             <div>
-              <h2>{item.title}</h2>
+              <h2>
+                {item.path ? (
+                  <Link href={item.path} onClick={() => !item.isRead && void mark(item.id)}>
+                    {item.title}
+                  </Link>
+                ) : (
+                  item.title
+                )}
+              </h2>
               <p>{item.message}</p>
               <time className="muted">{formatDate(item.createdAt)}</time>
             </div>

@@ -225,6 +225,16 @@ export async function getListingReviews(
   };
 }
 
+/** The average over every published review of a host's listings. */
+export async function getHostRating(userId: string) {
+  const result = await prisma.review.aggregate({
+    where: { ...publicWhere, listing: { provider: { userId } } },
+    _avg: { rating: true },
+    _count: true,
+  });
+  return { averageRating: result._avg.rating, totalReviews: result._count };
+}
+
 export async function getReviewEligibility(user: BookingUser, listingId: string) {
   if (!user.roles.includes(UserRole.CUSTOMER))
     throw new ReviewError(403, "FORBIDDEN", "A customer account is required.");

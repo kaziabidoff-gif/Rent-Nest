@@ -1,0 +1,60 @@
+.confirm-box {
+  border: 0;
+  border-radius: 18px;
+  padding: 26px;
+  max-width: 460px;
+  width: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: var(--white);
+  color: var(--charcoal);
+  box-shadow: 0 20px 50px rgba(37, 42, 39, 0.3);
+}
+.confirm-box::backdrop {
+  background: rgba(37, 42, 39, 0.55);
+}
+.confirm-box h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+.confirm-box p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.confirm-box blockquote {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  background: var(--ivory);
+  border-left: 4px solid var(--forest);
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+.confirm-box label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+.confirm-box textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--charcoal);
+  resize: vertical;
+}
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.confirm-actions .button {
+  min-height: 44px;
+}
+.button.confirm-danger {
+  background: transparent;
+  color: var(--danger) !important;
+  border: 1px solid var(--danger);
+}

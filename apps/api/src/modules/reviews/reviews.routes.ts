@@ -13,6 +13,7 @@ import {
   decideReviewModeration,
   deleteReview,
   editReview,
+  getHostRating,
   getListingReviews,
   getReviewEligibility,
   listMyReviews,
@@ -91,6 +92,15 @@ router.get("/eligibility", requireBookingRole(UserRole.CUSTOMER), async (req, re
       success: true,
       data: await getReviewEligibility(res.locals.bookingUser as BookingUser, listingId),
     });
+  } catch (error) {
+    return sendError(res, error);
+  }
+});
+
+router.get("/host-rating", async (_req, res) => {
+  try {
+    const user = res.locals.bookingUser as BookingUser;
+    return res.json({ success: true, data: await getHostRating(user.id) });
   } catch (error) {
     return sendError(res, error);
   }
