@@ -18,6 +18,8 @@ const { createExperience, updateExperience } =
 const { parseCreateExperienceRequest, parseUpdateExperienceRequest } =
   await import("../src/modules/experiences/experiences.validation");
 const { createListingsService } = await import("../src/modules/listings/listings.service");
+const { createPublishedListingsService } =
+  await import("../src/modules/search/search.published-listings");
 type BookingUser = import("../src/modules/auth/auth.require-user").BookingUser;
 
 const run = randomUUID().slice(0, 8);
@@ -55,6 +57,7 @@ const admin = await prisma.user.create({
 const hostUser: BookingUser = { id: hostRow.id, roles: ["PROVIDER"], providerProfile: profile };
 const admins = createAdminService();
 const listings = createListingsService();
+const search = createPublishedListingsService();
 
 const body = {
   title: `Old Dhaka food walk ${run}`,
@@ -162,7 +165,7 @@ try {
     },
   );
   await check("search finds it by type", async () => {
-    const found = await listings.listPublishedListings({ type: "EXPERIENCE", q: run });
+    const found = await search.listPublishedListings({ type: "EXPERIENCE", q: run });
     assert.deepEqual(
       found.data.map((listing) => listing.id),
       [id],

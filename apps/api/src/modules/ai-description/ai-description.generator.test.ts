@@ -73,7 +73,8 @@ const geminiText = (text: string) =>
   );
 
 async function post(body: unknown, roles = ["PROVIDER"]) {
-  const { createListingsRouter } = await import("../listings/listings.routes");
+  const { createAiDescriptionRouter } = await import("./ai-description.routes");
+  const { createGenerationLimit } = await import("../listings/listings.generation-limit");
   const database = {
     user: {
       findUnique: async () => ({
@@ -90,7 +91,7 @@ async function post(body: unknown, roles = ["PROVIDER"]) {
     res.locals.clerkUserId = "clerk-user-1";
     next();
   };
-  const router = createListingsRouter(database, authenticate);
+  const router = createAiDescriptionRouter(database, authenticate, createGenerationLimit());
   return new Promise<{
     status: number;
     body: {

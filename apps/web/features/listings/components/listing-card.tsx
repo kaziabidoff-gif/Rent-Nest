@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/shared/ui/icons/icon";
-import { formatLocation, type Listing } from "../listings.api";
+import { formatLocation } from "../listing-format";
+import { type Listing } from "../listings.types";
 import {
   CATEGORY_LABELS,
   EXPERIENCE_CATEGORY_LABELS,

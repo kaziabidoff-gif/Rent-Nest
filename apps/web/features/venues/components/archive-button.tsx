@@ -2,7 +2,8 @@
 import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
 import { ApiError } from "@/shared/api/client";
-import { updateShortTermListing, type Listing } from "@/features/listings/listings.api";
+import { updateShortTermListing } from "../venues.api";
+import { type Listing } from "@/features/listings/listings.types";
 
 type ArchiveButtonProps = {
   listing: Pick<Listing, "id" | "title">;

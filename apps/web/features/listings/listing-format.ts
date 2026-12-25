@@ -1,13 +1,14 @@
-import type {
-  DurationUnit,
-  ExperienceCategory,
-  ExtraChargeType,
-  Listing,
-  ListingStatus,
-  ListingType,
-  PricingUnit,
-  ShortTermCategory,
-} from "./listings.api";
+import {
+  type ListingType,
+  type ListingStatus,
+  type ShortTermCategory,
+  type ExperienceCategory,
+  type PricingUnit,
+  type DurationUnit,
+  type ExtraChargeType,
+  type ListingMediaItem,
+  type Listing,
+} from "./listings.types";
 
 export const CATEGORY_LABELS: Record<ShortTermCategory, string> = {
   RESORT: "Resort",
@@ -135,4 +136,18 @@ export function shortPrice(
         ? "/person"
         : "";
   return `৳${text}${suffix}`;
+}
+
+/** Cover image for cards, popups and galleries: the flagged primary image, else the first image. */
+export function coverImageUrl(media: ListingMediaItem[] | undefined): string | null {
+  const list = media ?? [];
+  return (
+    list.find((m) => m.isPrimary && m.mediaType === "IMAGE")?.fileUrl ??
+    list.find((m) => m.mediaType === "IMAGE")?.fileUrl ??
+    null
+  );
+}
+
+export function formatLocation(listing: Pick<Listing, "area" | "city">): string {
+  return listing.area ? `${listing.area}, ${listing.city}` : listing.city;
 }

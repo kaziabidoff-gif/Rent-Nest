@@ -1,5 +1,5 @@
 import { apiRequest } from "@/shared/api/client";
-import type { Listing } from "../listings/listings.api";
+import { type Listing } from "../listings/listings.types";
 
 /** One saved listing from GET /api/v1/favourites. */
 export type FavouriteItem = { listingId: string; savedAt: string; listing: Listing };

@@ -6,7 +6,7 @@ import {
   getPriceCoachAdvice,
   type PriceCoachRequest,
   type PriceCoachResult,
-} from "../listings/listings.api";
+} from "./price-coach.api";
 import "./ai-price-coach.css";
 
 type Props = {

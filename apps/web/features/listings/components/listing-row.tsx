@@ -1,4 +1,4 @@
-import type { Listing, ListingStatus } from "../listings.api";
+import { type Listing, type ListingStatus } from "../listings.types";
 import { STATUS_LABELS } from "../listing-format";
 
 const HELP: Record<ListingStatus, string> = {

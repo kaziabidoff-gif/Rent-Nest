@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { ListingType } from "@/features/listings/listings.api";
+import { type ListingType } from "@/features/listings/listings.types";
 import {
   Feedback,
   LoadState,

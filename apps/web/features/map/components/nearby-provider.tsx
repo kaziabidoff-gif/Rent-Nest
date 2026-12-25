@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getMapListings, type Listing } from "@/features/listings/listings.api";
+import { getMapListings } from "../map.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { DHAKA, NEARBY_RADIUS_M, boundsAround, withinRadius } from "./geo";
 
 type Coords = { lat: number; lng: number };

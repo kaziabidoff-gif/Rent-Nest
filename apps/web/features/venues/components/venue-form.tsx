@@ -4,16 +4,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, type FieldIssue } from "@/shared/api/client";
 import { AiPriceCoach } from "@/features/price-coach/ai-price-coach";
+import { createShortTermListing, updateShortTermListing } from "../venues.api";
+import { getAmenities } from "@/features/listings/listings.api";
 import {
-  createShortTermListing,
-  getAmenities,
-  updateShortTermListing,
   type Amenity,
   type DurationUnit,
   type ExtraChargeType,
   type PricingUnit,
   type ShortTermCategory,
-} from "@/features/listings/listings.api";
+} from "@/features/listings/listings.types";
 import {
   CATEGORY_LABELS,
   CHARGE_TYPE_LABELS,

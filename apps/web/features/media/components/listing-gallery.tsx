@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ListingMediaItem } from "@/features/listings/listings.api";
+import { type ListingMediaItem } from "@/features/listings/listings.types";
 import "./media.css";
 
 /** Public photo & video gallery for the listing detail page; opens on the cover image. */

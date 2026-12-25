@@ -134,12 +134,12 @@ async function call(
   options: Options & { method: string; url: string; body?: unknown },
   env = setup(options),
 ) {
-  const { createListingsRouter } = await import("../listings/listings.routes");
+  const { createListingMediaRouter } = await import("./media.routes");
   const authenticate: RequestHandler = (_req, res, next) => {
     res.locals.clerkUserId = "clerk-user-1";
     next();
   };
-  const router = createListingsRouter(env.database, authenticate, env.storage);
+  const router = createListingMediaRouter(env.database, authenticate, env.storage);
   const result = await new Promise<{
     status: number;
     body: { success: boolean; data?: unknown; error?: { code: string } };

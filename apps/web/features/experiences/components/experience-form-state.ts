@@ -1,10 +1,7 @@
 /* Experience form: state shape and the mapping between listing, form state and API payload. */
-import {
-  coverImageUrl,
-  type ExperienceCategory,
-  type ExperiencePayload,
-  type Listing,
-} from "@/features/listings/listings.api";
+import { coverImageUrl } from "@/features/listings/listing-format";
+import { type ExperienceCategory, type Listing } from "@/features/listings/listings.types";
+import { type ExperiencePayload } from "../experiences.api";
 
 export type StepRow = { key: number; title: string; minutes: string; text: string };
 /** The API's text lists are edited as one item per line. */

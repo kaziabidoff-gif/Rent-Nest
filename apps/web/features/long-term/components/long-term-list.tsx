@@ -3,11 +3,8 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {
-  getMyListings,
-  submitLongTermListingForReview,
-  type Listing,
-} from "@/features/listings/listings.api";
+import { getMyListings, submitLongTermListingForReview } from "../long-term.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { formatMoney } from "@/features/listings/listing-format";
 import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states";
 import { ListingRow } from "@/features/listings/components/listing-row";

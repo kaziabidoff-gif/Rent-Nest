@@ -8,8 +8,8 @@ import {
   presignListingMedia,
   reorderListingMedia,
   uploadFileToStorage,
-  type ListingMediaItem,
-} from "@/features/listings/listings.api";
+} from "../media.api";
+import { type ListingMediaItem } from "@/features/listings/listings.types";
 import {
   ACCEPT,
   RULES,

@@ -3,12 +3,8 @@ import { useAuth } from "@clerk/nextjs";
 import { useRef, useState, type FormEvent } from "react";
 import { ApiError, type FieldIssue } from "@/shared/api/client";
 import { LocationPicker } from "@/features/map/components/location-picker";
-import {
-  createExperience,
-  updateExperience,
-  type ExperienceCategory,
-  type Listing,
-} from "@/features/listings/listings.api";
+import { createExperience, updateExperience } from "../experiences.api";
+import { type ExperienceCategory, type Listing } from "@/features/listings/listings.types";
 import { EXPERIENCE_CATEGORY_LABELS, formatMinutes } from "@/features/listings/listing-format";
 import { FieldError } from "@/features/venues/components/field-error";
 import {

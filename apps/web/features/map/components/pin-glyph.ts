@@ -1,4 +1,4 @@
-import type { Listing } from "@/features/listings/listings.api";
+import { type Listing } from "@/features/listings/listings.types";
 import type { IconName } from "@/shared/ui/icons/icon-paths";
 
 // Kept apart from price-pin.ts, which loads Leaflet and so can only run in a browser.

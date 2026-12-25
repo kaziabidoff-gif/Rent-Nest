@@ -74,12 +74,13 @@ function appDatabase(comparables: PriceCoachComparable[], roles = ["PROVIDER"]) 
 }
 
 async function postPriceCoach(database: PrismaClient, body: unknown) {
-  const { createListingsRouter } = await import("../listings/listings.routes");
+  const { createPriceCoachRouter } = await import("./price-coach.routes");
+  const { createGenerationLimit } = await import("../listings/listings.generation-limit");
   const authenticate: RequestHandler = (_req, res, next) => {
     res.locals.clerkUserId = "clerk-user-1";
     next();
   };
-  const router = createListingsRouter(database, authenticate);
+  const router = createPriceCoachRouter(database, authenticate, createGenerationLimit());
   return new Promise<{
     status: number;
     body: { success: boolean; data?: Record<string, unknown>; error?: { code: string } };

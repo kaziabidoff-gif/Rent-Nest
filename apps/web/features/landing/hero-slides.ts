@@ -1,4 +1,5 @@
-import { coverImageUrl, formatLocation, type Listing } from "../listings/listings.api";
+import { coverImageUrl, formatLocation } from "../listings/listing-format";
+import { type Listing } from "../listings/listings.types";
 import { CATEGORY_LABELS, formatMoney, priceSuffix } from "../listings/listing-format";
 import type { HeroSlideData } from "./components/hero-types";
 

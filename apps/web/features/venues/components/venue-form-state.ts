@@ -1,13 +1,13 @@
 /* Venue form: state shape, option lists and the mapping between listing, form state and API payload. */
+import { coverImageUrl } from "@/features/listings/listing-format";
 import {
-  coverImageUrl,
   type DurationUnit,
   type ExtraChargeType,
   type Listing,
   type PricingUnit,
   type ShortTermCategory,
-  type ShortTermListingPayload,
-} from "@/features/listings/listings.api";
+} from "@/features/listings/listings.types";
+import { type ShortTermListingPayload } from "../venues.api";
 import {
   CATEGORY_LABELS,
   CHARGE_TYPE_LABELS,

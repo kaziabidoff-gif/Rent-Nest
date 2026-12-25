@@ -17,7 +17,7 @@ import {
   saveFavourite,
   type FavouriteItem,
 } from "../favourites.api";
-import { type Listing } from "@/features/listings/listings.api";
+import { type Listing } from "@/features/listings/listings.types";
 
 type LoadState = "signed-out" | "loading" | "ready" | "error";
 

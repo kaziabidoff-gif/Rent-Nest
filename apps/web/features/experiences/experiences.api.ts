@@ -1,4 +1,5 @@
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest, jsonBody } from "@/shared/api/client";
+import { type ExperienceDetails, type Listing } from "../listings/listings.types";
 import type { PriceLine } from "../bookings/components/price-lines";
 
 export type SeatCheck = {
@@ -76,3 +77,46 @@ export const seatsApi = {
       { method: "POST", body: JSON.stringify({ reason }) },
     ),
 };
+
+export type ExperiencePayload = Omit<
+  ExperienceDetails,
+  "durationMinutes" | "cutoffMinutes" | "maxGuests" | "itinerary" | "meetingPoint"
+> & {
+  title: string;
+  description: string;
+  address: string;
+  city: string;
+  area: string;
+  latitude: string;
+  longitude: string;
+  price: string;
+  durationMinutes: string;
+  cutoffMinutes: string;
+  maxGuests: string;
+  itinerary: Array<{ title: string; minutes: string; text: string }>;
+  meetingPoint: string;
+  coverPhotoUrl: string | null;
+};
+
+export function createExperience(
+  token: string,
+  payload: ExperiencePayload,
+  status: "DRAFT" | "PENDING_REVIEW",
+): Promise<Listing> {
+  return apiRequest<Listing>("/api/v1/provider/listings/experience", token, {
+    method: "POST",
+    body: jsonBody({ ...payload, status }),
+  });
+}
+
+export function updateExperience(
+  token: string,
+  id: string,
+  changes: Partial<ExperiencePayload> & { status?: "DRAFT" | "PENDING_REVIEW" | "ARCHIVED" },
+): Promise<Listing> {
+  return apiRequest<Listing>(
+    `/api/v1/provider/listings/${encodeURIComponent(id)}/experience`,
+    token,
+    { method: "PATCH", body: jsonBody(changes) },
+  );
+}

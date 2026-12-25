@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import L from "leaflet";
 import { useMap, useMapEvents } from "react-leaflet";
-import type { Listing } from "@/features/listings/listings.api";
+import { type Listing } from "@/features/listings/listings.types";
 
 /** Small map helpers for the explore page: viewport reporting, fly-to and coordinate guard. */
 export const LOCATION_SEARCH_DEBOUNCE_MS = 400;

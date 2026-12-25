@@ -1,5 +1,5 @@
 import { API_BASE_URL, ApiError, apiRequest } from "@/shared/api/client";
-import type { ListingType } from "../listings/listings.api";
+import { type ListingType } from "../listings/listings.types";
 import type { PriceLine } from "../bookings/components/price-lines";
 import type { CalendarDay, DateKey, Slot } from "./calendar-math";
 

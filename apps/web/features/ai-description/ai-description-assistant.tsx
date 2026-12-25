@@ -6,8 +6,8 @@ import {
   generateListingDescription,
   type DescriptionLanguage,
   type DescriptionTone,
-  type LongTermListingPayload,
-} from "../listings/listings.api";
+} from "./ai-description.api";
+import { type LongTermListingPayload } from "../long-term/long-term.api";
 import {
   type Recognition,
   recognitionConstructor,

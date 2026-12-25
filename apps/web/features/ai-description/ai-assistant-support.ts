@@ -1,10 +1,10 @@
 import { ApiError } from "@/shared/api/client";
-import type {
-  DescriptionLanguage,
-  DescriptionTone,
-  GenerateDescriptionPayload,
-  LongTermListingPayload,
-} from "../listings/listings.api";
+import {
+  type DescriptionLanguage,
+  type DescriptionTone,
+  type GenerateDescriptionPayload,
+} from "./ai-description.api";
+import { type LongTermListingPayload } from "../long-term/long-term.api";
 
 /** Browser speech APIs, option lists and request/error helpers for the AI description assistant. */
 

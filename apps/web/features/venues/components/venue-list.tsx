@@ -3,7 +3,8 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/shared/api/client";
-import { getProviderListings, type Listing } from "@/features/listings/listings.api";
+import { getProviderListings } from "../venues.api";
+import { type Listing } from "@/features/listings/listings.types";
 import {
   CATEGORY_LABELS,
   durationRange,

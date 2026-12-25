@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "@/shared/ui/icons/icon";
-import { coverImageUrl, type ListingMediaItem } from "../listings.api";
+import { coverImageUrl } from "../listing-format";
+import { type ListingMediaItem } from "../listings.types";
 import "@/features/media/components/media.css";
 
 /** Card header that shows the listing's cover photo, falling back to a painted gradient, with a type chip. */

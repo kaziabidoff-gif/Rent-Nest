@@ -14,10 +14,9 @@ import {
   getMyListings,
   submitLongTermListingForReview,
   updateLongTermListing,
-  type Listing,
-  type ListingMediaItem,
   type LongTermListingPayload,
-} from "@/features/listings/listings.api";
+} from "../long-term.api";
+import { type Listing, type ListingMediaItem } from "@/features/listings/listings.types";
 
 const emptyForm: LongTermListingPayload = {
   title: "",

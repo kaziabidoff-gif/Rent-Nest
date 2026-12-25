@@ -1,5 +1,5 @@
 import L from "leaflet";
-import type { Listing } from "@/features/listings/listings.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { iconSvg } from "@/shared/ui/icons/icon-paths";
 import { shortPrice } from "@/features/listings/listing-format";
 import { pinGlyph } from "./pin-glyph";

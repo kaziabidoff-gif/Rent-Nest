@@ -22,6 +22,11 @@ import hostRoutes from "./host/host.routes";
 import inquiryRoutes from "./inquiries/inquiries.routes";
 import amenityRoutes from "./listings/listings.amenity-routes";
 import listingRoutes from "./listings/listings.routes";
+import aiDescriptionRoutes from "./ai-description/ai-description.routes";
+import longTermRoutes from "./long-term/long-term.routes";
+import listingMediaRoutes from "./media/media.routes";
+import priceCoachRoutes from "./price-coach/price-coach.routes";
+import searchRoutes from "./search/search.routes";
 import { checkoutRouter, paymentRouter } from "./payments/payments.routes";
 import providerListingRoutes from "./venues/venues.routes";
 import locationRoutes from "./locations/locations.routes";
@@ -39,6 +44,12 @@ import visitRoutes from "./visits/visits.routes";
 export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]> = [
   ["/api/v1/auth", authRoutes],
   ["/api/v1/agreements", agreementRoutes],
+  ["/api/v1/listings", searchRoutes],
+  // Before listingRoutes so /me is not read as a listing ID by its /:id.
+  ["/api/v1/listings", longTermRoutes],
+  ["/api/v1/listings", aiDescriptionRoutes],
+  ["/api/v1/listings", priceCoachRoutes],
+  ["/api/v1/listings", listingMediaRoutes],
   ["/api/v1/listings", listingRoutes],
   ["/api/v1/listings", availabilityRouter],
   ["/api/v1/listings", seatCheckRouter],

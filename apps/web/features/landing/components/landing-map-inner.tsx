@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Marker } from "react-leaflet";
-import { getMapListings, type Listing } from "@/features/listings/listings.api";
+import { getMapListings } from "@/features/map/map.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { BaseMap } from "@/features/map/components/base-map";
 import { pinLabel, pricePinIcon } from "@/features/map/components/price-pin";
 

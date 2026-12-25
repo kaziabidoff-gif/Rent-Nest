@@ -6,13 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import Link from "next/link";
-import {
-  coverImageUrl,
-  formatLocation,
-  getListing,
-  getMapListings,
-  type Listing,
-} from "@/features/listings/listings.api";
+import { coverImageUrl, formatLocation } from "@/features/listings/listing-format";
+import { getListing } from "@/features/listings/listings.api";
+import { getMapListings } from "../map.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { searchLocations, type LocationResult } from "../map.api";
 import {
   getNeighbourhoodCategories,

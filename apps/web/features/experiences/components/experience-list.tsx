@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useHostListings } from "@/features/host/components/host-listings";
 import { ListingRow } from "@/features/listings/components/listing-row";
-import { updateExperience } from "@/features/listings/listings.api";
+import { updateExperience } from "../experiences.api";
 import {
   EXPERIENCE_CATEGORY_LABELS,
   formatMinutes,

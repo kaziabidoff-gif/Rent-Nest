@@ -7,11 +7,9 @@ import { ApiError } from "@/shared/api/client";
 import { WeeklyHoursEditor } from "@/features/availability/components/weekly-hours-editor";
 import { useHostListings } from "@/features/host/components/host-listings";
 import { StatusBadge } from "@/features/listings/components/listing-row";
-import {
-  getProviderListing,
-  updateExperience,
-  type Listing,
-} from "@/features/listings/listings.api";
+import { getProviderListing } from "@/features/venues/venues.api";
+import { updateExperience } from "../experiences.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { formatMinutes } from "@/features/listings/listing-format";
 import { ArchiveButton } from "@/features/venues/components/archive-button";
 import { ExperienceForm } from "./experience-form";

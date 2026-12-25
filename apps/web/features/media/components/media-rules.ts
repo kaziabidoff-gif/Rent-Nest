@@ -1,5 +1,5 @@
 import { ApiError } from "@/shared/api/client";
-import type { ListingMediaItem } from "@/features/listings/listings.api";
+import { type ListingMediaItem } from "@/features/listings/listings.types";
 
 /** Upload rules, stage labels and small helpers for the media manager. */
 

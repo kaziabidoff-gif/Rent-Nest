@@ -1,5 +1,5 @@
 import { apiEnvelope, apiRequest, type Pagination } from "@/shared/api/client";
-import { type Listing, type ListingStatus, type ListingType } from "../listings/listings.api";
+import { type Listing, type ListingStatus, type ListingType } from "../listings/listings.types";
 
 /** Client for /api/v1/admin. The API enforces the ADMIN role; nothing here grants access. */
 

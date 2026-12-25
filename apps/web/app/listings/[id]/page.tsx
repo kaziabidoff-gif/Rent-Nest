@@ -1,21 +1,18 @@
-import { AgreementLink } from "@/features/agreements/agreement-link";
 import { Suspense } from "react";
 import Link from "next/link";
-import { formatLocation, getListing, type Listing } from "@/features/listings/listings.api";
+import { formatLocation } from "@/features/listings/listing-format";
+import { getListing } from "@/features/listings/listings.api";
+import { type Listing } from "@/features/listings/listings.types";
 import { ListingGallery } from "@/features/media/components/listing-gallery";
 import { BookingPanel } from "@/features/availability/components/booking-panel";
 import { SeatBooking } from "@/features/experiences/components/seat-booking";
 import { ExperienceDetailsView } from "@/features/experiences/components/experience-details-view";
-import { InquiryActions } from "@/features/inquiries/components/inquiry-actions";
-import { VisitRequest } from "@/features/visits/components/visit-request";
 import { ReviewsSection } from "@/features/reviews/components/reviews-section";
 import { FavouriteButton } from "@/features/favourites/components/favourite-button";
 import {
   CATEGORY_LABELS,
   EXPERIENCE_CATEGORY_LABELS,
   chargeSuffix,
-  durationRange,
-  formatMinutes,
   formatMoney,
   priceSuffix,
 } from "@/features/listings/listing-format";
@@ -23,6 +20,9 @@ import {
   NeighbourhoodCard,
   NeighbourhoodSkeleton,
 } from "@/features/neighbourhood/components/neighbourhood-card";
+import { LongTermActions } from "@/features/long-term/components/long-term-actions";
+import { ExtraChargeList } from "@/features/venues/components/extra-charge-list";
+import { ShortTermFacts, ShortTermRules } from "@/features/venues/components/short-term-facts";
 import "@/features/listings/listing-detail.css";
 
 /** Title block plus the shared photo/video gallery (which opens on the provider-chosen cover). */
@@ -46,53 +46,6 @@ function eyebrowFor(listing: Listing): string {
   if (listing.experienceDetails)
     return `Experience · ${EXPERIENCE_CATEGORY_LABELS[listing.experienceDetails.category]}`;
   return listing.listingType.replace("_", " ");
-}
-
-function ShortTermFacts({ listing }: { listing: Listing }) {
-  const details = listing.shortTermDetails;
-  if (!details) return null;
-  return (
-    <div className="panel" style={{ marginTop: 20 }}>
-      <h2>Good to know</h2>
-      <dl className="fact-grid">
-        <div>
-          <dt>Capacity</dt>
-          <dd>
-            Up to {details.capacity} {details.capacity === 1 ? "person" : "people"}
-          </dd>
-        </div>
-        {details.pricingUnit === "SESSION" && details.sessionDurationMinutes ? (
-          <div>
-            <dt>Session length</dt>
-            <dd>{formatMinutes(details.sessionDurationMinutes)}</dd>
-          </div>
-        ) : (
-          <div>
-            <dt>Booking length</dt>
-            <dd>
-              {durationRange(
-                details.durationUnit,
-                details.minimumDuration,
-                details.maximumDuration,
-              )}
-            </dd>
-          </div>
-        )}
-        {details.checkInTime && (
-          <div>
-            <dt>Check-in / start</dt>
-            <dd>{details.checkInTime}</dd>
-          </div>
-        )}
-        {details.checkOutTime && (
-          <div>
-            <dt>Check-out / end</dt>
-            <dd>{details.checkOutTime}</dd>
-          </div>
-        )}
-      </dl>
-    </div>
-  );
 }
 
 export default async function DetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -143,7 +96,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             <p className="preserve-lines">{listing.description}</p>
             {!experience && <p className="muted">{listing.address}</p>}
           </div>
-          <ShortTermFacts listing={listing} />
+          {details && <ShortTermFacts details={details} />}
           {experience ? (
             <div className="panel" style={{ marginTop: 20 }}>
               <ExperienceDetailsView details={experience} />
@@ -165,22 +118,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           <Suspense fallback={<NeighbourhoodSkeleton />}>
             <NeighbourhoodCard listingId={listing.id} />
           </Suspense>
-          {details && details.rules.length > 0 && (
-            <div className="panel" style={{ marginTop: 20 }}>
-              <h2>House rules</h2>
-              <ul className="rule-list">
-                {details.rules.map((rule, index) => (
-                  <li key={index}>{rule}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {details?.cancellationPolicy && (
-            <div className="panel" style={{ marginTop: 20 }}>
-              <h2>Cancellation policy</h2>
-              <p className="preserve-lines">{details.cancellationPolicy}</p>
-            </div>
-          )}
+          {details && <ShortTermRules details={details} />}
         </section>
         <aside className="panel">
           <div className="eyebrow">{experience ? "Price" : "Starting from"}</div>
@@ -188,28 +126,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             {formatMoney(listing.price)} <span className="muted">{priceSuffix(listing)}</span>
           </h2>
           <FavouriteButton listing={listing} variant="labelled" />
-          {isShortTerm && listing.extraCharges.length > 0 && (
-            <div className="extra-charges">
-              <h3>Extra charges</h3>
-              <ul>
-                {listing.extraCharges.map((charge) => (
-                  <li key={charge.id}>
-                    <span>
-                      {charge.name}
-                      {charge.isMandatory ? (
-                        <em className="mandatory"> · required</em>
-                      ) : (
-                        <em className="muted"> · optional</em>
-                      )}
-                    </span>
-                    <strong>
-                      {formatMoney(charge.amount)} {chargeSuffix(charge.chargeType)}
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {isShortTerm && <ExtraChargeList charges={listing.extraCharges} />}
           {!experience && (
             <p className="muted">Prices and availability are confirmed by the provider.</p>
           )}
@@ -226,16 +143,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               }}
             />
           ) : (
-            <>
-              <h3>Send an inquiry</h3>
-              <InquiryActions listingId={listing.id} />
-              <div className="eyebrow" style={{ marginTop: 20 }}>
-                Property visit
-              </div>
-              <h3>Arrange a viewing</h3>
-              <VisitRequest listingId={listing.id} />
-              <AgreementLink listingId={listing.id} />
-            </>
+            <LongTermActions listingId={listing.id} />
           )}
         </aside>
       </div>

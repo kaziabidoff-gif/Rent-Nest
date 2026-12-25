@@ -1,5 +1,5 @@
 import { apiRequest } from "@/shared/api/client";
-import { uploadFileToStorage } from "../listings/listings.api";
+import { uploadFileToStorage } from "../media/media.api";
 import type { HostStatus } from "../admin/admin.api";
 
 export const HOSTING_TYPES = ["SPACE", "VENUE", "ACTIVITY", "SKILL", "EXPERIENCE"] as const;

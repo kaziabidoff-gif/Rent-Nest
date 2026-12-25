@@ -6,7 +6,7 @@ import {
   type FieldIssue,
   type Pagination,
 } from "@/shared/api/client";
-import type { ListingStatus, ListingType } from "../listings/listings.api";
+import { type ListingStatus, type ListingType } from "../listings/listings.types";
 import type { VerificationStatus } from "../admin/admin.api";
 import { analyticsQuery, type AnalyticsFilters } from "./format";
 
