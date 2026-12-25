@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { ListingType } from "../../listings/api";
+import type { ListingType } from "@/features/listings/listings.api";
 import {
   Feedback,
   LoadState,
@@ -9,9 +9,9 @@ import {
   Pager,
   Segmented,
   StatusBadge,
-} from "../../admin/components/admin-ui";
-import { useAdminAction, useAdminData } from "../../admin/components/use-admin-data";
-import { analyticsApi, type AnalyticsOverview } from "../api";
+} from "@/features/admin/components/admin-ui";
+import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
+import { analyticsApi, type AnalyticsOverview } from "../analytics.api";
 import {
   PERIOD_OPTIONS,
   customRangeError,

@@ -24,12 +24,13 @@ Object.assign(process.env, {
 });
 
 const { prisma } = await import("../src/core/db");
-const { cancelBooking, getBooking } = await import("../src/modules/bookings/service");
-const { cancelSession, holdSeats } = await import("../src/modules/sessions/service");
+const { cancelBooking, getBooking } = await import("../src/modules/bookings/bookings.service");
+const { cancelSession, holdSeats } =
+  await import("../src/modules/experiences/experiences.session-service");
 const { getCheckout, recheckOpenCheckouts, startCheckout } =
-  await import("../src/modules/payments/service");
-const { paymentRouter } = await import("../src/modules/payments/routes");
-type BookingUser = import("../src/modules/bookings/auth").BookingUser;
+  await import("../src/modules/payments/payments.service");
+const { paymentRouter } = await import("../src/modules/payments/payments.routes");
+type BookingUser = import("../src/modules/auth/auth.require-user").BookingUser;
 
 const gateway = await startFakeGateway(PORT);
 const server = express().use("/api/v1/payments", paymentRouter).listen(0);

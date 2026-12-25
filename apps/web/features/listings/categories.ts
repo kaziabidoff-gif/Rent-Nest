@@ -1,4 +1,4 @@
-import type { IconName } from "../../shared/ui/icons/icon-paths";
+import type { IconName } from "@/shared/ui/icons/icon-paths";
 
 /**
  * Discovery categories. `query` is null for categories the data model does not support yet;

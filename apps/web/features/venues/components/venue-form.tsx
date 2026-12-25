@@ -2,8 +2,8 @@
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, type FieldIssue } from "../../../shared/api/client";
-import { AiPriceCoach } from "../../listings/components/ai-price-coach";
+import { ApiError, type FieldIssue } from "@/shared/api/client";
+import { AiPriceCoach } from "@/features/price-coach/ai-price-coach";
 import {
   createShortTermListing,
   getAmenities,
@@ -13,7 +13,7 @@ import {
   type ExtraChargeType,
   type PricingUnit,
   type ShortTermCategory,
-} from "../../listings/api";
+} from "@/features/listings/listings.api";
 import {
   CATEGORY_LABELS,
   CHARGE_TYPE_LABELS,
@@ -21,7 +21,7 @@ import {
   DURATION_UNITS_BY_PRICING_UNIT,
   MAX_DURATION_BY_UNIT,
   PRICING_UNIT_LABELS,
-} from "../../listings/listing-format";
+} from "@/features/listings/listing-format";
 import {
   type ChargeRow,
   type FormState,
@@ -35,7 +35,7 @@ import {
   toPayload,
 } from "./venue-form-state";
 import { FieldError } from "./field-error";
-import { LocationPicker } from "../../host/components/location-picker";
+import { LocationPicker } from "@/features/map/components/location-picker";
 
 function positiveNumber(value: string): number | undefined {
   const parsed = Number(value);

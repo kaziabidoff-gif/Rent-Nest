@@ -1,7 +1,7 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import { Icon } from "../../../shared/ui/icons/icon";
+import { useT } from "@/shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
 
 /** Previous / pause-play / next plus dots. The pause button is the page's one control for the moving content (WCAG 2.2.2). */
 export function HeroControls({

@@ -3,12 +3,12 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { API_BASE_URL } from "../../../shared/api/client";
-import { ensureApiUser } from "../../../shared/api/auth-api";
-import { formatNumber, localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
-import { PriceLines } from "../../bookings/components/price-lines";
-import { availabilityApi, type PriceCheck } from "../api";
+import { API_BASE_URL } from "@/shared/api/client";
+import { ensureApiUser } from "@/shared/api/auth-api";
+import { formatNumber, localeFor } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { PriceLines } from "@/features/bookings/components/price-lines";
+import { availabilityApi, type PriceCheck } from "../availability.api";
 import {
   addDays,
   allowedSlotCounts,

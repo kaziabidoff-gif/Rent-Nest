@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { formatNumber, localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
+import { formatNumber, localeFor } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
 import {
   addMonths,
   buildMonthGrid,

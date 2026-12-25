@@ -7,15 +7,10 @@ import {
   formatDate,
   fullName,
   type VerificationStatus,
-} from "../../../../features/admin/api";
-import {
-  Feedback,
-  LoadState,
-  PageHead,
-  StatusBadge,
-} from "../../../../features/admin/components/admin-ui";
-import { useConfirm } from "../../../../features/admin/components/confirm";
-import { useAdminAction, useAdminData } from "../../../../features/admin/components/use-admin-data";
+} from "@/features/admin/admin.api";
+import { Feedback, LoadState, PageHead, StatusBadge } from "@/features/admin/components/admin-ui";
+import { useConfirm } from "@/features/admin/components/confirm";
+import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
 
 export default function AdminHostDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

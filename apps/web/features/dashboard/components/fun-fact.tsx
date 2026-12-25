@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { pickFact } from "../fun-facts";
-import { useT } from "../../../shared/i18n/provider";
-import { IconBadge } from "../../../shared/ui/surfaces";
-import { useNearby } from "../../map/components/nearby-provider";
+import { useT } from "@/shared/i18n/provider";
+import { IconBadge } from "@/shared/ui/surfaces";
+import { useNearby } from "@/features/map/components/nearby-provider";
 
 /** Optional "Fun fact" card for the customer and host dashboards. Static data, no network. */
 export function FunFactCard() {

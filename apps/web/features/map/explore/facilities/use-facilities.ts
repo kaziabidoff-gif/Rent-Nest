@@ -1,6 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { COPY, getFacilities, NeighbourhoodError, type Facility } from "../../../neighbourhood/api";
+import {
+  COPY,
+  getFacilities,
+  NeighbourhoodError,
+  type Facility,
+} from "@/features/neighbourhood/neighbourhood.api";
 
 export const FACILITY_MIN_ZOOM = 14;
 const MAX_SPAN_DEG = 0.1; // keep in step with the API's MAP_FACILITY_MAX_SPAN_DEG default

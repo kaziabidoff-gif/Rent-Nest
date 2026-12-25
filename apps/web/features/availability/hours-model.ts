@@ -1,4 +1,4 @@
-import type { WeeklyDto } from "./api";
+import type { WeeklyDto } from "./availability.api";
 import { parseClock } from "./calendar-math";
 
 export type EditableWindow = { start: string; end: string };

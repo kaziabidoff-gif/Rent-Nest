@@ -1,5 +1,5 @@
-import { formatMinutes } from "../../listings/listing-format";
-import type { ExperienceDetails } from "../../listings/api";
+import { formatMinutes } from "@/features/listings/listing-format";
+import type { ExperienceDetails } from "@/features/listings/listings.api";
 import "../experiences.css";
 
 function TextList({ title, items }: { title: string; items: string[] }) {

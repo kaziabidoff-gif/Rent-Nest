@@ -2,7 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useState, type FormEvent } from "react";
-import { seatsApi, type CheckIn } from "../seats-api";
+import { seatsApi, type CheckIn } from "../experiences.api";
 
 const show = (value: string) =>
   new Date(value).toLocaleString("en-GB", {

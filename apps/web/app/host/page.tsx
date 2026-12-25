@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useHostListings } from "../../features/host/components/host-listings";
-import { StatusBadge } from "../../features/host/components/listing-row";
-import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/states";
-import { useT } from "../../shared/i18n/provider";
+import { useHostListings } from "@/features/host/components/host-listings";
+import { StatusBadge } from "@/features/listings/components/listing-row";
+import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states";
+import { useT } from "@/shared/i18n/provider";
 
 const EDIT_AREA = {
   SHORT_TERM: "venues",

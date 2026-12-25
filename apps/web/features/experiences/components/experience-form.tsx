@@ -1,16 +1,16 @@
 "use client";
 import { useAuth } from "@clerk/nextjs";
 import { useRef, useState, type FormEvent } from "react";
-import { ApiError, type FieldIssue } from "../../../shared/api/client";
-import { LocationPicker } from "../../host/components/location-picker";
+import { ApiError, type FieldIssue } from "@/shared/api/client";
+import { LocationPicker } from "@/features/map/components/location-picker";
 import {
   createExperience,
   updateExperience,
   type ExperienceCategory,
   type Listing,
-} from "../../listings/api";
-import { EXPERIENCE_CATEGORY_LABELS, formatMinutes } from "../../listings/listing-format";
-import { FieldError } from "../../venues/components/field-error";
+} from "@/features/listings/listings.api";
+import { EXPERIENCE_CATEGORY_LABELS, formatMinutes } from "@/features/listings/listing-format";
+import { FieldError } from "@/features/venues/components/field-error";
 import {
   CUTOFF_OPTIONS,
   emptyExperience,

@@ -10,9 +10,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { getFavourites, removeFavourite, saveFavourite, type FavouriteItem } from "../api";
-import { type Listing } from "../../listings/api";
+import { ApiError } from "@/shared/api/client";
+import {
+  getFavourites,
+  removeFavourite,
+  saveFavourite,
+  type FavouriteItem,
+} from "../favourites.api";
+import { type Listing } from "@/features/listings/listings.api";
 
 type LoadState = "signed-out" | "loading" | "ready" | "error";
 

@@ -3,9 +3,9 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { getProviderListing, type Listing } from "../../listings/api";
-import { STATUS_LABELS } from "../../listings/listing-format";
+import { ApiError } from "@/shared/api/client";
+import { getProviderListing, type Listing } from "@/features/listings/listings.api";
+import { STATUS_LABELS } from "@/features/listings/listing-format";
 import { ArchiveButton } from "./archive-button";
 import { VenueForm } from "./venue-form";
 

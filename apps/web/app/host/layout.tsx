@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { HostGate } from "../../features/host/components/host-gate";
-import "../../features/host/provider.css";
+import { HostGate } from "@/features/host/components/host-gate";
+import "@/features/host/provider.css";
 
 export const metadata: Metadata = { title: "Host · Rent & Nest" };
 

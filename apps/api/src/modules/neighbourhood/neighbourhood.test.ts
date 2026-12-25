@@ -5,7 +5,7 @@ import type { PrismaClient } from "@prisma/client";
 
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/rentnest_test";
 
-import { activeCategories, classify, resolveCategories } from "./categories";
+import { activeCategories, classify, resolveCategories } from "./neighbourhood.categories";
 import {
   buildAroundQuery,
   buildBoundsQuery,
@@ -14,9 +14,9 @@ import {
   UpstreamUnavailableError,
   type InsightsProvider,
   type RawPlace,
-} from "./overpass";
-import { createNeighbourhoodService, snapBounds } from "./service";
-import { haversineMeters, walkingMinutes } from "./travel";
+} from "./neighbourhood.overpass";
+import { createNeighbourhoodService, snapBounds } from "./neighbourhood.service";
+import { haversineMeters, walkingMinutes } from "./neighbourhood.travel";
 import { StaleCache } from "../../core/stale-cache";
 
 const ORIGIN = { latitude: 23.7931, longitude: 90.4069 };
@@ -376,7 +376,7 @@ async function routerWith(
   row: Record<string, unknown> | null,
   places: RawPlace[] | Error = [place("1", 23.7935, 90.4072)],
 ) {
-  const { createNeighbourhoodRouter } = await import("./routes");
+  const { createNeighbourhoodRouter } = await import("./neighbourhood.routes");
   const selects: unknown[] = [];
   const db = {
     listing: {
@@ -466,7 +466,7 @@ test("facilities route: aliases, bounds span cap, origin validation, categories 
 });
 
 test("rate limit returns 429 with Retry-After", async () => {
-  const { createNeighbourhoodRouter } = await import("./routes");
+  const { createNeighbourhoodRouter } = await import("./neighbourhood.routes");
   const router = createNeighbourhoodRouter(
     {} as PrismaClient,
     createNeighbourhoodService(fakeProvider([]).provider),

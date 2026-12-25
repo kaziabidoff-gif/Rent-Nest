@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { homeForMode, useStoredMode } from "../../../shared/mode";
+import { homeForMode, useStoredMode } from "@/shared/mode";
 
 /**
  * Signed-in visitors never see the landing page: they go to their last-used dashboard. The remembered

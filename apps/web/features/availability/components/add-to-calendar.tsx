@@ -2,8 +2,8 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import { availabilityApi } from "../api";
+import { useT } from "@/shared/i18n/provider";
+import { availabilityApi } from "../availability.api";
 import { googleCalendarUrl } from "../calendar-math";
 
 type Props = {

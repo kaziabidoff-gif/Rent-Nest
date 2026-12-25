@@ -1,4 +1,4 @@
-import type { AnalysisResult } from "./api";
+import type { AnalysisResult } from "./agreements.api";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 

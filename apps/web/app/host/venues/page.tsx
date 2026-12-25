@@ -1,4 +1,4 @@
-import { VenueList } from "../../../features/venues/components/venue-list";
+import { VenueList } from "@/features/venues/components/venue-list";
 
 export default async function ProviderVenuesPage({
   searchParams,

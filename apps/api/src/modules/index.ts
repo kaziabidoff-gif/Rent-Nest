@@ -1,35 +1,35 @@
 import type { Router } from "express";
-import adminRoutes from "./admin/routes";
-import adminOperationsRoutes from "./admin-operations/routes";
+import adminRoutes from "./admin/admin.routes";
+import adminOperationsRoutes from "./admin/operations/admin-operations.routes";
 import {
   createProviderAvailabilityRouter,
   createPublicAvailabilityRouter,
-} from "./availability/routes";
-import agreementRoutes from "./agreements/routes";
-import analyticsRoutes from "./analytics/routes";
-import authRoutes from "./auth/routes";
-import aiChatbotRoutes from "./chatbot/ai-chatbot.routes";
-import bookingRoutes, { availabilityRouter } from "./bookings/routes";
-import earningsRoutes from "./earnings/routes";
+} from "./availability/availability.routes";
+import agreementRoutes from "./agreements/agreements.routes";
+import analyticsRoutes from "./analytics/analytics.routes";
+import authRoutes from "./auth/auth.routes";
+import aiChatbotRoutes from "./chatbot/chatbot.routes";
+import bookingRoutes, { availabilityRouter } from "./bookings/bookings.routes";
+import earningsRoutes from "./earnings/earnings.routes";
 import {
   checkInRouter,
   hostSessionRouter,
   seatBookingRouter,
   seatCheckRouter,
-} from "./sessions/routes";
-import favouriteRoutes from "./favourites/routes";
-import hostRoutes from "./host/routes";
-import inquiryRoutes from "./inquiries/routes";
-import amenityRoutes from "./listings/amenity-routes";
-import listingRoutes from "./listings/routes";
-import { checkoutRouter, paymentRouter } from "./payments/routes";
-import providerListingRoutes from "./listings/provider-routes";
-import locationRoutes from "./locations/routes";
-import matchingRoutes from "./matching/routes";
-import neighbourhoodRoutes from "./neighbourhood/routes";
-import remindersRoutes from "./reminders/feature4-notifications.routes";
-import reviewRoutes, { publicReviewRouter } from "./reviews/routes";
-import visitRoutes from "./visits/routes";
+} from "./experiences/experiences.routes";
+import favouriteRoutes from "./favourites/favourites.routes";
+import hostRoutes from "./host/host.routes";
+import inquiryRoutes from "./inquiries/inquiries.routes";
+import amenityRoutes from "./listings/listings.amenity-routes";
+import listingRoutes from "./listings/listings.routes";
+import { checkoutRouter, paymentRouter } from "./payments/payments.routes";
+import providerListingRoutes from "./venues/venues.routes";
+import locationRoutes from "./locations/locations.routes";
+import matchingRoutes from "./matching/matching.routes";
+import neighbourhoodRoutes from "./neighbourhood/neighbourhood.routes";
+import remindersRoutes from "./notifications/reminders.routes";
+import reviewRoutes, { publicReviewRouter } from "./reviews/reviews.routes";
+import visitRoutes from "./visits/visits.routes";
 
 /**
  * The single place where feature modules are mounted on the API.

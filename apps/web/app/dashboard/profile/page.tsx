@@ -1,4 +1,4 @@
-import { ProfileDetails } from "../../../features/profile/components/profile-details";
+import { ProfileDetails } from "@/features/profile/components/profile-details";
 
 export default function DashboardProfilePage() {
   return (

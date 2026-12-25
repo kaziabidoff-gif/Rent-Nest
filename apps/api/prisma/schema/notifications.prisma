@@ -38,3 +38,33 @@ model NotificationPreference {
 
   @@map("notification_preferences")
 }
+
+// Feature 4: Notifications, Calendar & Reminders (Maisha)
+enum ReminderType {
+  VISIT
+  BOOKING
+  RENT_DUE
+  CUSTOM
+}
+
+/// A reminder a user created. In-app alerts are stored as rows in `notifications` when the reminder is due.
+model Reminder {
+  id            String       @id @default(uuid()) @db.Uuid
+  // users.id. No Prisma relation, because that would need an edit to the shared User model. Users are never hard-deleted.
+  userId        String       @map("user_id") @db.Uuid
+  reminderType  ReminderType @default(CUSTOM) @map("reminder_type")
+  title         String       @db.VarChar(120)
+  notes         String?      @db.VarChar(500)
+  remindAt      DateTime     @map("remind_at") @db.Timestamptz(6)
+  emailEnabled  Boolean      @default(false) @map("email_enabled")
+  // Set when the due alert was created / the due email was claimed, so several API instances never send twice.
+  notifiedAt    DateTime?    @map("notified_at") @db.Timestamptz(6)
+  emailedAt     DateTime?    @map("emailed_at") @db.Timestamptz(6)
+  emailAttempts Int          @default(0) @map("email_attempts")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId, remindAt])
+  @@index([notifiedAt, remindAt])
+  @@map("reminders")
+}

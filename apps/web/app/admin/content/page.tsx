@@ -1,5 +1,5 @@
-import { AdminContent } from "../../../features/admin-operations/admin-operations-ui";
-import { PageHead } from "../../../features/admin/components/admin-ui";
+import { AdminContent } from "@/features/admin/components/admin-content";
+import { PageHead } from "@/features/admin/components/admin-ui";
 
 export default function AdminContentPage() {
   return (

@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import { formatNumber, localeFor } from "../../../shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { formatNumber, localeFor } from "@/shared/i18n";
 import { groupSlots, type Slot } from "../calendar-math";
 
 type Props = {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import { ActionTile, SectionCard, type Tone } from "../../../shared/ui/surfaces";
-import { CATEGORIES } from "../../listings/categories";
+import { useT } from "@/shared/i18n/provider";
+import { ActionTile, SectionCard, type Tone } from "@/shared/ui/surfaces";
+import { CATEGORIES } from "@/features/listings/categories";
 
 const TONES: Tone[] = ["sage", "soft", "sand", "soft", "sage", "forest"];
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import { formatTaka } from "../payments-api";
+import { useT } from "@/shared/i18n/provider";
+import { formatTaka } from "../payments.api";
 import { TestModeNote } from "./test-mode-note";
 
 type Props = { payment: { paid: string; refund: string | null; refundSent: boolean } };

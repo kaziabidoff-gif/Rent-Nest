@@ -1,7 +1,7 @@
 import L from "leaflet";
-import type { Listing } from "../../listings/api";
-import { iconSvg } from "../../../shared/ui/icons/icon-paths";
-import { shortPrice } from "../../listings/listing-format";
+import type { Listing } from "@/features/listings/listings.api";
+import { iconSvg } from "@/shared/ui/icons/icon-paths";
+import { shortPrice } from "@/features/listings/listing-format";
 import { pinGlyph } from "./pin-glyph";
 import "./map-pins.css";
 

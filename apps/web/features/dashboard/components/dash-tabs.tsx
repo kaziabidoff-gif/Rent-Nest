@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { DictKey } from "../../../shared/i18n";
-import { useSlidingIndicator } from "../../../shared/ui/motion/use-sliding-indicator";
-import { useT } from "../../../shared/i18n/provider";
+import type { DictKey } from "@/shared/i18n";
+import { useSlidingIndicator } from "@/shared/ui/motion/use-sliding-indicator";
+import { useT } from "@/shared/i18n/provider";
 
-import type { IconName } from "../../../shared/ui/icons/icon-paths";
+import type { IconName } from "@/shared/ui/icons/icon-paths";
 
 export type SideGroup = "discover" | "activity" | "manage" | "account";
 export type DashTab = {

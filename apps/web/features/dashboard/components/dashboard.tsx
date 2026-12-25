@@ -1,7 +1,7 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import { Card, IconBadge } from "../../../shared/ui/surfaces";
+import { useT } from "@/shared/i18n/provider";
+import { Card, IconBadge } from "@/shared/ui/surfaces";
 import { CategoryTiles } from "./category-tiles";
 import { DashboardSearch } from "./dashboard-search";
 import { ExploreRow } from "./explore-row";

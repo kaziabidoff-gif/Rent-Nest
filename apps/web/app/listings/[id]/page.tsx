@@ -1,15 +1,15 @@
-import { AgreementLink } from "../../../features/agreements/agreement-link";
+import { AgreementLink } from "@/features/agreements/agreement-link";
 import { Suspense } from "react";
 import Link from "next/link";
-import { formatLocation, getListing, type Listing } from "../../../features/listings/api";
-import { ListingGallery } from "../../../features/listings/components/listing-gallery";
-import { BookingPanel } from "../../../features/availability/components/booking-panel";
-import { SeatBooking } from "../../../features/experiences/components/seat-booking";
-import { ExperienceDetailsView } from "../../../features/experiences/components/experience-details-view";
-import { InquiryActions } from "../../../features/inquiries/components/inquiry-actions";
-import { VisitRequest } from "../../../features/visits/components/visit-request";
-import { ReviewsSection } from "../../../features/reviews/components/reviews-section";
-import { FavouriteButton } from "../../../features/favourites/components/favourite-button";
+import { formatLocation, getListing, type Listing } from "@/features/listings/listings.api";
+import { ListingGallery } from "@/features/media/components/listing-gallery";
+import { BookingPanel } from "@/features/availability/components/booking-panel";
+import { SeatBooking } from "@/features/experiences/components/seat-booking";
+import { ExperienceDetailsView } from "@/features/experiences/components/experience-details-view";
+import { InquiryActions } from "@/features/inquiries/components/inquiry-actions";
+import { VisitRequest } from "@/features/visits/components/visit-request";
+import { ReviewsSection } from "@/features/reviews/components/reviews-section";
+import { FavouriteButton } from "@/features/favourites/components/favourite-button";
 import {
   CATEGORY_LABELS,
   EXPERIENCE_CATEGORY_LABELS,
@@ -18,12 +18,12 @@ import {
   formatMinutes,
   formatMoney,
   priceSuffix,
-} from "../../../features/listings/listing-format";
+} from "@/features/listings/listing-format";
 import {
   NeighbourhoodCard,
   NeighbourhoodSkeleton,
-} from "../../../features/neighbourhood/components/neighbourhood-card";
-import "../../../features/listings/listing-detail.css";
+} from "@/features/neighbourhood/components/neighbourhood-card";
+import "@/features/listings/listing-detail.css";
 
 /** Title block plus the shared photo/video gallery (which opens on the provider-chosen cover). */
 function Header({ listing }: { listing: Listing }) {

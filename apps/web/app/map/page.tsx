@@ -1,4 +1,4 @@
-import MapSearch from "../../features/map/explore/map-client";
+import MapSearch from "@/features/map/explore/map-client";
 export default function MapPage() {
   return (
     <main className="map-page">

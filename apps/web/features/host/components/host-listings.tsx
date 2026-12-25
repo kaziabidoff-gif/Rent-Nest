@@ -2,7 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getMyListings, getProviderListings, type Listing } from "../../listings/api";
+import { getMyListings, getProviderListings, type Listing } from "@/features/listings/listings.api";
 
 type HostListingsValue = {
   listings: Listing[];

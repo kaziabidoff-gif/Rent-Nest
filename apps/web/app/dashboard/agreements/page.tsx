@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AgreementAnalyzer } from "../../../features/agreements/agreement-analyzer";
+import { AgreementAnalyzer } from "@/features/agreements/agreement-analyzer";
 
 export default function AgreementsPage() {
   return (

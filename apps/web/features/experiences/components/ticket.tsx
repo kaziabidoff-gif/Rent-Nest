@@ -2,8 +2,8 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import { seatsApi } from "../seats-api";
+import { useT } from "@/shared/i18n/provider";
+import { seatsApi } from "../experiences.api";
 import "../experiences.css";
 
 type Props = {

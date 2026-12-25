@@ -1,6 +1,6 @@
 "use client";
 
-import type { Pagination } from "../../../shared/api/client";
+import type { Pagination } from "@/shared/api/client";
 
 /** Small building blocks shared by every admin screen. */
 

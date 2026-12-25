@@ -1,7 +1,7 @@
 "use client";
 
-import { Icon } from "../../../shared/ui/icons/icon";
-import { useT } from "../../../shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import { useT } from "@/shared/i18n/provider";
 import "../experiences.css";
 
 /** Shown once a booking is confirmed; the public page only names the area. */

@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { adminApi, formatDate, fullName } from "../../../features/admin/api";
+import { adminApi, formatDate, fullName } from "@/features/admin/admin.api";
 import {
   LoadState,
   PageHead,
   Pager,
   Segmented,
   StatusBadge,
-} from "../../../features/admin/components/admin-ui";
-import { useAdminData } from "../../../features/admin/components/use-admin-data";
+} from "@/features/admin/components/admin-ui";
+import { useAdminData } from "@/features/admin/components/use-admin-data";
 
 type RoleFilter = "" | "CUSTOMER" | "PROVIDER" | "ADMIN";
 type StatusFilter = "" | "active" | "inactive";

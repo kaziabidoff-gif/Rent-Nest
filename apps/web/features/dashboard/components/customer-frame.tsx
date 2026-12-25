@@ -1,11 +1,11 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { getFavourites } from "../../favourites/api";
-import { feature4Api } from "../../reminders/feature4-notifications-api";
-import { useT } from "../../../shared/i18n/provider";
-import { NearbyPanel } from "../../map/components/nearby-panel";
-import { NearbyProvider, useNearby } from "../../map/components/nearby-provider";
+import { getFavourites } from "@/features/favourites/favourites.api";
+import { feature4Api } from "@/features/notifications/notifications.api";
+import { useT } from "@/shared/i18n/provider";
+import { NearbyPanel } from "@/features/map/components/nearby-panel";
+import { NearbyProvider, useNearby } from "@/features/map/components/nearby-provider";
 import { FunFactCard } from "./fun-fact";
 import { DashboardFrame, type DashTab } from "./frame";
 import { StatCard, useCardValue } from "./stat-card";

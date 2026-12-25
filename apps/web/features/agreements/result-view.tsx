@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatNumber } from "../../shared/i18n";
-import { useT } from "../../shared/i18n/provider";
-import { Icon } from "../../shared/ui/icons/icon";
-import type { AnalysisResult, Severity } from "./api";
+import { formatNumber } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import type { AnalysisResult, Severity } from "./agreements.api";
 import { buildReportText } from "./report-text";
 
 const SEVERITY_ICON = { HIGH: "alert", MEDIUM: "info", LOW: "check" } as const;

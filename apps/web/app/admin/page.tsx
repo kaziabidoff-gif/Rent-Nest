@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { adminApi, formatDate, fullName } from "../../features/admin/api";
-import { API_BASE_URL } from "../../shared/api/client";
-import { useT } from "../../shared/i18n/provider";
-import { LoadState, PageHead, StatusBadge } from "../../features/admin/components/admin-ui";
-import { useAdminData } from "../../features/admin/components/use-admin-data";
+import { adminApi, formatDate, fullName } from "@/features/admin/admin.api";
+import { API_BASE_URL } from "@/shared/api/client";
+import { useT } from "@/shared/i18n/provider";
+import { LoadState, PageHead, StatusBadge } from "@/features/admin/components/admin-ui";
+import { useAdminData } from "@/features/admin/components/use-admin-data";
 
 /** One overview card. It loads on its own, so one failing card never blanks the page. */
 function Card({

@@ -13,7 +13,7 @@ import {
   secondaryName,
   type CategoryInfo,
   type Facility,
-} from "../../../neighbourhood/api";
+} from "@/features/neighbourhood/neighbourhood.api";
 import { glyphFor } from "./category-icons";
 
 const iconCache = new Map<string, L.DivIcon>();

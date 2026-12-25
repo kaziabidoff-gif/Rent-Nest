@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Segmented } from "../../admin/components/admin-ui";
-import type { Granularity, TrendPoint } from "../api";
+import { Segmented } from "@/features/admin/components/admin-ui";
+import type { Granularity, TrendPoint } from "../analytics.api";
 import {
   bucketLabel,
   countAxisMax,

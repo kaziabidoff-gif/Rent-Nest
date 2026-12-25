@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getListingInsights, type ListingInsights } from "../../../neighbourhood/api";
+import {
+  getListingInsights,
+  type ListingInsights,
+} from "@/features/neighbourhood/neighbourhood.api";
 
 /** One-line summary for a selected listing, e.g. "12 food · 3 health · nearest mosque ~4 min". */
 export function NeighbourhoodSummary({ listingId }: { listingId: string }) {

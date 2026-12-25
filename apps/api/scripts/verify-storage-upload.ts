@@ -7,7 +7,7 @@
  */
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { createR2Storage } from "../src/modules/listings/media/r2-storage";
+import { createR2Storage } from "../src/modules/media/media.storage";
 
 async function main() {
   const storage = createR2Storage();

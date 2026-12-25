@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useT } from "../../../shared/i18n/provider";
-import { Icon } from "../../../shared/ui/icons/icon";
-import { CATEGORIES } from "../../listings/categories";
+import { useT } from "@/shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import { CATEGORIES } from "@/features/listings/categories";
 
 /** Search first (research: keep search visible in the hero): a glass form plus quick category chips. Opens /listings. */
 export function HeroSearch() {

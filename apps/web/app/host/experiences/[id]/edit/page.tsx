@@ -1,4 +1,4 @@
-import { ExperienceEditor } from "../../../../../features/experiences/components/experience-editor";
+import { ExperienceEditor } from "@/features/experiences/components/experience-editor";
 
 export default async function EditExperiencePage({
   params,

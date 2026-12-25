@@ -2,7 +2,7 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { ensureApiUser } from "../../../shared/api/auth-api";
+import { ensureApiUser } from "@/shared/api/auth-api";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type Detail = {

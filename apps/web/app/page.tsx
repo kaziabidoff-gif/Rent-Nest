@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { ModeRedirect } from "../features/landing/components/mode-redirect";
-import { getListings, type Listing } from "../features/listings/api";
+import { getListings, type Listing } from "../features/listings/listings.api";
 import { IconBadge } from "../shared/ui/surfaces";
 import type { IconName } from "../shared/ui/icons/icon-paths";
 import { getT } from "../shared/i18n/server";

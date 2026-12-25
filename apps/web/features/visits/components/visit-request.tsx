@@ -2,8 +2,8 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
-import { ensureApiUser } from "../../../shared/api/auth-api";
-import { VisitSlotField } from "../../availability/components/visit-slot-field";
+import { ensureApiUser } from "@/shared/api/auth-api";
+import { VisitSlotField } from "@/features/availability/components/visit-slot-field";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type Availability = {
   available: boolean;

@@ -4,10 +4,10 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ensureApiUser } from "../../../shared/api/auth-api";
-import { ApiError } from "../../../shared/api/client";
-import { localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
+import { ensureApiUser } from "@/shared/api/auth-api";
+import { ApiError } from "@/shared/api/client";
+import { localeFor } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
 import {
   addDays,
   monthOf,
@@ -15,14 +15,14 @@ import {
   type DateKey,
   type DayStatus,
   type MonthKey,
-} from "../../availability/calendar-math";
-import type { OptionalExtra } from "../../availability/components/booking-panel";
-import { MonthCalendar } from "../../availability/components/month-calendar";
-import { SlotPicker } from "../../availability/components/slot-picker";
-import { useDaySlots } from "../../availability/use-day-slots";
-import { useListingCalendar } from "../../availability/use-listing-calendar";
-import { PriceLines } from "../../bookings/components/price-lines";
-import { seatsApi, type SeatCheck, type SeatRequest } from "../seats-api";
+} from "@/features/availability/calendar-math";
+import type { OptionalExtra } from "@/features/availability/components/booking-panel";
+import { MonthCalendar } from "@/features/availability/components/month-calendar";
+import { SlotPicker } from "@/features/availability/components/slot-picker";
+import { useDaySlots } from "@/features/availability/use-day-slots";
+import { useListingCalendar } from "@/features/availability/use-listing-calendar";
+import { PriceLines } from "@/features/bookings/components/price-lines";
+import { seatsApi, type SeatCheck, type SeatRequest } from "../experiences.api";
 
 const LEGEND: DayStatus[] = ["AVAILABLE", "LIMITED", "FULL", "CLOSED"];
 type Props = { listing: { id: string; maxGuests: number; optionalExtras: OptionalExtra[] } };

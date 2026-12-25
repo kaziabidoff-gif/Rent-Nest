@@ -2,8 +2,8 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest } from "../../shared/api/client";
-import { ErrorState, Skeleton } from "../../shared/ui/states";
+import { apiRequest } from "@/shared/api/client";
+import { ErrorState, Skeleton } from "@/shared/ui/states";
 import { TestModeNote } from "../payments/components/test-mode-note";
 import "./earnings.css";
 

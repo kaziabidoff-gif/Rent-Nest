@@ -1,5 +1,5 @@
-import { AdminReports } from "../../../features/admin-operations/admin-operations-ui";
-import { PageHead } from "../../../features/admin/components/admin-ui";
+import { AdminReports } from "@/features/admin/components/admin-reports";
+import { PageHead } from "@/features/admin/components/admin-ui";
 
 export default function AdminDisputesPage() {
   return (

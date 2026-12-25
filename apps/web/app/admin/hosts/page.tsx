@@ -7,16 +7,16 @@ import {
   formatDate,
   fullName,
   type VerificationStatus,
-} from "../../../features/admin/api";
-import { useT } from "../../../shared/i18n/provider";
+} from "@/features/admin/admin.api";
+import { useT } from "@/shared/i18n/provider";
 import {
   LoadState,
   PageHead,
   Pager,
   Segmented,
   StatusBadge,
-} from "../../../features/admin/components/admin-ui";
-import { useAdminData } from "../../../features/admin/components/use-admin-data";
+} from "@/features/admin/components/admin-ui";
+import { useAdminData } from "@/features/admin/components/use-admin-data";
 
 type Filter = VerificationStatus | "ALL";
 const FILTERS: Array<[Filter, string]> = [

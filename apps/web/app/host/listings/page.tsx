@@ -1,4 +1,4 @@
-import { LongTermList } from "../../../features/host/components/long-term-list";
+import { LongTermList } from "@/features/long-term/components/long-term-list";
 
 export default async function HostListingsPage({
   searchParams,

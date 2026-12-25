@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
+import { localeFor } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
 import {
   addDays,
   instantFor,

@@ -7,13 +7,12 @@ const host = new URL(process.env.DATABASE_URL ?? "postgresql://missing").hostnam
 if (!["localhost", "127.0.0.1"].includes(host)) throw new Error("Use a database on localhost.");
 
 const { prisma } = await import("../src/core/db");
-const { availabilityService } = await import("../src/modules/availability/service");
-const { createShortTermListing } = await import("../src/modules/listings/provider-service");
-const { parseCreateShortTermRequest } =
-  await import("../src/modules/listings/short-term/short-term-validation");
-const { createExperience } = await import("../src/modules/listings/experience/experience-service");
+const { availabilityService } = await import("../src/modules/availability/availability.service");
+const { createShortTermListing } = await import("../src/modules/venues/venues.service");
+const { parseCreateShortTermRequest } = await import("../src/modules/venues/venues.validation");
+const { createExperience } = await import("../src/modules/experiences/experiences.service");
 const { parseCreateExperienceRequest } =
-  await import("../src/modules/listings/experience/experience-validation");
+  await import("../src/modules/experiences/experiences.validation");
 
 type Place = { title: string; area: string; at: [number, number]; price: number };
 type SampleExperience = Place & {

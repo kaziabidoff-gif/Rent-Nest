@@ -5,7 +5,7 @@ import {
   secondaryName,
   type InsightPlace,
   type Locale,
-} from "../api";
+} from "../neighbourhood.api";
 
 export function PlaceRow({ place, locale = "en" }: { place: InsightPlace; locale?: Locale }) {
   const secondary = secondaryName(place, locale);

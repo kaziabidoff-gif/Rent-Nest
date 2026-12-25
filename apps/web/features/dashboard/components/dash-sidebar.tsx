@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { DictKey } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
-import type { Mode } from "../../../shared/mode";
-import { useUnreadCount } from "../../../shared/shell/use-app-user";
-import { Icon } from "../../../shared/ui/icons/icon";
-import { useSlidingIndicator } from "../../../shared/ui/motion/use-sliding-indicator";
+import type { DictKey } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import type { Mode } from "@/shared/mode";
+import { useUnreadCount } from "@/features/shell/use-app-user";
+import { Icon } from "@/shared/ui/icons/icon";
+import { useSlidingIndicator } from "@/shared/ui/motion/use-sliding-indicator";
 import type { DashTab, SideGroup } from "./dash-tabs";
 import { useSidebarCollapsed } from "./use-sidebar-state";
 import "./dash-sidebar.css";

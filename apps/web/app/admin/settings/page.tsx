@@ -1,5 +1,5 @@
-import { AdminSettings } from "../../../features/admin-operations/admin-operations-ui";
-import { PageHead } from "../../../features/admin/components/admin-ui";
+import { AdminSettings } from "@/features/admin/components/admin-settings";
+import { PageHead } from "@/features/admin/components/admin-ui";
 
 export default function AdminSettingsPage() {
   return (

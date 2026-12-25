@@ -12,12 +12,12 @@ if (!["localhost", "127.0.0.1"].includes(host))
 process.env.SIMULATED_PAYMENTS = "true";
 
 const { prisma } = await import("../src/core/db");
-const { availabilityService } = await import("../src/modules/availability/service");
+const { availabilityService } = await import("../src/modules/availability/availability.service");
 const { cancelBooking, expireAndCompleteBookings, getBooking } =
-  await import("../src/modules/bookings/service");
+  await import("../src/modules/bookings/bookings.service");
 const { cancelSession, checkSeats, confirmWithoutPayment, holdSeats, listHostSessions } =
-  await import("../src/modules/sessions/service");
-type BookingUser = import("../src/modules/bookings/auth").BookingUser;
+  await import("../src/modules/experiences/experiences.session-service");
+type BookingUser = import("../src/modules/auth/auth.require-user").BookingUser;
 
 const run = randomUUID().slice(0, 8);
 let passed = 0;

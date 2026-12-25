@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Marker } from "react-leaflet";
-import { getMapListings, type Listing } from "../../listings/api";
-import { BaseMap } from "../../map/components/base-map";
-import { pinLabel, pricePinIcon } from "../../map/components/price-pin";
+import { getMapListings, type Listing } from "@/features/listings/listings.api";
+import { BaseMap } from "@/features/map/components/base-map";
+import { pinLabel, pricePinIcon } from "@/features/map/components/price-pin";
 
 export default function LandingMapInner() {
   const router = useRouter();

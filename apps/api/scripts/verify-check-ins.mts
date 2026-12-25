@@ -25,14 +25,16 @@ Object.assign(process.env, {
 
 const { prisma } = await import("../src/core/db");
 const { cancelBooking, expireAndCompleteBookings, getBooking, listBookings } =
-  await import("../src/modules/bookings/service");
-const { holdSeats, listHostSessions } = await import("../src/modules/sessions/service");
-const { startCheckout } = await import("../src/modules/payments/service");
-const { paymentRouter } = await import("../src/modules/payments/routes");
-const { checkIn, completeByGuest } = await import("../src/modules/sessions/tickets");
-const { getEarnings, withdraw } = await import("../src/modules/earnings/service");
-const { createReview, getReviewEligibility } = await import("../src/modules/reviews/service");
-type BookingUser = import("../src/modules/bookings/auth").BookingUser;
+  await import("../src/modules/bookings/bookings.service");
+const { holdSeats, listHostSessions } =
+  await import("../src/modules/experiences/experiences.session-service");
+const { startCheckout } = await import("../src/modules/payments/payments.service");
+const { paymentRouter } = await import("../src/modules/payments/payments.routes");
+const { checkIn, completeByGuest } = await import("../src/modules/experiences/experiences.tickets");
+const { getEarnings, withdraw } = await import("../src/modules/earnings/earnings.service");
+const { createReview, getReviewEligibility } =
+  await import("../src/modules/reviews/reviews.service");
+type BookingUser = import("../src/modules/auth/auth.require-user").BookingUser;
 
 const gateway = await startFakeGateway(PORT);
 const server = express().use("/api/v1/payments", paymentRouter).listen(0);

@@ -2,15 +2,15 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { getProviderListings, type Listing } from "../../listings/api";
+import { ApiError } from "@/shared/api/client";
+import { getProviderListings, type Listing } from "@/features/listings/listings.api";
 import {
   CATEGORY_LABELS,
   durationRange,
   formatMoney,
   priceSuffix,
-} from "../../listings/listing-format";
-import { ListingRow } from "../../host/components/listing-row";
+} from "@/features/listings/listing-format";
+import { ListingRow } from "@/features/listings/components/listing-row";
 import { ArchiveButton } from "./archive-button";
 
 const SAVED_MESSAGES: Record<string, string> = {

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Marker, Popup } from "react-leaflet";
-import { Icon } from "../../../shared/ui/icons/icon";
-import { coverImageUrl, type Listing } from "../../listings/api";
-import { formatMoney, priceSuffix } from "../../listings/listing-format";
-import { useT } from "../../../shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import { coverImageUrl, type Listing } from "@/features/listings/listings.api";
+import { formatMoney, priceSuffix } from "@/features/listings/listing-format";
+import { useT } from "@/shared/i18n/provider";
 import { BaseMap, FitCircle, RadiusCircle, UserDot } from "./base-map";
 import { NEARBY_RADIUS_M } from "./geo";
 import { useNearby } from "./nearby-provider";

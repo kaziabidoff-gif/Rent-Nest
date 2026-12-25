@@ -1,8 +1,8 @@
 import "dotenv/config";
 import app from "./app";
 import { prisma } from "./core/db";
-import { runBookingLifecycle } from "./modules/bookings/routes";
-import { recheckOpenCheckouts } from "./modules/payments/service";
+import { runBookingLifecycle } from "./modules/bookings/bookings.routes";
+import { recheckOpenCheckouts } from "./modules/payments/payments.service";
 
 const PORT = Number(process.env.PORT) || 4000;
 

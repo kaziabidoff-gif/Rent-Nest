@@ -1,4 +1,4 @@
-import { ReviewModerationQueue } from "../../../features/reviews/components/review-moderation-queue";
+import { ReviewModerationQueue } from "@/features/reviews/components/review-moderation-queue";
 
 export default function ReviewModerationPage() {
   return (

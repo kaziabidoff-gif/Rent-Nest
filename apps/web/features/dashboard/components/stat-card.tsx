@@ -1,9 +1,9 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import type { IconName } from "../../../shared/ui/icons/icon";
-import { StatTile } from "../../../shared/ui/surfaces";
-import type { Tone } from "../../../shared/ui/surfaces";
+import { useT } from "@/shared/i18n/provider";
+import type { IconName } from "@/shared/ui/icons/icon";
+import { StatTile } from "@/shared/ui/surfaces";
+import type { Tone } from "@/shared/ui/surfaces";
 import type { CardState } from "./use-card-value";
 
 export type { CardState } from "./use-card-value";

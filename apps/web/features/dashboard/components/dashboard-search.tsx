@@ -1,9 +1,9 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import { Icon } from "../../../shared/ui/icons/icon";
-import { CATEGORY_LABELS } from "../../listings/listing-format";
-import type { ShortTermCategory } from "../../listings/api";
+import { useT } from "@/shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import { CATEGORY_LABELS } from "@/features/listings/listing-format";
+import type { ShortTermCategory } from "@/features/listings/listings.api";
 
 const SHORT_TERM_CATEGORIES = Object.entries(CATEGORY_LABELS) as Array<[ShortTermCategory, string]>;
 

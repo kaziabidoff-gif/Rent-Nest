@@ -12,15 +12,18 @@ import {
   getListing,
   getMapListings,
   type Listing,
-} from "../../listings/api";
-import { searchLocations, type LocationResult } from "../api";
-import { getNeighbourhoodCategories, type CategoryInfo } from "../../neighbourhood/api";
+} from "@/features/listings/listings.api";
+import { searchLocations, type LocationResult } from "../map.api";
+import {
+  getNeighbourhoodCategories,
+  type CategoryInfo,
+} from "@/features/neighbourhood/neighbourhood.api";
 import { FALLBACK_CATEGORIES } from "./facilities/category-icons";
 import { FacilityControls } from "./facilities/facility-controls";
 import { FacilityLayer } from "./facilities/facility-layer";
 import { NeighbourhoodSummary } from "./facilities/neighbourhood-summary";
 import { useFacilities } from "./facilities/use-facilities";
-import "../../listings/components/media.css";
+import "@/features/media/components/media.css";
 import { RadiusCircle } from "../components/base-map";
 import { DHAKA, NEARBY_RADIUS_M } from "../components/geo";
 import { pinLabel, pricePinIcon } from "../components/price-pin";

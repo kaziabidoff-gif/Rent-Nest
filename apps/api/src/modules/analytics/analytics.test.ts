@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { ValidationError } from "../listings/errors";
-import { parseAnalyticsQuery, parseProviderPage } from "./validation";
+import { ValidationError } from "../../core/errors";
+import { parseAnalyticsQuery, parseProviderPage } from "./analytics.validation";
 import {
   buildBuckets,
   bucketIndex,
@@ -14,7 +14,7 @@ import {
   providerRowsToCsv,
   type AnalyticsData,
   type ProviderProfileRow,
-} from "./service";
+} from "./analytics.service";
 
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/rentnest_test";
 
@@ -541,7 +541,7 @@ async function get(
   clerkUserId = "clerk-admin",
   env = fakeDatabase(),
 ): Promise<RouteResult & { calls: Record<string, Where[]> }> {
-  const { createAnalyticsRouter } = await import("./routes");
+  const { createAnalyticsRouter } = await import("./analytics.routes");
   const authenticate: RequestHandler = (_req, res, next) => {
     res.locals.clerkUserId = clerkUserId;
     next();

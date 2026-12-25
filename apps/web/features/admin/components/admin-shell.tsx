@@ -3,11 +3,11 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LanguageSwitch } from "../../../shared/shell/language-switch";
-import { ThemeToggle } from "../../../shared/shell/theme-toggle";
-import { adminApi, fullName } from "../api";
-import { useT } from "../../../shared/i18n/provider";
-import { homeForMode, useStoredMode } from "../../../shared/mode";
+import { LanguageSwitch } from "@/features/shell/language-switch";
+import { ThemeToggle } from "@/features/shell/theme-toggle";
+import { adminApi, fullName } from "../admin.api";
+import { useT } from "@/shared/i18n/provider";
+import { homeForMode, useStoredMode } from "@/shared/mode";
 import { ConfirmProvider } from "./confirm";
 import { useAdminData } from "./use-admin-data";
 

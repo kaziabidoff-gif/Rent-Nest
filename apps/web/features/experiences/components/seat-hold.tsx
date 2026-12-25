@@ -3,9 +3,9 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import { formatTaka, paymentsApi, type PaymentOptions } from "../../payments/payments-api";
-import { seatsApi } from "../seats-api";
+import { useT } from "@/shared/i18n/provider";
+import { formatTaka, paymentsApi, type PaymentOptions } from "@/features/payments/payments.api";
+import { seatsApi } from "../experiences.api";
 import "../experiences.css";
 
 type Props = {

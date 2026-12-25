@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HOST_APPLY } from "../../shared/mode";
-import { getT } from "../../shared/i18n/server";
+import { HOST_APPLY } from "@/shared/mode";
+import { getT } from "@/shared/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();

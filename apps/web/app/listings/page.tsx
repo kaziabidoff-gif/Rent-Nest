@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { ApiError } from "../../shared/api/client";
+import { ApiError } from "@/shared/api/client";
 import {
   getAmenities,
   searchListings,
   type Amenity,
   type ListingPage,
   type ShortTermCategory,
-} from "../../features/listings/api";
-import { CATEGORY_LABELS } from "../../features/listings/listing-format";
+} from "@/features/listings/listings.api";
+import { CATEGORY_LABELS } from "@/features/listings/listing-format";
 import {
   SORT_LABELS,
   activeDrawerFilterCount,
@@ -15,9 +15,9 @@ import {
   normalizeSearch,
   toQueryString,
   type RawSearchParams,
-} from "../../features/listings/listing-search";
-import { ListingCard } from "../../features/listings/components/listing-card";
-import "../../features/listings/listings.css";
+} from "@/features/search/listing-search";
+import { ListingCard } from "@/features/listings/components/listing-card";
+import "@/features/listings/listings.css";
 
 const CATEGORIES = Object.entries(CATEGORY_LABELS) as Array<[ShortTermCategory, string]>;
 

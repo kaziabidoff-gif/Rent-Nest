@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NewExperience } from "../../../../features/experiences/components/new-experience";
+import { NewExperience } from "@/features/experiences/components/new-experience";
 
 export default function NewExperiencePage() {
   return (

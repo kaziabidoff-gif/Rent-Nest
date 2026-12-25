@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HostSessions } from "../../../../features/experiences/components/host-sessions";
+import { HostSessions } from "@/features/experiences/components/host-sessions";
 
 export default function GuestsPage() {
   return (

@@ -2,7 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "../../../shared/api/client";
+import { ApiError } from "@/shared/api/client";
 
 type Result<T> = { key: string; data?: T; error?: string };
 

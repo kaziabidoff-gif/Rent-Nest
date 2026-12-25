@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { COPY, getListingInsights, type ListingInsights } from "../api";
+import { COPY, getListingInsights, type ListingInsights } from "../neighbourhood.api";
 import { NeighbourhoodCategories } from "./neighbourhood-categories";
 import "./neighbourhood.css";
 

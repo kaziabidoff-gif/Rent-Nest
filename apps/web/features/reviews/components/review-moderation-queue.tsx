@@ -1,7 +1,7 @@
 "use client";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import { ensureApiUser } from "../../../shared/api/auth-api";
+import { ensureApiUser } from "@/shared/api/auth-api";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type QueueReview = {

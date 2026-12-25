@@ -1,5 +1,5 @@
 "use client";
-import { COPY, type CategoryInfo } from "../../../neighbourhood/api";
+import { COPY, type CategoryInfo } from "@/features/neighbourhood/neighbourhood.api";
 import { glyphFor } from "./category-icons";
 import { FACILITY_MIN_ZOOM } from "./use-facilities";
 

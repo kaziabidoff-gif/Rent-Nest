@@ -3,11 +3,11 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatDate } from "../../features/admin/api";
-import { feature4Api } from "../../features/reminders/feature4-notifications-api";
-import type { AppNotification } from "../../features/reminders/feature4-notifications-types";
-import { errorMessage } from "../../features/admin/components/use-admin-data";
-import "../../features/notifications/notifications.css";
+import { formatDate } from "@/features/admin/admin.api";
+import { feature4Api } from "@/features/notifications/notifications.api";
+import type { AppNotification } from "@/features/notifications/notifications.types";
+import { errorMessage } from "@/features/admin/components/use-admin-data";
+import "@/features/notifications/notifications.css";
 
 type Loaded = { ownerId: string; items: AppNotification[]; error?: string };
 

@@ -2,6 +2,14 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Cleanup Step 2: move and rename — 2026-12-25 (branch `chore/tidy`, uncommitted)
+- One folder per feature in the API and web app; API files are named `<feature>.<role>.ts`. New `@/*` alias in the web app.
+- Shared errors are in `core/errors.ts`, Gemini helpers in `core/gemini.ts`, the sign-in guard in `auth/auth.require-user.ts`. Admin operations is one file per screen.
+- `reminders` moved into `notifications`; its Prisma models into `notifications.prisma` (`prisma migrate diff`: no difference). Kept only the `prisma-cli` and `prisma-client-api` skills.
+- Checks: type checks, API tests 320/320, web tests 41/41, lint 0 errors and 13 warnings, `format:check`, both builds. API routes (146) and pages unchanged.
+- Not checked: signed-in, host and admin screens.
+- Remaining: commit and merge; Step 4 updates the older structure documents, which still show old paths.
+
 ## Source formatted with Prettier — 2026-12-25 (branch `chore/format-only`, not pushed)
 - Cleanup Step 1, format only. Added Prettier 3.10.3 (width 100), `.prettierignore` and the `format` / `format:check` scripts.
 - `3d48caf` formats `apps/**` and nothing else; `1b55c4b` moves 10 lint comments back beside their lines.

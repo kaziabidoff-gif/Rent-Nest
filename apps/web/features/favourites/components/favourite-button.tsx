@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import type { Listing } from "../../listings/api";
+import type { Listing } from "@/features/listings/listings.api";
 import { useFavourites } from "./favourites-provider";
 
 /**

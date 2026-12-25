@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Icon } from "../../../shared/ui/icons/icon";
-import { formatLocation, type Listing } from "../api";
+import { Icon } from "@/shared/ui/icons/icon";
+import { formatLocation, type Listing } from "../listings.api";
 import {
   CATEGORY_LABELS,
   EXPERIENCE_CATEGORY_LABELS,
   formatMoney,
   priceSuffix,
 } from "../listing-format";
-import { FavouriteButton } from "../../favourites/components/favourite-button";
+import { FavouriteButton } from "@/features/favourites/components/favourite-button";
 import { ListingCardFacts } from "./listing-card-facts";
 import { ListingCover } from "./listing-cover";
 

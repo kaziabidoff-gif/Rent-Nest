@@ -1,4 +1,4 @@
-import { apiRequest } from "../../shared/api/client";
+import { apiRequest } from "@/shared/api/client";
 
 export type HostBooking = { status: string; startAt: string; totalPrice: string; currency: string };
 export type HostBookingStats = {

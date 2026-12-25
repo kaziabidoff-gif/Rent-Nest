@@ -3,13 +3,17 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { WeeklyHoursEditor } from "../../availability/components/weekly-hours-editor";
-import { useHostListings } from "../../host/components/host-listings";
-import { StatusBadge } from "../../host/components/listing-row";
-import { getProviderListing, updateExperience, type Listing } from "../../listings/api";
-import { formatMinutes } from "../../listings/listing-format";
-import { ArchiveButton } from "../../venues/components/archive-button";
+import { ApiError } from "@/shared/api/client";
+import { WeeklyHoursEditor } from "@/features/availability/components/weekly-hours-editor";
+import { useHostListings } from "@/features/host/components/host-listings";
+import { StatusBadge } from "@/features/listings/components/listing-row";
+import {
+  getProviderListing,
+  updateExperience,
+  type Listing,
+} from "@/features/listings/listings.api";
+import { formatMinutes } from "@/features/listings/listing-format";
+import { ArchiveButton } from "@/features/venues/components/archive-button";
 import { ExperienceForm } from "./experience-form";
 
 /** One of the host's own experiences: its weekly times and its details. */

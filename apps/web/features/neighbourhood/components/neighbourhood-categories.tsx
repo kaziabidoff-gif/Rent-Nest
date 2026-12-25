@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { categoryLabel, COPY, type InsightCategory, type Locale } from "../api";
+import { categoryLabel, COPY, type InsightCategory, type Locale } from "../neighbourhood.api";
 import { PlaceRow } from "./place-row";
 
 const INITIAL_ROWS = 5;

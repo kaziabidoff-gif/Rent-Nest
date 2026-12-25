@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { availabilityApi, type DaySlots } from "./api";
+import { availabilityApi, type DaySlots } from "./availability.api";
 import type { DateKey } from "./calendar-math";
 
 type Result = { key: string; data: DaySlots | null; failed: boolean };

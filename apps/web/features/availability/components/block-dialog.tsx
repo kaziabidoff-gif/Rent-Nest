@@ -2,8 +2,8 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import { availabilityApi, type AgendaListing } from "../api";
+import { useT } from "@/shared/i18n/provider";
+import { availabilityApi, type AgendaListing } from "../availability.api";
 import { addDays, instantFor, parseClock, todayKey, type DateKey } from "../calendar-math";
 
 type Props = {

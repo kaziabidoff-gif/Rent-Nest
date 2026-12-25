@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { ListingCard } from "../../listings/components/listing-card";
+import { ListingCard } from "@/features/listings/components/listing-card";
 import { useFavourites } from "./favourites-provider";
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
+import { useT } from "@/shared/i18n/provider";
 
 /** Payments are test mode only, so every screen that shows one says so. */
 export function TestModeNote() {

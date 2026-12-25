@@ -14,10 +14,10 @@ if (!["localhost", "127.0.0.1"].includes(host))
   throw new Error("Use a throwaway database on localhost.");
 
 const { prisma } = await import("../src/core/db");
-const { availabilityRouter } = await import("../src/modules/bookings/routes");
-const { createBooking, decideBooking } = await import("../src/modules/bookings/service");
-const { availabilityService } = await import("../src/modules/availability/service");
-type BookingUser = import("../src/modules/bookings/auth").BookingUser;
+const { availabilityRouter } = await import("../src/modules/bookings/bookings.routes");
+const { createBooking, decideBooking } = await import("../src/modules/bookings/bookings.service");
+const { availabilityService } = await import("../src/modules/availability/availability.service");
+type BookingUser = import("../src/modules/auth/auth.require-user").BookingUser;
 
 const run = randomUUID().slice(0, 8);
 let passed = 0;

@@ -2,27 +2,18 @@
 
 import Link from "next/link";
 import { use, useState, type FormEvent } from "react";
-import { ListingGallery } from "../../../../features/listings/components/listing-gallery";
+import { ListingGallery } from "@/features/media/components/listing-gallery";
 import {
   adminApi,
   formatDate,
   fullName,
   type ModerationDecision,
-} from "../../../../features/admin/api";
-import {
-  formatMoney,
-  LISTING_TYPE_LABELS,
-  priceSuffix,
-} from "../../../../features/listings/listing-format";
-import { ExperienceDetailsView } from "../../../../features/experiences/components/experience-details-view";
-import {
-  Feedback,
-  LoadState,
-  PageHead,
-  StatusBadge,
-} from "../../../../features/admin/components/admin-ui";
-import { useConfirm } from "../../../../features/admin/components/confirm";
-import { useAdminAction, useAdminData } from "../../../../features/admin/components/use-admin-data";
+} from "@/features/admin/admin.api";
+import { formatMoney, LISTING_TYPE_LABELS, priceSuffix } from "@/features/listings/listing-format";
+import { ExperienceDetailsView } from "@/features/experiences/components/experience-details-view";
+import { Feedback, LoadState, PageHead, StatusBadge } from "@/features/admin/components/admin-ui";
+import { useConfirm } from "@/features/admin/components/confirm";
+import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
 
 const DECISIONS: Array<[ModerationDecision, string, string]> = [
   ["APPROVED", "Approve and publish", "The listing goes live in search and on the map."],

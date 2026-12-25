@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { useT } from "../../../shared/i18n/provider";
+import { useT } from "@/shared/i18n/provider";
 import { HeroCaption } from "./hero-caption";
 import { HeroControls } from "./hero-controls";
 import { HeroSlideBackdrop } from "./hero-slide";

@@ -1,4 +1,4 @@
-import type { FieldIssue } from "../../../shared/api/client";
+import type { FieldIssue } from "@/shared/api/client";
 
 /** Inline validation messages for one field, announced to screen readers. */
 export function FieldError({ issues, field }: { issues: FieldIssue[]; field: string }) {

@@ -1,4 +1,4 @@
-import MatchingForm from "../../features/matching/components/matching-form";
+import MatchingForm from "@/features/matching/components/matching-form";
 
 export default function MatchingPage() {
   return (

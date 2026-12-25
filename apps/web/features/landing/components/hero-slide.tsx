@@ -1,4 +1,4 @@
-import { Icon } from "../../../shared/ui/icons/icon";
+import { Icon } from "@/shared/ui/icons/icon";
 import type { HeroSlideData } from "./hero-types";
 
 /** One slide's background: the photo (or a painted fallback) with a slow Ken Burns drift while active. Purely visual. */

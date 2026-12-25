@@ -1,4 +1,4 @@
-import type { ListingType } from "../listings/api";
+import type { ListingType } from "../listings/listings.api";
 
 /** Pure helpers for the analytics report: query strings, formatting and chart scaling. No React, no fetch. */
 

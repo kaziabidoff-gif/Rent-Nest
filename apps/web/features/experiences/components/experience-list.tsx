@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useHostListings } from "../../host/components/host-listings";
-import { ListingRow } from "../../host/components/listing-row";
-import { updateExperience } from "../../listings/api";
+import { useHostListings } from "@/features/host/components/host-listings";
+import { ListingRow } from "@/features/listings/components/listing-row";
+import { updateExperience } from "@/features/listings/listings.api";
 import {
   EXPERIENCE_CATEGORY_LABELS,
   formatMinutes,
   formatMoney,
   priceSuffix,
-} from "../../listings/listing-format";
-import { ArchiveButton } from "../../venues/components/archive-button";
-import { ErrorState, Skeleton } from "../../../shared/ui/states";
+} from "@/features/listings/listing-format";
+import { ArchiveButton } from "@/features/venues/components/archive-button";
+import { ErrorState, Skeleton } from "@/shared/ui/states";
 
 export function ExperienceList() {
   const { listings, status, retry } = useHostListings();

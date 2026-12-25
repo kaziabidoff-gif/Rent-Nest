@@ -3,8 +3,8 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import { formatTaka, paymentsApi, type Checkout } from "../payments-api";
+import { useT } from "@/shared/i18n/provider";
+import { formatTaka, paymentsApi, type Checkout } from "../payments.api";
 
 const CHECK_EVERY_MS = 3_000;
 const MAX_CHECKS = 20;

@@ -4,7 +4,7 @@ import {
   type ExperienceCategory,
   type ExperiencePayload,
   type Listing,
-} from "../../listings/api";
+} from "@/features/listings/listings.api";
 
 export type StepRow = { key: number; title: string; minutes: string; text: string };
 /** The API's text lists are edited as one item per line. */

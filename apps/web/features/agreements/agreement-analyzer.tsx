@@ -3,11 +3,11 @@
 import { useAuth } from "@clerk/nextjs";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ApiError } from "../../shared/api/client";
-import { formatNumber } from "../../shared/i18n";
-import { useT } from "../../shared/i18n/provider";
-import { Icon } from "../../shared/ui/icons/icon";
-import { analyzeAgreement, type AnalysisResult, type Perspective } from "./api";
+import { ApiError } from "@/shared/api/client";
+import { formatNumber } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import { analyzeAgreement, type AnalysisResult, type Perspective } from "./agreements.api";
 import {
   ACCEPT_ATTRIBUTE,
   MAX_FILES,

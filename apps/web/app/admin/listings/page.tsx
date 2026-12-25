@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
-import { adminApi, formatDate, fullName } from "../../../features/admin/api";
+import { adminApi, formatDate, fullName } from "@/features/admin/admin.api";
 import {
   LoadState,
   PageHead,
   Pager,
   Segmented,
   StatusBadge,
-} from "../../../features/admin/components/admin-ui";
-import { LISTING_TYPE_LABELS } from "../../../features/listings/listing-format";
-import { useAdminData } from "../../../features/admin/components/use-admin-data";
+} from "@/features/admin/components/admin-ui";
+import { LISTING_TYPE_LABELS } from "@/features/listings/listing-format";
+import { useAdminData } from "@/features/admin/components/use-admin-data";
 
 type StatusFilter = "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "DRAFT" | "ARCHIVED" | "ALL";
 const STATUSES: Array<[StatusFilter, string]> = [

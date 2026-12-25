@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useT } from "../../../shared/i18n/provider";
-import { Icon } from "../../../shared/ui/icons/icon";
+import { useT } from "@/shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
 import type { HeroSlideData } from "./hero-types";
 
 /** The glass card that describes the current slide: kind, title, place, key facts, price and a link. Keyed by slide so it re-animates on change. */

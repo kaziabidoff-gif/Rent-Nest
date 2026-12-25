@@ -1,8 +1,8 @@
 "use client";
 
-import { useT } from "../../../shared/i18n/provider";
-import type { Mode } from "../../../shared/mode";
-import { Icon } from "../../../shared/ui/icons/icon";
+import { useT } from "@/shared/i18n/provider";
+import type { Mode } from "@/shared/mode";
+import { Icon } from "@/shared/ui/icons/icon";
 
 /** Greeting and mode chip at the top of a dashboard. */
 export function DashHeader({ mode, name }: { mode: Mode; name: string }) {

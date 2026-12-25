@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { useT } from "../../../shared/i18n/provider";
-import { EmptyState, ErrorState, Skeleton } from "../../../shared/ui/states";
-import { SectionCard } from "../../../shared/ui/surfaces";
-import { getListings, type Listing } from "../../listings/api";
-import { ListingCard } from "../../listings/components/listing-card";
+import { useT } from "@/shared/i18n/provider";
+import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states";
+import { SectionCard } from "@/shared/ui/surfaces";
+import { getListings, type Listing } from "@/features/listings/listings.api";
+import { ListingCard } from "@/features/listings/components/listing-card";
 
 /** "More to explore": a card with a responsive grid of listing cards, with loading, empty and error states. */
 export function ExploreRow() {

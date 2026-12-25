@@ -2,13 +2,13 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ensureApiUser } from "../../../shared/api/auth-api";
+import { ensureApiUser } from "@/shared/api/auth-api";
 import { PriceLines, type PriceLine } from "./price-lines";
-import { AddToCalendar } from "../../availability/components/add-to-calendar";
-import { Ticket } from "../../experiences/components/ticket";
-import { SeatHold } from "../../experiences/components/seat-hold";
-import { MeetingPlace } from "../../experiences/components/meeting-place";
-import { PaymentFacts } from "../../payments/components/payment-facts";
+import { AddToCalendar } from "@/features/availability/components/add-to-calendar";
+import { Ticket } from "@/features/experiences/components/ticket";
+import { SeatHold } from "@/features/experiences/components/seat-hold";
+import { MeetingPlace } from "@/features/experiences/components/meeting-place";
+import { PaymentFacts } from "@/features/payments/components/payment-facts";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type BookingDetailData = {

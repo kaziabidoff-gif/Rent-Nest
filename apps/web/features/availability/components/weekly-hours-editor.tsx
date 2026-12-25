@@ -2,10 +2,10 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import { localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
-import { Skeleton } from "../../../shared/ui/states";
-import { availabilityApi } from "../api";
+import { localeFor } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { Skeleton } from "@/shared/ui/states";
+import { availabilityApi } from "../availability.api";
 import { WEEK_ORDER } from "../calendar-math";
 import {
   DEFAULT_WINDOW,

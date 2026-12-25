@@ -1,5 +1,5 @@
-import { AdminBookings } from "../../../features/admin-operations/admin-operations-ui";
-import { PageHead } from "../../../features/admin/components/admin-ui";
+import { AdminBookings } from "@/features/admin/components/admin-bookings";
+import { PageHead } from "@/features/admin/components/admin-ui";
 
 export default function AdminBookingsPage() {
   return (

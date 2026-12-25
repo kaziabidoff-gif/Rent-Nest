@@ -7,12 +7,12 @@ import {
   type PricingUnit,
   type ShortTermCategory,
   type ShortTermListingPayload,
-} from "../../listings/api";
+} from "@/features/listings/listings.api";
 import {
   CATEGORY_LABELS,
   CHARGE_TYPE_LABELS,
   PRICING_UNIT_LABELS,
-} from "../../listings/listing-format";
+} from "@/features/listings/listing-format";
 export type ChargeRow = {
   key: number;
   name: string;

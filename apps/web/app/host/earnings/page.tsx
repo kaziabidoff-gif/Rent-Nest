@@ -1,4 +1,4 @@
-import { EarningsPage } from "../../../features/earnings/earnings-page";
+import { EarningsPage } from "@/features/earnings/earnings-page";
 
 export default function HostEarningsPage() {
   return (

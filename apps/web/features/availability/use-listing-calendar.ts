@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { availabilityApi, type ListingCalendar } from "./api";
+import { availabilityApi, type ListingCalendar } from "./availability.api";
 import { addMonths, type CalendarDay, type DateKey, type MonthKey } from "./calendar-math";
 
 export type CalendarState = {

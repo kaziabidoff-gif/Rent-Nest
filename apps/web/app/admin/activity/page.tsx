@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { adminApi, formatDate, fullName } from "../../../features/admin/api";
-import { LoadState, PageHead, Pager } from "../../../features/admin/components/admin-ui";
-import { useAdminData } from "../../../features/admin/components/use-admin-data";
+import { adminApi, formatDate, fullName } from "@/features/admin/admin.api";
+import { LoadState, PageHead, Pager } from "@/features/admin/components/admin-ui";
+import { useAdminData } from "@/features/admin/components/use-admin-data";
 
 const ACTIONS = [
   "USER_UPDATED",

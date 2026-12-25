@@ -1,6 +1,6 @@
 "use client";
-import { formatNumber } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
+import { formatNumber } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
 
 export type PriceLine = {
   kind: string;

@@ -8,15 +8,10 @@ import {
   fullName,
   type AdminUserDetail,
   type UserRole,
-} from "../../../../features/admin/api";
-import {
-  Feedback,
-  LoadState,
-  PageHead,
-  StatusBadge,
-} from "../../../../features/admin/components/admin-ui";
-import { useConfirm } from "../../../../features/admin/components/confirm";
-import { useAdminAction, useAdminData } from "../../../../features/admin/components/use-admin-data";
+} from "@/features/admin/admin.api";
+import { Feedback, LoadState, PageHead, StatusBadge } from "@/features/admin/components/admin-ui";
+import { useConfirm } from "@/features/admin/components/confirm";
+import { useAdminAction, useAdminData } from "@/features/admin/components/use-admin-data";
 
 const ROLE_HELP: Record<UserRole, string> = {
   CUSTOMER: "Base role every account keeps.",

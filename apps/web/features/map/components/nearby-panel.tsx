@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
-import { Icon } from "../../../shared/ui/icons/icon";
-import type { Listing } from "../../listings/api";
-import { useT } from "../../../shared/i18n/provider";
+import { Icon } from "@/shared/ui/icons/icon";
+import type { Listing } from "@/features/listings/listings.api";
+import { useT } from "@/shared/i18n/provider";
 import { useNearby } from "./nearby-provider";
 import "./nearby.css";
 

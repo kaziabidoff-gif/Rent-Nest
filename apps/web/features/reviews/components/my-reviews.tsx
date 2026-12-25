@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useAuth } from "@clerk/nextjs";
 import { FormEvent, useEffect, useState } from "react";
-import { ensureApiUser } from "../../../shared/api/auth-api";
+import { ensureApiUser } from "@/shared/api/auth-api";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type Review = {

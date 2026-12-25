@@ -4,19 +4,19 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError } from "../../../shared/api/client";
-import { formatDate } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
+import { ApiError } from "@/shared/api/client";
+import { formatDate } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
 import {
   HOSTING_TYPES,
   hostApi,
   type HostApplication,
   type HostApplicationInput,
   type HostingType,
-} from "../api";
-import { CUSTOMER_HOME, HOST_HOME, storeMode } from "../../../shared/mode";
-import { useAppUser } from "../../../shared/shell/use-app-user";
-import { ErrorState, Skeleton } from "../../../shared/ui/states";
+} from "../host.api";
+import { CUSTOMER_HOME, HOST_HOME, storeMode } from "@/shared/mode";
+import { useAppUser } from "@/features/shell/use-app-user";
+import { ErrorState, Skeleton } from "@/shared/ui/states";
 import "./apply.css";
 
 const BIO_MAX = 600;

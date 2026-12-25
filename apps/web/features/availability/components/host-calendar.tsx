@@ -3,10 +3,10 @@
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { formatNumber, localeFor } from "../../../shared/i18n";
-import { useT } from "../../../shared/i18n/provider";
-import { ErrorState, Skeleton } from "../../../shared/ui/states";
-import { availabilityApi, type Agenda, type AgendaEvent } from "../api";
+import { formatNumber, localeFor } from "@/shared/i18n";
+import { useT } from "@/shared/i18n/provider";
+import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { availabilityApi, type Agenda, type AgendaEvent } from "../availability.api";
 import {
   addMonths,
   datesTouched,

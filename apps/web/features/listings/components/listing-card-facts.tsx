@@ -1,5 +1,5 @@
-import { Icon, type IconName } from "../../../shared/ui/icons/icon";
-import type { Listing } from "../api";
+import { Icon, type IconName } from "@/shared/ui/icons/icon";
+import type { Listing } from "../listings.api";
 import { formatMinutes } from "../listing-format";
 
 type Fact = { icon: IconName; text: string };

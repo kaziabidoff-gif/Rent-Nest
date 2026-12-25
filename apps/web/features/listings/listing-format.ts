@@ -7,7 +7,7 @@ import type {
   ListingType,
   PricingUnit,
   ShortTermCategory,
-} from "./api";
+} from "./listings.api";
 
 export const CATEGORY_LABELS: Record<ShortTermCategory, string> = {
   RESORT: "Resort",

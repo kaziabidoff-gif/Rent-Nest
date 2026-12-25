@@ -3,18 +3,18 @@
 import { useUser } from "@clerk/nextjs";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useT } from "../../../shared/i18n/provider";
-import type { DictKey } from "../../../shared/i18n";
-import { HOST_APPLY, storeMode } from "../../../shared/mode";
-import { DashboardFrame, type DashTab } from "../../dashboard/components/frame";
-import { FunFactCard } from "../../dashboard/components/fun-fact";
-import { StatCard, useCardValue } from "../../dashboard/components/stat-card";
+import { useT } from "@/shared/i18n/provider";
+import type { DictKey } from "@/shared/i18n";
+import { HOST_APPLY, storeMode } from "@/shared/mode";
+import { DashboardFrame, type DashTab } from "@/features/dashboard/components/frame";
+import { FunFactCard } from "@/features/dashboard/components/fun-fact";
+import { StatCard, useCardValue } from "@/features/dashboard/components/stat-card";
 import { loadHostBookingStats } from "../booking-stats";
-import { NearbyPanel } from "../../map/components/nearby-panel";
-import { NearbyProvider } from "../../map/components/nearby-provider";
-import { useAppUser } from "../../../shared/shell/use-app-user";
-import { IconBadge } from "../../../shared/ui/surfaces";
-import { ErrorState, Skeleton } from "../../../shared/ui/states";
+import { NearbyPanel } from "@/features/map/components/nearby-panel";
+import { NearbyProvider } from "@/features/map/components/nearby-provider";
+import { useAppUser } from "@/features/shell/use-app-user";
+import { IconBadge } from "@/shared/ui/surfaces";
+import { ErrorState, Skeleton } from "@/shared/ui/states";
 import { HostListingsProvider, useHostListings } from "./host-listings";
 
 const TABS: DashTab[] = [

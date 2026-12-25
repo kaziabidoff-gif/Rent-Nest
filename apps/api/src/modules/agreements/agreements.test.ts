@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { PrismaClient } from "@prisma/client";
-import { compareWithListing } from "./compare";
-import { runChecks } from "./checks";
-import { AgreementError } from "./errors";
-import { buildUserParts, DOCUMENT_END } from "./prompt";
-import { overallRisk, validateModelOutput } from "./result";
-import { createAgreementService, DAILY_LIMIT } from "./service";
-import { normalizeText, parseAnalyzeRequest, sniffMime } from "./validation";
+import { compareWithListing } from "./agreements.compare";
+import { runChecks } from "./agreements.checks";
+import { AgreementError } from "./agreements.errors";
+import { buildUserParts, DOCUMENT_END } from "./agreements.prompt";
+import { overallRisk, validateModelOutput } from "./agreements.result";
+import { createAgreementService, DAILY_LIMIT } from "./agreements.service";
+import { normalizeText, parseAnalyzeRequest, sniffMime } from "./agreements.validation";
 
 const text = "This tenancy agreement is made between the landlord and the tenant. ".repeat(6);
 const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(50, 1)]).toString("base64");
