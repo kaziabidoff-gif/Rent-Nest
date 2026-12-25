@@ -14,6 +14,7 @@
 - Not checked: signed-in screens in a browser, Bangla layout, real Gemini, Resend and photo upload.
 - Remaining: click through both sides, commit.
 - Test data on the test branch (2026-12-25): a verified test host with one published experience and a session on 28 Dec. The guest booking and sample chat wait for the guest account to sign up.
+- Old database (`ep-dark-boat`, in `apps/api/.env.backup`), 2026-12-25, approved by the owner: applied the 7 migrations from `20261222000000` to `20261225000000_chat`, then added the sample host, 7 sample experiences, the test boat ride with its 28 Dec session and one 3-message chat. Existing rows verified unchanged; no emails. A data copy from before is in `../rent-nest-old-db-backup-2026-12-25/` (personal data, never commit). `main` does not know these tables: until the newer work is merged, do not run `main` against that database.
 
 ## Cleanup Step 4: the guide — 2026-12-25 (branch `chore/tidy`, not committed)
 - Added `docs/FEATURES.md`, linked from the README. Merged the two structure documents into `docs/project-structure.md`. Spec files renamed to `NN-lower-case.md`; finished entries moved to `docs/progress/archive.md`.
