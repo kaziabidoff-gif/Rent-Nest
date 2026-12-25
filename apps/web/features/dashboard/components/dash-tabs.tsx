@@ -29,7 +29,7 @@ export function DashTabs({ tabs }: { tabs: DashTab[] }) {
   const pathname = usePathname();
   const ref = useSlidingIndicator<HTMLElement>([pathname]);
   return (
-    <nav ref={ref} className="dash-tabs glass slide-nav" aria-label={t("tab.sections")}>
+    <nav ref={ref} className="dash-tabs slide-nav" aria-label={t("tab.sections")}>
       {tabs.map((tab) => (
         <Link
           key={tab.href}

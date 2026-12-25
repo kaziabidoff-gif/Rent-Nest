@@ -2,7 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { ErrorState, Skeleton } from "@/shared/ui/states/states";
 import { hostApi, type HostApplication } from "@/features/host/host.api";
 import { useT } from "@/shared/i18n/provider";
 

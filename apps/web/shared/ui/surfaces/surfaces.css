@@ -1,117 +1,24 @@
-/*
- * Card and tile surfaces (spec 12 §8). "Hybrid painting" look: every surface is White (Forest in dark mode)
- * with soft watercolour washes painted from brand-colour gradients plus a faint paper grain. Tones only
- * change which brand colours are washed in. Content sits above the paint and never overflows.
- */
+/* Plain cards: a surface, a thin line and a soft corner. */
 .ui-card,
 .stat-card.stat-card,
 .action-tile.action-tile,
 .card.card,
 .landing-card.landing-card,
-.state-box.state-box,
 .tip-card.tip-card {
-  --paint-1: color-mix(in srgb, #a8b9a0 22%, transparent);
-  --paint-2: color-mix(in srgb, #e5e9e0 80%, transparent);
-  --paint-3: color-mix(in srgb, #d9a66f 8%, transparent);
-  --paint-base: var(--glass-solid);
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background:
-    radial-gradient(120% 95% at 0% 0%, var(--paint-1), transparent 62%),
-    radial-gradient(95% 85% at 100% 100%, var(--paint-2), transparent 66%),
-    radial-gradient(55% 45% at 88% 8%, var(--paint-3), transparent 72%), var(--paint-base);
-  box-shadow: var(--shadow-sm);
-}
-/* Paper grain: tiny noise tile, multiplied in at low strength. */
-.ui-card::before,
-.stat-card.stat-card::before,
-.action-tile.action-tile::before,
-.card.card::before,
-.landing-card.landing-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.4;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .14  0 0 0 0 .29  0 0 0 0 .25  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-:root[data-theme="dark"] .ui-card::before,
-:root[data-theme="dark"] .stat-card::before,
-:root[data-theme="dark"] .action-tile::before,
-:root[data-theme="dark"] .card::before,
-:root[data-theme="dark"] .landing-card::before {
-  opacity: 0.2;
-}
-.ui-card > *,
-.stat-card > *,
-.action-tile > *,
-.card > *,
-.landing-card > * {
-  position: relative;
-  z-index: 1;
+  background: var(--sf);
 }
 
-/* Tones: which brand colours are washed in. */
-.tone-sage {
-  --paint-1: color-mix(in srgb, #a8b9a0 46%, transparent);
-  --paint-2: color-mix(in srgb, #e5e9e0 95%, transparent);
-  --paint-3: color-mix(in srgb, #d9a66f 12%, transparent);
-}
-.tone-soft {
-  --paint-1: color-mix(in srgb, #e5e9e0 100%, transparent);
-  --paint-2: color-mix(in srgb, #a8b9a0 30%, transparent);
-  --paint-3: color-mix(in srgb, #ffffff 70%, transparent);
-}
-.tone-sand {
-  --paint-1: color-mix(in srgb, #d9a66f 34%, transparent);
-  --paint-2: color-mix(in srgb, #f6f4ed 100%, transparent);
-  --paint-3: color-mix(in srgb, #a8b9a0 22%, transparent);
-}
-.tone-forest {
-  --paint-1: color-mix(in srgb, #234b40 22%, transparent);
-  --paint-2: color-mix(in srgb, #a8b9a0 36%, transparent);
-  --paint-3: color-mix(in srgb, #e5e9e0 70%, transparent);
-}
-:root[data-theme="dark"] .ui-card,
-:root[data-theme="dark"] .stat-card,
-:root[data-theme="dark"] .action-tile,
-:root[data-theme="dark"] .card,
-:root[data-theme="dark"] .landing-card,
-:root[data-theme="dark"] .state-box,
-:root[data-theme="dark"] .tip-card {
-  --paint-1: color-mix(in srgb, #a8b9a0 16%, transparent);
-  --paint-2: color-mix(in srgb, #252a27 55%, transparent);
-  --paint-3: color-mix(in srgb, #d9a66f 7%, transparent);
-}
-:root[data-theme="dark"] .tone-sage {
-  --paint-1: color-mix(in srgb, #a8b9a0 26%, transparent);
-}
-:root[data-theme="dark"] .tone-sand {
-  --paint-1: color-mix(in srgb, #d9a66f 20%, transparent);
-}
-:root[data-theme="dark"] .tone-forest {
-  --paint-1: color-mix(in srgb, #a8b9a0 14%, transparent);
-}
-:root[data-theme="dark"] .tone-soft {
-  --paint-1: color-mix(in srgb, #a8b9a0 18%, transparent);
-  --paint-3: color-mix(in srgb, #252a27 40%, transparent);
-}
-
-/* Icon badge */
 .icon-badge {
   display: inline-grid;
   place-items: center;
   flex: none;
   border-radius: var(--r-pill);
   color: var(--forest);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-sm);
   transition: transform var(--d-base) var(--ease-spring);
 }
 .icon-badge.s36 {
@@ -139,25 +46,13 @@
   color: var(--forest);
 }
 .icon-badge.tone-plain {
-  background: var(--glass-solid);
+  background: var(--sf);
   color: var(--forest);
   border: 1px solid var(--line);
 }
 .icon-badge.tone-forest {
   background: var(--forest);
   color: var(--white);
-}
-:root[data-theme="dark"] .icon-badge.tone-forest {
-  background: #a8b9a0;
-  color: #252a27;
-}
-:root[data-theme="dark"] .icon-badge.tone-sage {
-  background: color-mix(in srgb, #a8b9a0 78%, #252a27);
-  color: #252a27;
-}
-:root[data-theme="dark"] .icon-badge.tone-soft,
-:root[data-theme="dark"] .icon-badge.tone-plain {
-  color: var(--charcoal);
 }
 
 /* Section card */
@@ -400,188 +295,6 @@
   gap: 6px;
 }
 
-/* Empty / error states */
-.state-box.state-box {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 22px;
-}
-.state-box .icon-badge {
-  margin-bottom: 2px;
-}
-
-/* Logo: assembles when it first shows (tile pop, roof drop, nest arcs draw, sun rise), wordmark slides in part by part. */
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-.logo-mark {
-  flex: none;
-  overflow: visible;
-  filter: drop-shadow(0 2px 4px color-mix(in srgb, #234b40 25%, transparent));
-  transition: transform var(--d-slow) var(--ease-spring);
-}
-.logo-mark * {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.logo-word {
-  font-size: 1.45rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  color: var(--forest);
-  display: inline-flex;
-  overflow: hidden;
-  padding-bottom: 2px;
-}
-.logo .logo-word span {
-  display: inline-block;
-  color: var(--forest);
-}
-.logo .logo-word .w2 {
-  color: var(--sand);
-}
-/* On the dark theme the Forest tile would melt into Forest surfaces, so it gets a Sage rim. */
-:root[data-theme="dark"] .logo-mark .logo-tile {
-  stroke: #a8b9a0;
-  stroke-width: 1.5;
-}
-.logo:hover .logo-mark {
-  transform: rotate(-6deg) scale(1.06);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .logo-tile {
-    animation: lg-tile 700ms var(--ease-spring) backwards;
-  }
-  .logo-roof {
-    animation: lg-roof 600ms var(--ease-out) 220ms backwards;
-  }
-  .logo-arc {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-  }
-  .logo-arc.a {
-    animation: lg-draw 700ms var(--ease-in-out) 620ms backwards;
-  }
-  .logo-arc.b {
-    animation: lg-draw 700ms var(--ease-in-out) 800ms backwards;
-  }
-  .logo-sun {
-    animation:
-      lg-sun 800ms var(--ease-spring) 900ms backwards,
-      lg-twinkle 7s var(--ease-in-out) 4s infinite;
-  }
-  .logo-word .w1 {
-    animation: lg-word 600ms var(--ease-out) 350ms backwards;
-  }
-  .logo-word .w2 {
-    animation: lg-amp 700ms var(--ease-spring) 520ms backwards;
-  }
-  .logo-word .w3 {
-    animation: lg-word 600ms var(--ease-out) 640ms backwards;
-  }
-  .logo:hover .logo-sun {
-    animation: lg-spin 900ms var(--ease-in-out);
-  }
-  /* Play only once the logo is on screen. */
-  .js-motion .logo:not(.in-view) * {
-    animation-play-state: paused;
-  }
-}
-@keyframes lg-tile {
-  from {
-    opacity: 0;
-    transform: scale(0.4) rotate(-12deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes lg-roof {
-  from {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes lg-draw {
-  from {
-    stroke-dashoffset: 1;
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-}
-@keyframes lg-sun {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.4);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes lg-twinkle {
-  0%,
-  90%,
-  100% {
-    transform: scale(1);
-  }
-  94% {
-    transform: scale(1.35);
-  }
-  97% {
-    transform: scale(0.95);
-  }
-}
-@keyframes lg-spin {
-  to {
-    transform: rotate(360deg) scale(1.2);
-  }
-}
-@keyframes lg-word {
-  from {
-    opacity: 0;
-    transform: translateX(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes lg-amp {
-  from {
-    opacity: 0;
-    transform: scale(0) rotate(-90deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .logo:hover .logo-mark,
-  .action-tile:hover .icon-badge {
-    transform: none;
-  }
-}
 @media (max-width: 560px) {
   .section-card {
     padding: 16px;

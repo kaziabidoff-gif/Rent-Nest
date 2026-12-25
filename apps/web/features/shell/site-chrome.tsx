@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { useT } from "@/shared/i18n/provider";
 import { SiteFooter } from "./site-footer";
-import { BottomTabs } from "./bottom-tabs";
+import { BottomBar } from "./bottom-bar";
 import { SiteHeader } from "./site-header";
 
 /** Public header and footer around every page except the admin frame, which has its own (spec 11 AD1). */
@@ -22,7 +23,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       <SiteFooter />
-      <BottomTabs />
+      <Suspense>
+        <BottomBar />
+      </Suspense>
     </>
   );
 }

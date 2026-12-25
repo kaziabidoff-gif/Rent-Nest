@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useT } from "@/shared/i18n/provider";
-import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states";
+import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states/states";
 import { SectionCard } from "@/shared/ui/surfaces";
 import { getListings } from "@/features/listings/listings.api";
 import { type Listing } from "@/features/listings/listings.types";
@@ -41,7 +41,7 @@ export function ExploreRow() {
       title={t("dash.explore.more")}
       icon="layers"
       tone="sand"
-      className="explore-row glass-frost hydro hydro-sheer hydro-bl"
+      className="explore-row"
       action={{ label: t("dash.viewAll"), href: "/listings" }}
     >
       {state === "loading" && (

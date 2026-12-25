@@ -1,9 +1,9 @@
 import Link from "next/link";
+import "./logo.css";
 
 /**
  * Rent & Nest mark: a roof over a nest (two soft arcs) on a Forest tile with a Sand sun. Brand colours only.
- * Each part animates in when the logo first shows (tile pops, roof drops, nest arcs draw, sun rises), then the
- * sun twinkles now and then. All CSS; see `.logo` rules in surfaces.css.
+ * The loading scene animates the parts by their class names.
  */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
@@ -44,7 +44,7 @@ export function LogoMark({ size = 36 }: { size?: number }) {
   );
 }
 
-/** Mark plus wordmark, linking home. `compact` shows the mark only (tight headers). The wordmark's three parts slide in one after another. */
+/** Mark plus wordmark, linking home. `compact` shows the mark only (tight headers). */
 export function Logo({ compact = false, href = "/" }: { compact?: boolean; href?: string }) {
   return (
     <Link className="brand logo" href={href} aria-label="Rent & Nest">

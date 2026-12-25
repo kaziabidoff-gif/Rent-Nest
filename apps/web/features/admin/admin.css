@@ -5,7 +5,7 @@
  */
 .admin-mode {
   --admin-accent: var(--sand);
-  --admin-ink: var(--ink);
+  --admin-ink: var(--tx);
   --admin-line: var(--line);
   --admin-danger: var(--danger);
   min-height: 70vh;
@@ -17,7 +17,7 @@
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  background: var(--admin-ink);
+  background: var(--ink);
   color: var(--paper);
   padding: 10px 6vw;
   font-size: 0.88rem;
@@ -260,7 +260,7 @@
 .admin-badge-flagged,
 .admin-badge-unread {
   background: var(--sand);
-  color: var(--admin-ink);
+  color: var(--ink);
 }
 .admin-badge-rejected,
 .admin-badge-deactivated {

@@ -64,7 +64,7 @@ export default async function Home() {
           <HeroSearch />
         </div>
         <aside className="landing-side" aria-label={t("landing.signin.title")}>
-          <div className="landing-signin ui-card tone-sage hydro">
+          <div className="landing-signin ui-card tone-sage">
             <div className="landing-signin-text">
               <h2>{t("landing.signin.title")}</h2>
               <p>{t("landing.signin.sub")}</p>
@@ -78,7 +78,7 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <div className="landing-map ui-card glass-frost hydro hydro-sheer hydro-br">
+          <div className="landing-map ui-card">
             <div className="landing-map-head">
               <strong>{t("landing.map.title")}</strong>
               <Link href="/listings?view=map">{t("landing.map.open")} →</Link>
@@ -103,7 +103,7 @@ export default async function Home() {
         <h2 id="provide-title">{t("provide.title")}</h2>
         <div className="landing-cards">
           {provide.map((n) => (
-            <article key={n} className="landing-card glass-clear hydro hydro-sheer">
+            <article key={n} className="landing-card">
               <IconBadge
                 name={provideIcons[n - 1] ?? "home"}
                 tone={n === 2 ? "sand" : "sage"}
@@ -129,7 +129,7 @@ export default async function Home() {
         </ul>
       </section>
 
-      <section className="landing-host hydro" aria-labelledby="host-title">
+      <section className="landing-host" aria-labelledby="host-title">
         <div>
           <h2 id="host-title">{t("apply.title")}</h2>
           <p>{t("apply.intro")}</p>

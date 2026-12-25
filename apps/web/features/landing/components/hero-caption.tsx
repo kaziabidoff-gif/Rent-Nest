@@ -9,7 +9,7 @@ import type { HeroSlideData } from "./hero-types";
 export function HeroCaption({ slide }: { slide: HeroSlideData }) {
   const { t } = useT();
   return (
-    <article className="hero-caption glass glass--strong" key={slide.id}>
+    <article className="hero-caption glass glass-strong" key={slide.id}>
       <span className="hero-kind">
         <Icon name={slide.icon} size={14} />
         {slide.kind}

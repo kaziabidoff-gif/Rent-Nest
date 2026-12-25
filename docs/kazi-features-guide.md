@@ -189,89 +189,37 @@ Pattern to notice: `writeLimit` (rate limit) then `handle(...)` which authentica
 
 # Feature 12: UI/UX design system
 
-**What it does:** one consistent look: frosted-glass layers, white cards and tiles, painted ("hydro") card tints, an animated housing-themed backdrop, a brand loading scene, sliding nav pills, count-up numbers, dark mode, and a performance mode for weak devices. **It is presentation only: no API, no database, no controller.** Spec: [`docs/feature-spec/12-ui-ux-design-system.md`](feature-spec/12-ui-ux-design-system.md).
+**What it does:** one consistent look in light and dark: a small set of colour, text, spacing, corner and shadow names, shared parts, glass only over the map and photos, a painted background in a few places, and a brand loading scene. **It is presentation only: no API, no database, no controller.** Spec: [`docs/feature-spec/12-ui-ux-design-system.md`](feature-spec/12-ui-ux-design-system.md).
 
 ## 12.1 File map
 
-### Stylesheets: `apps/web/app/styles/` (loaded in order by `index.css`)
+### Shared styles (loaded by `apps/web/app/globals.css`)
 
-| File | Concern |
-|---|---|
-| `tokens.css` | Design tokens: radii, glass colours, shadows, easing |
-| `01-glass.css` | Glass utility |
-| `02-ambient-blobs.css` | Soft background blobs |
-| `03-shell.css` | Header, footer, popovers |
-| `04-cards-tiles.css` | White cards and stat/category tiles (clamp and aspect-ratio so nothing overflows) |
-| `05-controls.css` | Buttons, inputs |
-| `06-dashboard-map.css`, `11-map-band-nav.css` | Dashboard layout, the map band |
-| `07-phone.css` | Phone tab bar and small-screen rules |
-| `08-motion.css`, `icon-motion.css` | Motion tokens and per-icon animations |
-| `09-accessibility.css` | Reduced motion and reduced transparency fallbacks |
-| `10-ui-library.css` | Styles for the shared UI components |
-| `12-reveal-placement.css` | Scroll reveal and placement |
-| `13-backdrop-art.css`, `14-backdrop-motifs.css` | Housing-themed animated backdrop |
-| `15-performance.css` | Lighter blur, scroll pause, `perf-lite` mode |
-| `pages.css` | Page-level panels (forms, details, admin...) |
-| `apps/web/app/theme.css` | Dark theme colours |
-| `apps/web/app/globals.css` | Global base styles |
+| File                                                  | Concern                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `shared/styles/tokens.css`                            | The only colours, sizes, corners and shadows; light and dark use the same names |
+| `shared/styles/base.css`                              | Page defaults and accessibility                                                 |
+| `shared/styles/page-layouts.css`, `page-surfaces.css` | Layouts and panels of pages that have not been redesigned yet                   |
 
-### Shared UI components: `apps/web/shared/ui/`
+### Shared parts: `apps/web/shared/ui/`
 
-| File | What it is |
-|---|---|
-| `surfaces/card.tsx`, `section-card.tsx`, `stat-tile.tsx`, `action-tile.tsx`, `icon-badge.tsx`, `index.ts` | The card and tile building blocks |
-| `surfaces/glass.css`, `hydro.css`, `surfaces.css` | Clear and frost glass variants, painted tints |
-| `icons/icon.tsx`, `icon-paths.ts` | The icon set (one `<Icon name=... />`) |
-| `brand/logo.tsx` | Animated logo |
-| `brand/brand-loader.tsx` + `.css`, `page-loader.tsx` | Loading scene on first load and on page navigation |
-| `motion/count-up.tsx`, `motion-observer.tsx`, `use-sliding-indicator.ts` | Number count-up, in-view reveal, sliding nav pill |
-| `ambient-background.tsx` | The animated backdrop component |
-| `states.tsx` | Skeleton and empty/error states |
+| Folder                                 | What it is                                                            |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `button/`, `input/`, `chips/`, `tabs/` | Buttons, icon buttons, fields, chips and segmented tabs               |
+| `dialog/`, `sheet/`                    | Dialog (a bottom sheet on a phone) and the pull-up panel over the map |
+| `states/`                              | Loading, empty and error states                                       |
+| `glass/`, `painted/`                   | Glass with a solid fallback, and the painted background               |
+| `surfaces/`                            | Cards and tiles                                                       |
+| `icons/`, `brand/`, `motion/`          | Icons, logo and loader, count-up and the sliding tab pill             |
 
 ## 12.2 How it works
 
-`app/styles/index.css` is the entry point. The load order matters because later files restyle earlier ones:
-
-```css
-@import "./tokens.css";
-@import "../../shared/ui/surfaces/surfaces.css";
-@import "../../shared/ui/surfaces/hydro.css";
-@import "./01-glass.css";
-...
-@import "./14-backdrop-motifs.css";
-@import "./icon-motion.css";
-@import "../../shared/ui/surfaces/glass.css";
-/* 15 performance, then pages.css */
-```
-
-### Code: design tokens ([`tokens.css`](../apps/web/app/styles/tokens.css))
-
-```css
-:root{
-  --r-sm:12px; --r-md:20px; --r-lg:28px; --r-pill:999px;
-  --header-h:72px;
-  --blur:16px;
-  --glass-bg:color-mix(in srgb,#FFFFFF 68%,transparent);
-  --glass-border:color-mix(in srgb,#FFFFFF 70%,transparent);
-  --shadow-md:0 8px 24px color-mix(in srgb,#234B40 12%,transparent);
-```
-
-Colours are never new hues: glass tints and shadows are `color-mix()` blends of the **eight brand colours**.
-
-### Code: using the library in a component ([`dash-sidebar.tsx`](../apps/web/features/dashboard/components/dash-sidebar.tsx))
-
-```tsx
-<div className="dash-side-card ui-card tone-sage hydro">...</div>
-<nav ref={ref} className="side-nav slide-nav-y glass glass-frost hydro hydro-sheer hydro-bl">
-```
-
-A component only picks class names (`glass`, `glass-frost`, `hydro`, `ui-card`, `tone-sage`); the look lives in the CSS files above. `useSlidingIndicator` moves the highlight pill under the active link.
+A component picks class names or a shared part; the colours come from `tokens.css`, so dark mode needs no extra rules in the component. Older names such as `--forest` and `--white` still work and point at the new colours. Each feature keeps its own CSS file beside its components.
 
 ## 12.3 Important details
 
-- **Only the 8 brand colours**; if an effect hurts legibility, speed or accessibility, the effect loses.
-- **No glass inside glass**: one glass level per region (spec §3.1).
-- Fallbacks: reduced motion, reduced transparency (`09-accessibility.css`), and `perf-lite` (`15-performance.css`) which lowers blur and pauses backdrop animation while scrolling.
+- Glass only over the map or a photo, with a solid background where the browser cannot blur.
+- Reduced motion and reduced transparency are handled in the shared styles.
 - The brand loader waits at most 2.2 s on first load (min 0.6 s) and 4 s on navigation, and does not wait for all images.
 - Sign-out does a full page load of `/` so cached signed-in pages and the old session are dropped (`shared/shell/sign-out-button.tsx`).
 - No new dependency: animation is CSS.
@@ -637,7 +585,7 @@ Files are read in the browser with `FileReader` and sent as base64 (`file-rules.
 | **Routes (controller)** | `modules/host/routes.ts`, `modules/auth/routes.ts` | none | `modules/availability/routes.ts` (+ `bookings/routes.ts` for `.ics`) | `modules/agreements/routes.ts` |
 | **Service** | `modules/host/service.ts` | none | `modules/availability/service.ts` | `modules/agreements/service.ts` |
 | **Validation** | `modules/host/validation.ts` | none | `modules/availability/validation.ts` | `modules/agreements/validation.ts` |
-| **Engine / pure logic** | `modules/host/status.ts`, web `shared/mode.ts` | `shared/ui/*`, `app/styles/*` | `slots.ts`, `calendar.ts`, `rules.ts`, `dhaka-time.ts`, `ics.ts` | `compare.ts`, `checks.ts`, `result.ts` |
+| **Engine / pure logic** | `modules/host/status.ts`, web `shared/mode.ts` | `shared/ui/*`, `shared/styles/*` | `slots.ts`, `calendar.ts`, `rules.ts`, `dhaka-time.ts`, `ics.ts` | `compare.ts`, `checks.ts`, `result.ts` |
 | **External API call** | Clerk, OSM tiles, private storage | none | none (Google Calendar is a link) | **Gemini** in `gemini.ts` |
 | **Database models** | `ProviderProfile` | none | `AvailabilityRule`, `BlockedPeriod` | `AiActivityLog` |
 | **Web API client** | `features/host/api.ts`, `shared/shell/use-app-user.ts` | none | `features/availability/api.ts` | `features/agreements/api.ts` |

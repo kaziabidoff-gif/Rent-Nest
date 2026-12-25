@@ -1,0 +1,41 @@
+/* Nothing to show, something went wrong, and still loading. */
+.state-box {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+.state-box h3,
+.state-box p {
+  margin: 0;
+}
+.state-box h3 {
+  font-size: var(--text-lg);
+}
+.skeleton {
+  display: block;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--soft) 0%, var(--soft2) 50%, var(--soft) 100%);
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-shimmer 1.4s var(--ease-in-out) infinite;
+  }
+}
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.loading-state {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}

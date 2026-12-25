@@ -1,0 +1,399 @@
+/* Panels, forms and status marks on pages that have not been redesigned yet: plain surfaces. */
+.panel,
+.apply-card,
+.apply-form,
+.filter-drawer,
+.review-card,
+.landing-easier li,
+.how-grid li,
+.notifications-list li,
+.attention-list li,
+.admin-panel,
+.admin-stat,
+.admin-table-wrap,
+.admin-soon-card,
+.about,
+.venue-form fieldset,
+.easier-card,
+.tip-tile {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sf);
+}
+.about {
+  max-width: 760px;
+  margin: 40px auto 24px;
+  padding: clamp(22px, 4vw, 40px);
+}
+.about-how {
+  position: relative;
+}
+.easier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px;
+}
+.easier-card h3 {
+  margin: 10px 0 4px;
+}
+.tip-tile {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+}
+.tip-tile > div {
+  min-width: 0;
+}
+.tip-tile p {
+  margin: 4px 0 8px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* Listing cards */
+.listing-grid,
+.landing-listings {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.card-shell {
+  height: 100%;
+}
+.card-shell > .card {
+  display: flex;
+  flex-direction: column;
+}
+.card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.card-body h3 {
+  display: -webkit-box;
+  min-height: 2.6em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.card-body p {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.card-body .card-place,
+.card-body .card-facts {
+  display: flex;
+}
+.card-body .price {
+  margin-top: auto !important;
+  font-variant-numeric: tabular-nums;
+}
+.card-image,
+.card.card .card-image {
+  position: relative;
+  flex: none;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 0;
+}
+.listing-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.listing-cover span {
+  position: relative;
+  z-index: 1;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.cover-fallback-icon {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
+  color: var(--pri);
+  opacity: 0.22;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .listing-cover img,
+:root[data-theme="dark"] .map-popup-cover {
+  filter: brightness(0.92);
+}
+
+/* Search forms */
+.dashboard-search,
+.search-bar {
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--sf);
+}
+.dashboard-search label {
+  min-width: min(100%, 160px);
+}
+.dashboard-search input,
+.dashboard-search select,
+.search-bar input,
+.search-bar select {
+  min-width: 0;
+  min-height: 44px;
+  background: var(--sf);
+}
+.dashboard-search button {
+  min-height: 44px;
+}
+.facility-toggles button,
+.mode-chip,
+.status-badge {
+  min-height: 36px;
+}
+.status-badge,
+.mode-chip {
+  color: var(--tx);
+}
+.mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--fill);
+}
+.mode-chip.host {
+  background: var(--expt);
+}
+.button svg {
+  flex: none;
+}
+
+/* Dashboard */
+.dash {
+  max-width: 1440px;
+  padding-right: max(16px, 2.2vw);
+  padding-left: max(16px, 2.2vw);
+}
+.dash-head {
+  gap: 12px;
+}
+.dash-head h1 {
+  overflow-wrap: anywhere;
+}
+.dash-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 18px 0 20px;
+  padding: 6px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  scrollbar-width: none;
+}
+.dash-tabs a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-pill);
+}
+.dash-tabs.slide-nav a[aria-current="page"] {
+  border-bottom-color: transparent;
+  color: var(--on);
+}
+.dash-main,
+.dash-main > *,
+.card,
+.category-card {
+  min-width: 0;
+}
+.dash-main {
+  display: grid;
+  gap: 22px;
+}
+.dash-main > * {
+  order: 3;
+}
+.dash-main > .dashboard-explore {
+  display: contents;
+}
+.dash-main > .stat-grid {
+  order: 2;
+}
+.dash-main > .tip-tile,
+.dash-main > .fun-fact {
+  order: 9;
+}
+.dashboard-explore {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.dashboard-explore > * {
+  min-width: 0;
+}
+.dashboard-explore > .search-card {
+  order: 1;
+}
+.dashboard-explore > .cat-tiles {
+  order: 4;
+}
+.dashboard-explore > .explore-row {
+  order: 5;
+}
+.search-card {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+.search-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-card-head h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-title);
+  overflow-wrap: anywhere;
+}
+
+/* The pill that slides behind the current tab. */
+.slide-nav {
+  position: relative;
+}
+.slide-nav::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: var(--ind-w, 0);
+  border-radius: var(--r-pill);
+  background: var(--pri);
+  opacity: var(--ind-on, 0);
+  transform: translateX(var(--ind-x, 0));
+  pointer-events: none;
+}
+.slide-nav.is-ready::before {
+  transition:
+    transform 360ms var(--ease-in-out),
+    width 360ms var(--ease-in-out);
+}
+.slide-nav > a {
+  position: relative;
+  z-index: 1;
+}
+
+.route-enter {
+  min-height: 40vh;
+}
+.landing-card.landing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 26px;
+}
+.landing-card h3 {
+  margin: 12px 0 6px;
+}
+.landing-signin,
+.landing-map {
+  border-radius: var(--r-lg);
+}
+.landing-section.soft {
+  background: var(--soft2);
+}
+.landing-host {
+  border-radius: var(--r-lg);
+}
+
+/* Sign-in box from Clerk */
+.cl-rootBox .cl-card,
+.cl-signIn-root .cl-card,
+.cl-signUp-root .cl-card {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-lg) !important;
+}
+
+/* Admin frame */
+.admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.admin-nav {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sf);
+}
+.admin-nav a.is-active {
+  background: var(--pri) !important;
+  color: var(--on) !important;
+}
+
+@media (max-width: 560px) {
+  .dashboard-search {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .dashboard-search label:first-of-type,
+  .dashboard-search button {
+    grid-column: 1 / -1;
+  }
+  .dashboard-search label {
+    min-width: 0;
+  }
+  .dashboard-search input,
+  .dashboard-search select {
+    width: 100%;
+  }
+  .search-card {
+    padding: 16px;
+  }
+  .stat-card .stat-value {
+    font-size: 1.6rem;
+  }
+}
+@media (max-width: 360px) {
+  .dash {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .card,
+  .stat-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Phone: two dashboard tiles to a row. */
+@media (max-width: 560px) {
+  .stat-grid.stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}

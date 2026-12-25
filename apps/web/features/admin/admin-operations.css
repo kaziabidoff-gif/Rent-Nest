@@ -22,9 +22,9 @@
   overflow-x: auto;
   padding: 10px;
   margin: 0 0 28px;
-  border: 1px solid #dce3d8;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--sf);
 }
 .aops-nav a {
   flex: 0 0 auto;
@@ -67,9 +67,9 @@
 .aops-panel {
   min-width: 0;
   padding: 22px;
-  border: 1px solid #e0e5dc;
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: #fff;
+  background: var(--sf);
 }
 .aops-panel-head {
   margin-bottom: 16px;
@@ -89,8 +89,8 @@
   min-height: 112px;
   padding: 19px;
   border-radius: 16px;
-  background: #fff;
-  border: 1px solid #e0e5dc;
+  background: var(--sf);
+  border: 1px solid var(--line);
 }
 .aops-metric span {
   color: var(--muted);
@@ -112,7 +112,7 @@
 .aops-table th,
 .aops-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #e8ece5;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
   white-space: nowrap;
 }
@@ -141,7 +141,7 @@
 }
 .aops-record {
   padding: 18px 0;
-  border-top: 1px solid #e8ece5;
+  border-top: 1px solid var(--line);
 }
 .aops-record:first-child {
   padding-top: 0;
@@ -177,7 +177,7 @@
   align-items: center;
   gap: 14px;
   padding: 11px 0;
-  border-top: 1px solid #e8ece5;
+  border-top: 1px solid var(--line);
   text-transform: capitalize;
 }
 .aops-inline-form {
@@ -188,7 +188,7 @@
   min-width: 150px;
   max-width: 240px;
   padding: 9px 11px;
-  border: 1px solid #d8e0d5;
+  border: 1px solid var(--line);
   border-radius: 9px;
   font: inherit;
 }
@@ -199,7 +199,7 @@
 }
 .aops-settings-grid article {
   padding: 15px;
-  border: 1px solid #e8ece5;
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 .aops-settings-grid strong {
@@ -219,7 +219,7 @@
   grid-template-columns: minmax(130px, 0.4fr) 1fr;
   gap: 14px;
   padding: 12px 0;
-  border-top: 1px solid #e8ece5;
+  border-top: 1px solid var(--line);
 }
 .aops-policies dt {
   font-weight: 700;

@@ -1,11 +1,9 @@
 import type { ElementType, ReactNode } from "react";
 import type { Tone } from "./icon-badge";
 import "./surfaces.css";
-import "./hydro.css";
 
 /**
- * Base card. `tone` adds the soft painted wash (watercolour-style tint made of brand-colour gradients);
- * `plain` is a clean White card. Content never overflows: the card clips and its children can shrink.
+ * Base card. `tone` only names the icon colour of what sits inside; the card itself is plain.
  */
 export function Card({
   as,

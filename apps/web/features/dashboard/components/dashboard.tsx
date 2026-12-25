@@ -12,7 +12,7 @@ export function Dashboard() {
   const { t } = useT();
   return (
     <main className="dashboard-explore">
-      <Card as="section" tone="sage" className="search-card hydro">
+      <Card as="section" tone="sage" className="search-card">
         <div className="search-card-head">
           <IconBadge name="search" tone="forest" />
           <h2>{t("dash.search.title")}</h2>

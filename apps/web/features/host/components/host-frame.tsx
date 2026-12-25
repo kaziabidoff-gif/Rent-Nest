@@ -15,7 +15,7 @@ import { NearbyPanel } from "@/features/map/components/nearby-panel";
 import { NearbyProvider } from "@/features/map/components/nearby-provider";
 import { useAppUser } from "@/features/shell/use-app-user";
 import { IconBadge } from "@/shared/ui/surfaces";
-import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { ErrorState, Skeleton } from "@/shared/ui/states/states";
 import { HostListingsProvider, useHostListings } from "./host-listings";
 
 const TABS: DashTab[] = [
@@ -112,7 +112,7 @@ function HostCards() {
         value={rating.value?.averageRating?.toFixed(1) ?? "—"}
         onRetry={rating.retry}
       />
-      <div className="tip-card tip-tile glass-clear hydro hydro-sheer">
+      <div className="tip-card tip-tile">
         <IconBadge name="bulb" tone="sand" size={36} />
         <div>
           <span className="stat-label">{t("card.tip")}</span>

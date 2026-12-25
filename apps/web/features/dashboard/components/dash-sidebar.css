@@ -21,7 +21,7 @@
     z-index: 0;
     isolation: isolate;
   }
-  .dash-tabs.glass {
+  .dash-tabs {
     display: none;
   }
   .dash-side {
@@ -302,4 +302,11 @@
   .dash-side {
     transition: none;
   }
+}
+
+/* The panel sits over the page when it widens, so it needs its own solid background. */
+.side-nav,
+.side-collapse {
+  border: 1px solid var(--line);
+  background: var(--sf);
 }

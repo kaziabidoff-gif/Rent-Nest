@@ -1,0 +1,234 @@
+/* Layouts of pages that have not been redesigned yet: detail, search forms, host listings and footers. */
+:where(nav) {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+:where(nav a) {
+  color: var(--tx);
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+.section {
+  padding: 65px 8vw;
+}
+.section h2 {
+  font-size: 2.2rem;
+  letter-spacing: -0.05em;
+  margin: 7px 0;
+}
+.listing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.card {
+  background: var(--white);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.card-image {
+  height: 180px;
+  background: linear-gradient(135deg, var(--sage), var(--soft));
+  display: flex;
+  align-items: end;
+  padding: 16px;
+  color: var(--forest);
+  font-weight: 800;
+}
+.card-body {
+  padding: 18px;
+}
+.card h3 {
+  margin: 4px 0 8px;
+}
+.card p {
+  margin: 5px 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.price {
+  color: var(--forest) !important;
+  font-size: 1.05rem !important;
+  font-weight: 800;
+}
+.browse {
+  padding: 55px 8vw;
+}
+.search-bar {
+  background: var(--white);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  gap: 12px;
+  margin: 25px 0 40px;
+  border: 1px solid var(--line);
+}
+.search-bar input,
+.search-bar select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--ivory);
+  font: inherit;
+  flex: 1;
+}
+.detail {
+  padding: 55px 10vw;
+}
+.detail-hero {
+  min-height: 300px;
+  background: linear-gradient(135deg, var(--sage), var(--soft));
+  border-radius: 28px;
+  padding: 30px;
+  display: flex;
+  align-items: end;
+}
+.detail-content {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 40px;
+  margin-top: 35px;
+}
+.panel {
+  background: var(--white);
+  padding: 25px;
+  border-radius: 20px;
+}
+.panel h2 {
+  margin-top: 0;
+}
+footer {
+  padding: 28px 8vw;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--line);
+  margin-top: 30px;
+}
+@media (max-width: 750px) {
+  .section,
+  .browse,
+  .detail {
+    padding: 45px 6vw;
+  }
+  .listing-grid {
+    grid-template-columns: 1fr;
+  }
+  .detail-content {
+    grid-template-columns: 1fr;
+  }
+  .search-bar {
+    flex-direction: column;
+  }
+  footer {
+    padding: 25px 6vw;
+    gap: 12px;
+    flex-direction: column;
+  }
+}
+.provider-panel {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+}
+.provider-panel h2 {
+  margin: 0 0 20px;
+}
+.status-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: var(--soft);
+  color: var(--forest);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.status-rejected {
+  background: var(--tint-bad);
+}
+.status-published {
+  background: var(--tint-good);
+}
+.provider-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.provider-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.provider-form input,
+.provider-form select,
+.provider-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ivory);
+  padding: 11px;
+  font: inherit;
+  color: var(--charcoal);
+}
+.provider-form textarea {
+  min-height: 115px;
+  resize: vertical;
+}
+.field-description,
+.field-address,
+.field-availableFrom {
+  grid-column: 1/-1;
+}
+.furnished-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  grid-column: 1/-1;
+}
+.furnished-field input {
+  width: auto;
+}
+.field-error {
+  color: var(--danger);
+  font-weight: 500;
+  font-size: 0.78rem;
+}
+.provider-privacy {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.form-actions {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.provider-alert,
+.provider-success {
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--tint-bad);
+  color: var(--charcoal);
+}
+.provider-success {
+  background: var(--soft);
+}
+@media (max-width: 560px) {
+  .provider-form {
+    grid-template-columns: 1fr;
+  }
+  .provider-form label,
+  .field-description,
+  .field-address,
+  .field-availableFrom,
+  .furnished-field,
+  .provider-privacy,
+  .form-actions {
+    grid-column: 1;
+  }
+}

@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useMemo, useState } from "react";
 import { localeFor } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
-import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { ErrorState, Skeleton } from "@/shared/ui/states/states";
 import { buildAgendaDays } from "../agenda-days";
 import { availabilityApi } from "../availability.api";
 import {

@@ -29,13 +29,13 @@ export function BaseMap({
   );
 }
 
-/** The 1 km circle: Forest stroke, Sage fill at 15%. */
+/** The 1 km circle: a dashed line and a faint fill, coloured by the theme. */
 export function RadiusCircle({ center, radius }: { center: [number, number]; radius: number }) {
   return (
     <Circle
       center={center}
       radius={radius}
-      pathOptions={{ color: "#234B40", weight: 2, fillColor: "#A8B9A0", fillOpacity: 0.15 }}
+      pathOptions={{ className: "radius-circle", weight: 1.5, dashArray: "5 5" }}
     />
   );
 }

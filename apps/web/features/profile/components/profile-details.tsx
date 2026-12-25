@@ -1,10 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useT } from "@/shared/i18n/provider";
 import { useAuth, useUser } from "@clerk/nextjs";
 export function ProfileDetails() {
-  const { t } = useT();
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const { isLoaded: userLoaded, user } = useUser();
   if (!authLoaded || !userLoaded)
@@ -28,11 +25,6 @@ export function ProfileDetails() {
       <p>
         Your Clerk session is active. Application permissions and roles are managed by the Rent &
         Nest API.
-      </p>
-      <p>
-        <Link className="button secondary" href="/dashboard/saved">
-          {t("nav.saved")}
-        </Link>
       </p>
     </div>
   );

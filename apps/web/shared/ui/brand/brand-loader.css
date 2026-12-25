@@ -1,4 +1,4 @@
-/* Brand loading scene (see brand-loader.tsx). Brand colours only; marbling comes from --hydro-a/b (hydro.css). */
+/* Brand loading scene (see brand-loader.tsx). Brand colours only; marbling comes from --hydro-a/b (painted.css). */
 .brand-loader {
   position: fixed;
   inset: 0;

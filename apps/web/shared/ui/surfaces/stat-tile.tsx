@@ -44,7 +44,7 @@ export function StatTile({
       {href && kind === "value" && <Icon name="arrow" size={16} className="stat-go" />}
     </>
   );
-  const cls = `stat-card tone-${kind === "soon" ? "plain" : tone}${kind !== "soon" && (tone === "sand" || tone === "forest") ? " hydro" : ""}${kind !== "soon" && tone === "soft" ? " glass-frost hydro hydro-sheer" : ""}${kind !== "soon" && tone === "sage" ? " glass-clear hydro hydro-sheer hydro-flip" : ""}`;
+  const cls = `stat-card tone-${kind === "soon" ? "plain" : tone}`;
   if (kind === "error")
     return (
       <div className={`${cls} is-error`}>

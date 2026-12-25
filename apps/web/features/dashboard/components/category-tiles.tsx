@@ -15,7 +15,7 @@ export function CategoryTiles() {
       title={t("dash.explore.title")}
       icon="compass"
       tone="soft"
-      className="cat-tiles glass-clear hydro hydro-sheer hydro-flip"
+      className="cat-tiles"
     >
       <div className="tile-grid">
         {CATEGORIES.map((category, index) => (

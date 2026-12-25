@@ -67,7 +67,7 @@
 .review-card {
   padding: 22px;
   background: var(--white);
-  border: 1px solid #e0e5dc;
+  border: 1px solid var(--line);
   border-radius: 16px;
 }
 .review-card p {
@@ -89,7 +89,7 @@
   gap: 4px;
   padding: 16px;
   background: var(--white);
-  border: 1px solid #e0e5dc;
+  border: 1px solid var(--line);
   border-radius: 14px;
 }
 .review-summary-cards strong {
@@ -128,7 +128,7 @@
 .review-sort select,
 .review-report-form select {
   font: inherit;
-  border: 1px solid #d8e0d5;
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px;
   background: var(--ivory);
@@ -150,7 +150,7 @@
   gap: 14px;
   padding: 22px;
   background: var(--white);
-  border: 1px solid #dce3d8;
+  border: 1px solid var(--line);
   border-radius: 16px;
 }
 .review-form h3 {
@@ -168,7 +168,7 @@
 .review-report-form textarea {
   font: inherit;
   width: 100%;
-  border: 1px solid #d8e0d5;
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
   background: var(--ivory);

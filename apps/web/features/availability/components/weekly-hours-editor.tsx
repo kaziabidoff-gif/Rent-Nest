@@ -2,7 +2,7 @@
 
 import { localeFor } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
-import { Skeleton } from "@/shared/ui/states";
+import { Skeleton } from "@/shared/ui/states/states";
 import { WEEK_ORDER } from "../calendar-math";
 import { presets, type HoursModel } from "../hours-model";
 import { useWeeklyHours } from "../use-weekly-hours";

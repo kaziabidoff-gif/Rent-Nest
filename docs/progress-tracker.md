@@ -6,6 +6,17 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
+## New look, part 1: shared styles and Explore — 2026-12-25 (branch `feature/new-look`, not committed)
+
+- The numbered style files and `theme.css` are replaced by `shared/styles/` and shared parts in `shared/ui/` (button, input, chips, tabs, dialog, sheet, states, glass, painted). The animated backdrop and reveal and icon animations are gone.
+- New navigation: phone bottom bar (customer and host), computer header with search, Become a host or the Customer and Host switch, account menu; Saved is inside Profile.
+- Explore (`/listings`, `features/explore/`) is rebuilt to the design pictures at 390 and 1360 wide: map with a pull-up panel on a phone, list and map on a computer, filters, travel time (homes to rent only), Bangla and dark. "Ask AI" opens the chatbot.
+- API (additive): search results carry `rating` and `nextSessionAt`, and search accepts `day=YYYY-MM-DD` for experiences. No migration.
+- Differences still open: the map uses OpenStreetMap artwork, not the drawn map; "Safety and refunds" is not in the account menu until that page exists; the computer view has no filter or map-layer buttons (the design has none); phone filters keep a collapsed "More filters".
+- Checks: type check, lint 0 errors and 17 warnings, API tests 348/348, web tests 61/61, `format:check`, web build. Browser screenshots beside the design on a local database with sample photos and ratings.
+- Not checked: a real phone, Safari, real travel times (no `GOOGLE_MAPS_API_KEY`; screenshots use the design's numbers), chatbot replies.
+- Next: every other page, one at a time, against its design picture (listing pages first).
+
 ## Workflow gaps (prompt 06) — 2026-12-25 (branch `fix/workflow-gaps`)
 - **Part 1 done and committed** (no database change): items 4, 5, 8, 12, 13, 14, 15, 16 and 17. Home details and a no-visiting-hours message on long-term pages; real cancelled bookings in admin; notifications open their subject; map and commute matching are now part of search (`/map` and `/matching` redirect); host menu on `/provider/*`; real dashboard numbers (the listing views card is removed, views are not tracked); our own confirm box.
 - **Parts 2 and 3 done, not committed:** items 1, 2, 3, 6, 9, 10 and 11. Migration `20261227000000_listing_upkeep_and_trust` (adds only) is applied to local Postgres and, at the owner's request, to the main database on 2026-12-25 (up to date, no drift). Every home's 30 days start from that day.

@@ -1,0 +1,33 @@
+/* Text boxes and selects. :where keeps these as defaults that a page can override. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]),
+  select,
+  textarea
+) {
+  max-width: 100%;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  padding: 11px 14px;
+  background: var(--sf);
+  color: var(--tx);
+  font: inherit;
+}
+:where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--pri);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--mut);
+  opacity: 0.85;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  font-weight: 400;
+}

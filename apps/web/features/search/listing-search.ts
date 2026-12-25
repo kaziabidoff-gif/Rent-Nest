@@ -20,6 +20,7 @@ export const SINGLE_FILTERS = [
   "bedrooms",
   "sort",
   "propertyType",
+  "day",
 ] as const;
 /** Multi-value filters (repeated or comma-separated). */
 export const MULTI_FILTERS = ["category", "amenities"] as const;

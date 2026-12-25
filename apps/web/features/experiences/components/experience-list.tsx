@@ -11,7 +11,7 @@ import {
   priceSuffix,
 } from "@/features/listings/listing-format";
 import { ArchiveButton } from "@/features/venues/components/archive-button";
-import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { ErrorState, Skeleton } from "@/shared/ui/states/states";
 
 export function ExperienceList() {
   const { listings, status, retry } = useHostListings();

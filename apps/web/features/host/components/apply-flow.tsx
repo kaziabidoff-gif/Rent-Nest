@@ -16,7 +16,7 @@ import {
 } from "../host.api";
 import { CUSTOMER_HOME, HOST_HOME, storeMode } from "@/shared/mode";
 import { useAppUser } from "@/features/shell/use-app-user";
-import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { ErrorState, Skeleton } from "@/shared/ui/states/states";
 import "./apply.css";
 
 const BIO_MAX = 600;

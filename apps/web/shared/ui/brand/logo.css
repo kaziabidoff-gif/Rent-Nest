@@ -1,0 +1,26 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  text-decoration: none;
+}
+.logo-mark {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.logo-word {
+  display: inline-flex;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--pri);
+}
+.logo-word .w2 {
+  color: var(--amp);
+}
+:root[data-theme="dark"] .logo-mark .logo-tile {
+  stroke: var(--line2);
+  stroke-width: 1.5;
+}

@@ -1,0 +1,181 @@
+/*
+ * The only colours, text sizes, spacing, corners and shadows. Light and dark use the same names.
+ */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --sf: #fff;
+  --on: #fff;
+  --tx: #252a27;
+  --pri: #234b40;
+  --mut: #5c675f;
+  --mut2: #4f5a53;
+  --soft: #eef1ea;
+  --soft2: #f3f5f0;
+  --fill: #e5e9e0;
+  --line: #dce1d8;
+  --line2: #c9d0c6;
+  --grab: #c3cac0;
+  --map: #e9ebe4;
+  --lab: #5b665e;
+  --park: #4c6353;
+  --water: #2f6660;
+  --road: #8a6b3a;
+  --expi: #9a3f29;
+  --exps: #a5503a;
+  --expt: #f6e2da;
+  --stai: #8a5418;
+  --stas: #9c652b;
+  --stat: #f5e8d7;
+  --rent: #e2ebe5;
+  --warn: #5e390f;
+  --amp: #a8692a;
+  --dash: #8fa595;
+  --cred: rgba(255, 255, 255, 0.8);
+  --dot: rgba(255, 255, 255, 0.22);
+  --div: rgba(255, 255, 255, 0.35);
+  --sf0: rgba(255, 255, 255, 0);
+  --ring: rgba(35, 75, 64, 0.2);
+  --ring0: rgba(35, 75, 64, 0.05);
+  --scrim: rgba(37, 42, 39, 0.45);
+  --g1: rgba(255, 255, 255, 0.62);
+  --g2: rgba(255, 255, 255, 0.78);
+  --gd: rgba(35, 75, 64, 0.82);
+  --rim: rgba(255, 255, 255, 0.85);
+  --edge: rgba(255, 255, 255, 0.5);
+  --gsh: rgba(37, 42, 39, 0.18);
+  --mapf: none;
+  --pin: #fff;
+  --paint: none;
+  --veil: rgba(27, 31, 29, 0);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sf: #202422;
+  --on: #1b1f1d;
+  --tx: #f6f4ed;
+  --pri: #a8b9a0;
+  --mut: #aeb9ab;
+  --mut2: #bdc7ba;
+  --soft: #2e3430;
+  --soft2: #282d2a;
+  --fill: #363d38;
+  --line: #3b433d;
+  --line2: #525c54;
+  --grab: #5c665e;
+  --map: #1b1f1d;
+  --lab: #a3aea1;
+  --park: #9db59f;
+  --water: #8fbdb5;
+  --road: #cdb183;
+  --expi: #f0a48c;
+  --exps: #e59a81;
+  --expt: #45302a;
+  --stai: #e8bc86;
+  --stas: #ddaf78;
+  --stat: #40362a;
+  --rent: #2d3934;
+  --warn: #ebcb9f;
+  --amp: #d9a66f;
+  --dash: #66776b;
+  --cred: rgba(32, 36, 34, 0.8);
+  --dot: rgba(27, 31, 29, 0.16);
+  --div: rgba(27, 31, 29, 0.3);
+  --sf0: rgba(32, 36, 34, 0.35);
+  --ring: rgba(168, 185, 160, 0.28);
+  --ring0: rgba(168, 185, 160, 0.07);
+  --scrim: rgba(0, 0, 0, 0.62);
+  --g1: rgba(32, 36, 34, 0.56);
+  --g2: rgba(32, 36, 34, 0.74);
+  --gd: rgba(168, 185, 160, 0.86);
+  --rim: rgba(246, 244, 237, 0.26);
+  --edge: rgba(246, 244, 237, 0.12);
+  --gsh: rgba(0, 0, 0, 0.42);
+  --mapf: invert(1) hue-rotate(180deg) brightness(1.25) contrast(0.72) saturate(0.7);
+  --pin: #4a554d;
+  --paint: brightness(0.72);
+  --veil: rgba(27, 31, 29, 0.34);
+}
+
+:root {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1rem;
+  --text-title: 1.25rem;
+  --text-heading: 1.4375rem;
+  --text-page: 2rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+
+  --r-xs: 12px;
+  --r-sm: 14px;
+  --r-md: 20px;
+  --r-lg: 22px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 3px var(--gsh);
+  --shadow-md: 0 3px 14px var(--gsh);
+  --shadow-lg: 0 8px 26px var(--gsh);
+  --shadow-sheet: 0 -4px 20px var(--gsh);
+
+  --header-h: 82px;
+  --bar-h: 76px;
+  --blur: 22px;
+
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --d-fast: 120ms;
+  --d-base: 220ms;
+  --d-slow: 320ms;
+  --d-page: 400ms;
+}
+
+/*
+ * Names that pages built before this set still use. Each one points at a colour above, so those
+ * pages follow light and dark without their own theme rules.
+ */
+:root {
+  --ink: #252a27;
+  --paper: #fff;
+  --on-ink-soft: #e5e9e0;
+  --sage: #a8b9a0;
+  --sand: #d9a66f;
+  --ivory: var(--sf);
+  --white: var(--sf);
+  --charcoal: var(--tx);
+  --muted: var(--mut);
+  --forest: var(--pri);
+  --danger: var(--expi);
+  --tint-bad: var(--expt);
+  --tint-good: var(--rent);
+  --glass-bg: var(--g1);
+  --glass-bg-strong: var(--g2);
+  --glass-tint: var(--soft);
+  --glass-border: var(--line);
+  --glass-edge-dark: var(--line);
+  --glass-highlight: var(--rim);
+  --glass-solid: var(--sf);
+}
+
+/* In the dark the sage panel behind text turns deep, as older pages expect. */
+:root[data-theme="dark"] {
+  --sage: color-mix(in srgb, #a8b9a0 20%, #252a27);
+}
+
+@media (max-width: 750px) {
+  :root {
+    --header-h: 64px;
+    --blur: 14px;
+  }
+}

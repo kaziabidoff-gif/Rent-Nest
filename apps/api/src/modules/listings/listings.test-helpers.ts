@@ -91,6 +91,8 @@ export async function setup(createRouter: CreateRouter, overrides: Record<string
         providerProfile: provider,
       }),
     },
+    review: { groupBy: async () => [] },
+    experienceSession: { groupBy: async () => [] },
     listing: {
       findMany: async (args: { where: Record<string, unknown> }) => {
         query = args.where;

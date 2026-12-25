@@ -1,28 +1,4 @@
-/* Brand tokens only, so light and dark themes both work. z-index: above the phone tab bar (60), below page dialogs (1000) and the loader (2000). */
-.ai-chatbot-launcher {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 900;
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  padding: 0;
-  border: 1px solid var(--glass-border);
-  border-radius: 50%;
-  background: var(--forest);
-  color: var(--white);
-  box-shadow: var(--shadow-lg);
-  cursor: pointer;
-}
-.ai-chatbot-launcher[hidden] {
-  display: none;
-}
-.ai-chatbot-launcher:hover {
-  transform: translateY(-2px);
-}
-
+/* Brand tokens only, so light and dark themes both work. z-index: above the phone bottom bar (600), below page dialogs (1000) and the loader (2000). */
 .ai-chatbot-panel {
   position: fixed;
   right: 24px;
@@ -285,11 +261,6 @@
 }
 
 @media (max-width: 750px) {
-  /* Clear the floating tab bar. */
-  .ai-chatbot-launcher {
-    right: 16px;
-    bottom: calc(96px + env(safe-area-inset-bottom));
-  }
   .ai-chatbot-panel {
     left: 12px;
     right: 12px;
@@ -299,7 +270,6 @@
   }
 }
 @media print {
-  .ai-chatbot-launcher,
   .ai-chatbot-panel {
     display: none;
   }

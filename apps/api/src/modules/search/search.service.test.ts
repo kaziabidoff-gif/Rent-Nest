@@ -176,3 +176,26 @@ test("type accepts a comma list and rejects the whole list when one value is unk
   assert.equal(parseListingSearch({ type: "EXPERIENCE" }).where.listingType, "EXPERIENCE");
   assert.deepEqual(issuesFor({ type: "EXPERIENCE,WEEKLY" }), ["type"]);
 });
+
+test("a day keeps experiences with a time on that Dhaka day, and leaves other listings", () => {
+  const { where } = parseListingSearch({ day: "2026-12-26" });
+  assert.deepEqual(where.AND, [
+    {
+      OR: [
+        { listingType: { not: "EXPERIENCE" } },
+        {
+          sessions: {
+            some: {
+              cancelledAt: null,
+              startAt: {
+                gte: new Date("2026-12-25T18:00:00.000Z"),
+                lt: new Date("2026-12-26T18:00:00.000Z"),
+              },
+            },
+          },
+        },
+      ],
+    },
+  ]);
+  assert.throws(() => parseListingSearch({ day: "saturday" }), ListingSearchError);
+});

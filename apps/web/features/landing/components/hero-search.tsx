@@ -11,7 +11,7 @@ export function HeroSearch() {
   return (
     <div className="hero-search-wrap">
       <form
-        className="hero-search glass glass--strong"
+        className="hero-search glass glass-strong"
         action="/listings"
         method="get"
         role="search"

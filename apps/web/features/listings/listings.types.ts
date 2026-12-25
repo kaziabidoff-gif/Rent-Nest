@@ -152,6 +152,10 @@ export type Listing = {
   extraCharges: ExtraCharge[];
   media: ListingMediaItem[];
   amenities: Amenity[];
+  /** Search results only: the average of published reviews, or null when there are none. */
+  rating?: { average: number; count: number } | null;
+  /** Search results only: the next open time of an experience. */
+  nextSessionAt?: string | null;
   /** True once an admin has checked the host's ID. */
   hostIdChecked?: boolean;
   /** Owner and admin responses only. */

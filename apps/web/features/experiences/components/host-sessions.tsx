@@ -4,7 +4,7 @@ import { MessageGuests } from "@/features/messages/components/message-guests";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ErrorState, Skeleton } from "@/shared/ui/states";
+import { ErrorState, Skeleton } from "@/shared/ui/states/states";
 import { seatsApi, type HostSession } from "../experiences.api";
 import { CheckInForm } from "./check-in-form";
 import "../experiences.css";

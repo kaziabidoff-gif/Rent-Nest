@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useHostListings } from "@/features/host/components/host-listings";
 import { StatusBadge } from "@/features/listings/components/listing-row";
-import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states";
+import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states/states";
 import { useT } from "@/shared/i18n/provider";
 
 const EDIT_AREA = {

@@ -2,52 +2,136 @@
   background: none;
   border: 0;
 }
+/* The price pill and the small tail under it that points at the place. */
 .pin {
+  --pin-solid: var(--pri);
+  --pin-back: var(--pin);
   position: absolute;
-  left: 0;
   top: 0;
-  transform: translate(-50%, -110%);
+  left: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  min-height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--white);
-  color: var(--forest);
-  border: 2px solid var(--forest);
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--pin-back);
+  color: var(--tx);
   font:
-    800 0.82rem/1 var(--font-latin),
-    Arial,
+    700 13.5px/1 var(--font-latin),
+    var(--font-bn),
     sans-serif;
-  box-shadow: 0 2px 6px rgba(37, 42, 39, 0.25);
+  white-space: nowrap;
+  filter: drop-shadow(0 2px 4px var(--gsh));
+  transform: translate(-50%, calc(-100% - 5px));
+  transform-origin: 50% calc(100% + 5px);
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: -3px;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--pin-back);
+  transform: translateX(-50%) rotate(45deg);
+}
+.pin.kind-experience {
+  --pin-solid: var(--exps);
+}
+.pin.kind-stay {
+  --pin-solid: var(--stas);
 }
 .pin i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--pin-solid);
+  color: var(--on);
   font-style: normal;
-  font-size: 0.95rem;
 }
 .pin.is-selected {
-  background: var(--forest);
-  color: var(--white);
+  --pin-back: var(--pin-solid);
   z-index: 1;
+  color: var(--on);
+  transform: translate(-50%, calc(-100% - 5px)) scale(1.18);
+}
+.pin.is-selected i {
+  background: var(--on);
+  color: var(--pin-solid);
+}
+.work-pin {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 11px;
+  border-radius: var(--r-pill);
+  background: var(--tx);
+  color: var(--sf);
+  font:
+    700 13px/1.2 var(--font-latin),
+    var(--font-bn),
+    sans-serif;
+  white-space: nowrap;
+  filter: drop-shadow(0 2px 4px var(--gsh));
+  transform: translate(-50%, -50%);
 }
 .leaflet-marker-icon:focus-visible .pin {
-  outline: 2px solid var(--sand);
+  outline: 2px solid var(--pri);
   outline-offset: 2px;
 }
 .user-dot {
-  width: 14px;
-  height: 14px;
+  display: block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--sf);
   border-radius: 50%;
-  background: var(--forest);
-  border: 3px solid var(--white);
-  box-shadow: 0 0 0 2px var(--forest);
+  background: var(--pri);
+  box-shadow: var(--shadow-sm);
 }
-@media (max-width: 750px) {
-  .pin {
-    min-height: 44px;
-    padding: 0 14px;
-    font-size: 0.9rem;
-  }
+.distance-badge {
+  position: absolute;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--tx);
+  color: var(--sf);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+:root[data-theme="dark"] .leaflet-tile-pane {
+  filter: var(--mapf);
+}
+.radius-circle {
+  stroke: var(--pri);
+  fill: var(--sage);
+  fill-opacity: 0.12;
+}
+
+/* Popups, zoom buttons and the map credit follow light and dark. */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-bar a {
+  background: var(--sf);
+  color: var(--tx);
+}
+.leaflet-popup-content a,
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--pri);
+}
+.leaflet-container .leaflet-control-attribution {
+  background: var(--sf);
+  color: var(--tx);
+}
+
+/* Keep the map and its controls under the bars and sheets of the page. */
+.leaflet-container {
+  isolation: isolate;
 }

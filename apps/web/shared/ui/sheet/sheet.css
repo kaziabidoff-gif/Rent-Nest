@@ -1,0 +1,43 @@
+.drag-sheet {
+  position: absolute;
+  z-index: 500;
+  top: 44%;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--sf);
+  box-shadow: var(--shadow-sheet);
+  transition: top var(--d-slow) var(--ease-out);
+}
+.drag-sheet.is-dragging {
+  transition: none;
+}
+.drag-sheet-grip {
+  flex: none;
+  touch-action: none;
+}
+.drag-sheet-handle {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+.drag-sheet-handle span {
+  width: 40px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--grab);
+}
+.drag-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

@@ -123,8 +123,8 @@
   position: relative;
   overflow: hidden;
   margin: 20px 8vw;
-  background: var(--forest);
-  color: var(--white);
+  background: #234b40;
+  color: #fff;
   border-radius: 26px;
   padding: 34px 38px;
   display: flex;

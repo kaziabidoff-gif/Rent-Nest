@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useT } from "@/shared/i18n/provider";
 import type { DictKey } from "@/shared/i18n";
+import { openAssistant } from "../chatbot/open-assistant";
 import { Logo } from "@/shared/ui/brand/logo";
 import { HOST_APPLY, HOST_HOME } from "@/shared/mode";
 
@@ -45,7 +46,7 @@ const GROUPS: Array<{ title: DictKey; links: Array<{ label: DictKey; href: strin
 export function SiteFooter() {
   const { t } = useT();
   return (
-    <footer className="site-footer glass-frost hydro hydro-sheer hydro-flip">
+    <footer className="site-footer">
       <div className="footer-inner">
         <div className="footer-brand">
           <Logo />
@@ -68,6 +69,9 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
+      <button type="button" className="button secondary footer-ask" onClick={() => openAssistant()}>
+        {t("ask.ai")}
+      </button>
       <p className="footer-copy">{t("footer.copyright")}</p>
     </footer>
   );

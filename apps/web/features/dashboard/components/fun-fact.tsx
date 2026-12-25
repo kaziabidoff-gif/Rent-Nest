@@ -14,10 +14,7 @@ export function FunFactCard() {
   const [today] = useState(() => new Date());
   const fact = pickFact(center, today, skip);
   return (
-    <aside
-      className="tip-card tip-tile fun-fact glass-clear hydro hydro-sheer"
-      aria-label={t("card.funfact")}
-    >
+    <aside className="tip-card tip-tile fun-fact" aria-label={t("card.funfact")}>
       <IconBadge name="spark" tone="sand" size={36} />
       <div>
         <span className="stat-label">{t("card.funfact")}</span>

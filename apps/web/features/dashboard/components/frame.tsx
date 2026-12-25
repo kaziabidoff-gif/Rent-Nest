@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useT } from "@/shared/i18n/provider";
 import type { Mode } from "@/shared/mode";
-import { Skeleton } from "@/shared/ui/states";
+import { Skeleton } from "@/shared/ui/states/states";
 import { DashHeader } from "./dash-header";
 import { DashSidebar } from "./dash-sidebar";
 import { DashTabs, type DashTab } from "./dash-tabs";

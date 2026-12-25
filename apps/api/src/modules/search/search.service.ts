@@ -212,6 +212,21 @@ export function parseListingSearch(query: Query): ListingSearch {
     else for (const amenityId of ids) and.push({ amenities: { some: { amenityId } } });
   }
 
+  // "When": an experience needs an open time on that Dhaka day. Stays and homes are not dated here.
+  if (present(query, "day")) {
+    const value = single(query, "day")!;
+    const start = new Date(`${value}T00:00:00+06:00`);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(start.getTime())) {
+      const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+      and.push({
+        OR: [
+          { listingType: { not: ListingType.EXPERIENCE } },
+          { sessions: { some: { cancelledAt: null, startAt: { gte: start, lt: end } } } },
+        ],
+      });
+    } else issues.push({ field: "day", message: "Day must be a date such as 2026-12-26." });
+  }
+
   // Sorting from a fixed allow-list only; database field names are never taken from the client.
   let sort: ListingSort = "newest";
   if (present(query, "sort")) {

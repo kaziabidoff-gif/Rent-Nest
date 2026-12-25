@@ -43,17 +43,13 @@ export function DashSidebar({ mode, tabs }: { mode: Mode; tabs: DashTab[] }) {
 
   return (
     <aside className={`dash-side${collapsed ? " is-collapsed" : ""}`} aria-label={t("side.nav")}>
-      <div className="dash-side-card ui-card tone-sage hydro">
+      <div className="dash-side-card ui-card tone-sage">
         <Link className="button side-primary" href={primary.href} title={primary.label}>
           <Icon name={primary.icon} size={18} />
           <span>{primary.label}</span>
         </Link>
       </div>
-      <nav
-        ref={ref}
-        className="side-nav slide-nav-y glass glass-frost hydro hydro-sheer hydro-bl"
-        aria-label={t("side.nav")}
-      >
+      <nav ref={ref} className="side-nav slide-nav-y" aria-label={t("side.nav")}>
         {groups.map(({ group, items }) => (
           <div className="side-group" key={group}>
             <p className="side-group-title">{t(GROUP_LABEL[group])}</p>
@@ -79,7 +75,7 @@ export function DashSidebar({ mode, tabs }: { mode: Mode; tabs: DashTab[] }) {
       </nav>
       <button
         type="button"
-        className="side-collapse glass glass-frost"
+        className="side-collapse"
         aria-pressed={collapsed}
         onClick={() => setCollapsed(!collapsed)}
         title={collapsed ? t("side.expand") : t("side.collapse")}

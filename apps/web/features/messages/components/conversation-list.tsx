@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { OPEN_CHATBOT } from "@/features/chatbot/chatbot.types";
+import { openAssistant } from "@/features/chatbot/open-assistant";
 import { useState } from "react";
 import { useT } from "@/shared/i18n/provider";
 import { Icon } from "@/shared/ui/icons/icon";
@@ -49,11 +49,7 @@ export function ConversationList({
         ))}
       </div>
       {side === "guest" && (
-        <button
-          type="button"
-          className="chat-row chat-row-ai"
-          onClick={() => window.dispatchEvent(new Event(OPEN_CHATBOT))}
-        >
+        <button type="button" className="chat-row chat-row-ai" onClick={() => openAssistant()}>
           <span className="chat-thumb">
             <Icon name="spark" size={20} />
           </span>

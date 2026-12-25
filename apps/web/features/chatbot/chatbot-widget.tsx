@@ -9,14 +9,20 @@ import { MAX_MESSAGE_LENGTH, OPEN_CHATBOT } from "./chatbot.types";
 import { useChat } from "./use-chat";
 import "./chatbot.css";
 
-/** Floating assistant on every page. It lives in the root layout, so the conversation survives page changes. */
+/**
+ * The assistant panel. It lives in the root layout, so the conversation survives page changes.
+ * It has no floating button of its own: each place that offers "Ask AI" calls openAssistant, so
+ * nothing ever sits on top of a page's buttons or forms.
+ */
 export function AiChatbotWidget() {
   const { lang } = useT();
   const strings = CHATBOT_STRINGS[lang];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const { messages, sending, error, send: sendToChat, retry: retryLast } = useChat();
-  const launcher = useRef<HTMLButtonElement>(null);
+  /** Whatever opened the panel, so focus can go back to it. */
+  const opener = useRef<HTMLElement | null>(null);
+  const sendFromOutside = useRef(sendToChat);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -24,9 +30,18 @@ export function AiChatbotWidget() {
     if (open) input.current?.focus();
   }, [open]);
 
-  // The "Ask AI" row in the inbox opens the assistant from outside this component.
   useEffect(() => {
-    const show = () => setOpen(true);
+    sendFromOutside.current = sendToChat;
+  }, [sendToChat]);
+
+  // Every "Ask AI" button opens the assistant from outside this component, sometimes with a question.
+  useEffect(() => {
+    const show = (event: Event) => {
+      opener.current = document.activeElement as HTMLElement | null;
+      setOpen(true);
+      const question = (event as CustomEvent<string | null>).detail;
+      if (question) sendFromOutside.current(question);
+    };
     window.addEventListener(OPEN_CHATBOT, show);
     return () => window.removeEventListener(OPEN_CHATBOT, show);
   }, []);
@@ -37,8 +52,7 @@ export function AiChatbotWidget() {
 
   function close() {
     setOpen(false);
-    // The launcher is hidden until the next render.
-    requestAnimationFrame(() => launcher.current?.focus());
+    opener.current?.focus();
   }
 
   function send(text: string) {
@@ -71,17 +85,6 @@ export function AiChatbotWidget() {
 
   return (
     <>
-      <button
-        ref={launcher}
-        type="button"
-        className="ai-chatbot-launcher"
-        hidden={open}
-        aria-label={strings.open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        <Icon name="spark" size={26} />
-      </button>
       {open && (
         <div
           className="ai-chatbot-panel"
