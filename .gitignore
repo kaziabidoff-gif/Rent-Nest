@@ -18,3 +18,4 @@ coverage/
 *.log
 
 *.tsbuildinfo
+apps/mobile/
