@@ -129,17 +129,18 @@ router.get("/moderation", async (_req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const { bookingId, rating, comment } = req.body ?? {};
-  if (typeof bookingId !== "string" || !uuidPattern.test(bookingId))
+  const { bookingId, visitId, rating, comment } = req.body ?? {};
+  const isId = (value: unknown) => typeof value === "string" && uuidPattern.test(value);
+  if (!isId(bookingId) && !isId(visitId))
     return res.status(400).json({
       success: false,
-      error: { code: "VALIDATION_ERROR", message: "A valid bookingId is required." },
+      error: { code: "VALIDATION_ERROR", message: "A valid bookingId or visitId is required." },
     });
   try {
     return res.status(201).json({
       success: true,
       data: await createReview(res.locals.bookingUser as BookingUser, {
-        bookingId,
+        ...(isId(visitId) ? { visitId } : { bookingId }),
         rating,
         comment,
       }),

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useState, type FormEvent } from "react";
 import { ListingGallery } from "@/features/media/components/listing-gallery";
+import { ListingChangePanel } from "@/features/admin/components/listing-change-panel";
 import {
   adminApi,
   formatDate,
@@ -72,6 +73,7 @@ export default function AdminListingDetailPage({ params }: { params: Promise<{ i
         {listing && data && (
           <div className="admin-detail">
             <div className="admin-detail-main">
+              <ListingChangePanel listing={listing} onDone={reload} />
               <section className="admin-panel">
                 <div className="admin-panel-head">
                   <StatusBadge value={listing.status} />
@@ -82,7 +84,10 @@ export default function AdminListingDetailPage({ params }: { params: Promise<{ i
                   )}
                 </div>
                 {listing.media.length ? (
-                  <ListingGallery media={listing.media} title={listing.title} />
+                  <ListingGallery
+                    media={listing.media.filter((item) => !item.isPending)}
+                    title={listing.title}
+                  />
                 ) : (
                   <p className="admin-state">No photos or videos uploaded.</p>
                 )}

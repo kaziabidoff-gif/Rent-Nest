@@ -57,9 +57,9 @@ test("provider PATCH rejects listings owned by another provider", async () => {
   assert.equal((result.body as { error: { code: string } }).error.code, "FORBIDDEN");
 });
 
-test("provider PATCH rejects published listings as not editable", async () => {
+test("provider PATCH rejects a listing an admin is still reviewing", async () => {
   const { router } = await setup(createLongTermRouter, {
-    listing: { findUnique: async () => ({ ...listing(), status: "PUBLISHED" }) },
+    listing: { findUnique: async () => ({ ...listing(), status: "PENDING_REVIEW" }) },
   });
   const result = await request(router, "PATCH", "/listing-1", {});
   assert.equal(result.status, 409);

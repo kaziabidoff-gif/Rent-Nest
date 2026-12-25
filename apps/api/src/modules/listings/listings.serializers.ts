@@ -9,6 +9,8 @@ export const listingInclude = {
   experienceDetails: true,
   extraCharges: { orderBy: [{ isMandatory: "desc" }, { name: "asc" }] },
   amenities: { include: { amenity: true } },
+  pendingChange: true,
+  provider: { select: { verificationStatus: true, idCheckedAt: true } },
 } satisfies Prisma.ListingInclude;
 
 export type ListingWithDetails = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
@@ -38,7 +40,27 @@ export function serializeMedia(media: ListingMedia) {
     mediaType: media.mediaType,
     isPrimary: media.isPrimary,
     displayOrder: media.displayOrder,
+    isPending: media.isPending,
     createdAt: media.createdAt,
+  };
+}
+
+/** A photo waiting for approval is for the owner and admins only. */
+export function visibleMedia(listing: ListingWithDetails, owner: boolean) {
+  return owner ? listing.media : listing.media.filter((item) => !item.isPending);
+}
+
+/** The values an owner has changed that the public does not see yet. */
+function serializeChange(change: ListingWithDetails["pendingChange"]) {
+  if (!change) return null;
+  return {
+    price: toNumber(change.price),
+    address: change.address,
+    city: change.city,
+    area: change.area,
+    latitude: toNumber(change.latitude),
+    longitude: toNumber(change.longitude),
+    removedMediaIds: change.removedMediaIds,
   };
 }
 
@@ -61,8 +83,11 @@ export function serializeListing(listing: ListingWithDetails, owner = false) {
     listingType: listing.listingType,
     propertyType: listing.propertyType,
     status: listing.status,
-    // An experience's address is its meeting point, shared only once a booking is confirmed.
-    address: experience && !owner ? (listing.area ?? listing.city) : listing.address,
+    // A home's street address and an experience's meeting point are shared later, not on public pages.
+    address:
+      !owner && (experience || listing.listingType === "LONG_TERM")
+        ? (listing.area ?? listing.city)
+        : listing.address,
     city: listing.city,
     area: listing.area,
     ...(owner
@@ -70,8 +95,12 @@ export function serializeListing(listing: ListingWithDetails, owner = false) {
           providerId: listing.providerId,
           latitude: toNumber(listing.latitude),
           longitude: toNumber(listing.longitude),
+          pendingChange: serializeChange(listing.pendingChange ?? null),
+          availabilityAskedAt: listing.availabilityAskedAt,
         }
       : {}),
+    hostIdChecked:
+      listing.provider?.verificationStatus === "VERIFIED" && listing.provider.idCheckedAt !== null,
     publicLatitude: toNumber(listing.publicLatitude),
     publicLongitude: toNumber(listing.publicLongitude),
     price: toNumber(listing.price),
@@ -131,7 +160,7 @@ export function serializeListing(listing: ListingWithDetails, owner = false) {
       chargeType: charge.chargeType,
       isMandatory: charge.isMandatory,
     })),
-    media: listing.media.map(serializeMedia),
+    media: visibleMedia(listing, owner).map(serializeMedia),
     amenities: listing.amenities
       .map(({ amenity }) => ({ id: amenity.id, name: amenity.name, icon: amenity.icon }))
       .sort((a, b) => a.name.localeCompare(b.name)),

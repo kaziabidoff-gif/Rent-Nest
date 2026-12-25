@@ -1,3 +1,4 @@
+import { AdminListingReports } from "@/features/admin/components/admin-listing-reports";
 import { AdminReports } from "@/features/admin/components/admin-reports";
 import { PageHead } from "@/features/admin/components/admin-ui";
 
@@ -6,8 +7,9 @@ export default function AdminDisputesPage() {
     <>
       <PageHead eyebrow="Admin" title="Reports & disputes" />
       <p className="muted">
-        Resolve customer review reports and see which bookings were cancelled, and why.
+        Act on reported listings and reviews, and see which bookings were cancelled, and why.
       </p>
+      <AdminListingReports />
       <AdminReports />
     </>
   );

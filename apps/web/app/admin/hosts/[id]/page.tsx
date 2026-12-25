@@ -65,6 +65,24 @@ export default function AdminHostDetailPage({ params }: { params: Promise<{ id: 
     if (done) reload();
   }
 
+  async function tickId(checked: boolean) {
+    if (!host) return;
+    if (
+      checked &&
+      !(await confirm({
+        title: `Have you checked ${fullName(host.user)}'s ID?`,
+        message: "Their listings will show a Verified badge to everyone.",
+        confirmLabel: "Yes, I checked it",
+      }))
+    )
+      return;
+    const done = await action.run(
+      (token) => adminApi.setIdChecked(token, host.id, checked),
+      checked ? "Marked as ID checked." : "The Verified badge was removed.",
+    );
+    if (done) reload();
+  }
+
   return (
     <>
       <PageHead eyebrow="Host application" title={host ? fullName(host.user) : "Application"}>
@@ -125,6 +143,10 @@ export default function AdminHostDetailPage({ params }: { params: Promise<{ id: 
                   </dd>
                 </div>
                 <div>
+                  <dt>ID checked</dt>
+                  <dd>{host.idCheckedAt ? formatDate(host.idCheckedAt) : "Not yet"}</dd>
+                </div>
+                <div>
                   <dt>Submitted</dt>
                   <dd>{formatDate(host.submittedAt)}</dd>
                 </div>
@@ -150,6 +172,17 @@ export default function AdminHostDetailPage({ params }: { params: Promise<{ id: 
                   placeholder="Required when rejecting. The applicant sees this."
                 />
               </label>
+              {host.verificationStatus === "VERIFIED" && (
+                <label className="admin-check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(host.idCheckedAt)}
+                    disabled={action.pending}
+                    onChange={(event) => void tickId(event.target.checked)}
+                  />{" "}
+                  ID checked. Tick only after you have seen their ID.
+                </label>
+              )}
               <Feedback error={action.error} notice={action.notice} />
               <div className="admin-actions">
                 {host.verificationStatus !== "VERIFIED" && (

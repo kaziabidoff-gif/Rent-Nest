@@ -49,3 +49,13 @@ export function submitLongTermListingForReview(token: string, id: string): Promi
     method: "POST",
   });
 }
+
+export type HomeStatus = "AVAILABLE" | "RENTED" | "TAKEN_DOWN";
+
+/** Owner switches for an approved home. "AVAILABLE" also answers the 30-day question. */
+export function setHomeStatus(token: string, id: string, status: HomeStatus): Promise<Listing> {
+  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}/status`, token, {
+    method: "POST",
+    body: jsonBody({ status }),
+  });
+}

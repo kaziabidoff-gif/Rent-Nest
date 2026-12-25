@@ -62,6 +62,7 @@ model PropertyVisit {
   customer User                 @relation("VisitCustomer", fields: [customerId], references: [id], onDelete: Restrict)
   provider User                 @relation("VisitProvider", fields: [providerId], references: [id], onDelete: Restrict)
   events   PropertyVisitEvent[]
+  review   Review?
 
   @@index([providerId, scheduledAt, status])
   @@index([customerId, scheduledAt])

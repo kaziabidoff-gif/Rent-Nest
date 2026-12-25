@@ -4,11 +4,64 @@ import { useConfirm } from "@/shared/ui/confirm/confirm-box";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { getMyListings, submitLongTermListingForReview } from "../long-term.api";
+import {
+  getMyListings,
+  setHomeStatus,
+  submitLongTermListingForReview,
+  type HomeStatus,
+} from "../long-term.api";
 import { type Listing } from "@/features/listings/listings.types";
 import { formatMoney } from "@/features/listings/listing-format";
 import { EmptyState, ErrorState, Skeleton } from "@/shared/ui/states";
 import { ListingRow } from "@/features/listings/components/listing-row";
+
+const STATUS_QUESTIONS: Partial<
+  Record<HomeStatus, (title: string) => { title: string; message: string; confirmLabel: string }>
+> = {
+  RENTED: (title) => ({
+    title: `Mark "${title}" as rented?`,
+    message: "It leaves search at once. You can put it back later.",
+    confirmLabel: "Mark as rented",
+  }),
+  TAKEN_DOWN: (title) => ({
+    title: `Take "${title}" down?`,
+    message: "It leaves search at once. You can put it back later.",
+    confirmLabel: "Take it down",
+  }),
+};
+
+/** The buttons an approved home gets for its current state. */
+function HomeSwitches({
+  listing,
+  disabled,
+  onChange,
+}: {
+  listing: Listing;
+  disabled: boolean;
+  onChange: (status: HomeStatus) => void;
+}) {
+  const button = (status: HomeStatus, label: string) => (
+    <button
+      type="button"
+      className="link-action"
+      disabled={disabled}
+      onClick={() => onChange(status)}
+    >
+      {label}
+    </button>
+  );
+  if (listing.status === "PUBLISHED")
+    return (
+      <>
+        {listing.availabilityAskedAt && button("AVAILABLE", "Yes, still available")}
+        {button("RENTED", "Mark as rented")}
+        {button("TAKEN_DOWN", "Take down")}
+      </>
+    );
+  if (["RENTED", "TAKEN_DOWN", "UNCONFIRMED"].includes(listing.status))
+    return button("AVAILABLE", "Put back in search");
+  return null;
+}
 
 /** The host's long-term homes: list first, with the form on its own page (audit P2). */
 export function LongTermList({ saved }: { saved?: string }) {
@@ -56,6 +109,24 @@ export function LongTermList({ saved }: { saved?: string }) {
       setActionError(
         caught instanceof Error ? caught.message : "The listing could not be submitted for review.",
       );
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  async function changeStatus(listing: Listing, status: HomeStatus) {
+    const question = STATUS_QUESTIONS[status];
+    if (question && !(await confirm(question(listing.title)))) return;
+    setSubmittingId(listing.id);
+    setActionError("");
+    setSubmittedTitle("");
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const updated = await setHomeStatus(token, listing.id, status);
+      setListings((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : "The home could not be updated.");
     } finally {
       setSubmittingId(null);
     }
@@ -123,9 +194,16 @@ export function LongTermList({ saved }: { saved?: string }) {
                   {listing.status === "PUBLISHED" && (
                     <Link href={`/listings/${listing.id}`}>View live</Link>
                   )}
+                  {listing.status !== "PENDING_REVIEW" && listing.status !== "HIDDEN" && (
+                    <Link href={`/host/listings/${listing.id}/edit`}>Edit</Link>
+                  )}
+                  <HomeSwitches
+                    listing={listing}
+                    disabled={submittingId !== null}
+                    onChange={(status) => void changeStatus(listing, status)}
+                  />
                   {(listing.status === "DRAFT" || listing.status === "REJECTED") && (
                     <>
-                      <Link href={`/host/listings/${listing.id}/edit`}>Edit</Link>
                       <button
                         type="button"
                         className="link-action"
@@ -151,6 +229,17 @@ export function LongTermList({ saved }: { saved?: string }) {
                 <strong>{formatMoney(listing.price)}</strong> / month · {listing.media.length}{" "}
                 {listing.media.length === 1 ? "media item" : "media items"}
               </p>
+              {listing.pendingChange && (
+                <p className="provider-success" role="status">
+                  Your new price, address or photos are waiting for an admin. Visitors still see the
+                  old ones.
+                </p>
+              )}
+              {listing.status === "PUBLISHED" && listing.availabilityAskedAt && (
+                <p className="provider-alert">
+                  Is it still available? Answer within 7 days of being asked, or it is hidden.
+                </p>
+              )}
             </ListingRow>
           ))}
         </ul>

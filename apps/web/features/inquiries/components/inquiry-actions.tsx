@@ -9,11 +9,13 @@ export function InquiryActions({ listingId }: { listingId: string }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [alreadyOpen, setAlreadyOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     setError("");
+    setAlreadyOpen(false);
     setMessage("");
     setSaving(true);
     try {
@@ -27,6 +29,7 @@ export function InquiryActions({ listingId }: { listingId: string }) {
         body: JSON.stringify({ listingId, message: formData.get("message") }),
       });
       const body = await response.json();
+      setAlreadyOpen(body.error?.code === "INQUIRY_ALREADY_OPEN");
       if (!response.ok) throw new Error(body.error?.message ?? "Could not send your inquiry.");
       setMessage("Your inquiry was sent to the provider.");
       form.reset();
@@ -61,7 +64,11 @@ export function InquiryActions({ listingId }: { listingId: string }) {
       <button className="button" type="submit" disabled={saving}>
         {saving ? "Sending…" : "Send inquiry"}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error} {alreadyOpen && <Link href="/dashboard/inquiries">View my inquiries</Link>}
+        </p>
+      )}
       {message && (
         <p role="status">
           {message} <Link href="/inquiries">View my inquiries</Link>

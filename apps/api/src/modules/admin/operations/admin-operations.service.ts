@@ -288,6 +288,7 @@ export async function decideAdminListing(
       data: {
         status: validDecision === "APPROVE" ? ListingStatus.PUBLISHED : ListingStatus.REJECTED,
         publishedAt: validDecision === "APPROVE" ? new Date() : null,
+        ...(validDecision === "APPROVE" ? { availabilityConfirmedAt: new Date() } : {}),
       },
     });
     await tx.moderationRecord.create({

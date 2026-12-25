@@ -6,6 +6,8 @@ import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
 import { isBlocked } from "../messages/messages.blocks";
 import { addToChat } from "../messages/messages.deliver";
+import { findOpenInquiry } from "../inquiries/inquiries.service";
+import { ADDRESS_VISIT_STATUSES } from "../listings/listings.address";
 
 const VISIT_DURATION_MS = 60 * 60 * 1000;
 const reservingStatuses: VisitStatus[] = [
@@ -28,7 +30,10 @@ export class VisitError extends Error {
 
 const visitInclude = {
   inquiry: {
-    select: { id: true, listing: { select: { id: true, title: true, city: true, area: true } } },
+    select: {
+      id: true,
+      listing: { select: { id: true, title: true, address: true, city: true, area: true } },
+    },
   },
   customer: { select: { id: true, firstName: true, lastName: true } },
   provider: { select: { id: true, firstName: true, lastName: true } },
@@ -57,6 +62,8 @@ function serializeVisit(visit: VisitResult) {
         title: inquiry.listing.title,
         city: inquiry.listing.city,
         area: inquiry.listing.area,
+        // Shown once the owner has approved the visit.
+        address: ADDRESS_VISIT_STATUSES.includes(data.status) ? inquiry.listing.address : null,
       },
     },
     customer: { firstName: customer.firstName, lastName: customer.lastName },
@@ -180,13 +187,15 @@ export async function checkVisitAvailability(listingId: string, startAt: Date) {
   }
 }
 
-/** A visit needs an inquiry, and the request shows up in the chat unless one of them blocked the other. */
+/** A visit needs an inquiry, so it reuses the open one. A new request shows up in the chat unless one of them blocked the other. */
 async function openVisitInquiry(
   tx: Prisma.TransactionClient,
   customerId: string,
   listing: { id: string; provider: { userId: string } },
   notes: string | undefined,
 ) {
+  const open = await findOpenInquiry(tx, customerId, listing.id);
+  if (open) return open;
   const message = notes?.trim() || "Property visit request";
   const inquiry = await tx.rentalInquiry.create({
     data: { listingId: listing.id, customerId, message },
@@ -321,6 +330,7 @@ async function getOwnedVisit(user: BookingUser, id: string) {
             select: {
               id: true,
               title: true,
+              address: true,
               city: true,
               area: true,
               availabilityRules: true,

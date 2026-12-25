@@ -70,6 +70,11 @@ export async function setup(createRouter: CreateRouter, overrides: Record<string
         findUniqueOrThrow: async () => defaultListing,
       },
       longTermDetails: { upsert: async () => ({}) },
+      listingChange: { deleteMany: async () => ({ count: 0 }) },
+      listingMedia: {
+        findMany: async () => [],
+        deleteMany: async () => ({ count: 0 }),
+      },
       shortTermDetails: {
         deleteMany: async () => {
           removedShortTermDetails = true;

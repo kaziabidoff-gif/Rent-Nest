@@ -12,7 +12,8 @@ type Visit = {
   scheduledAt: string;
   proposedAt: string | null;
   notes: string | null;
-  inquiry: { listing: { title: string; city: string; area: string | null } };
+  /** The street address is only sent once the visit is approved. */
+  inquiry: { listing: { title: string; city: string; area: string | null; address?: string } };
   customer: { firstName: string; lastName: string | null };
   events: Array<{
     id: string;
@@ -160,6 +161,7 @@ export function VisitsList({
             {visit.inquiry.listing.area ? `${visit.inquiry.listing.area}, ` : ""}
             {visit.inquiry.listing.city}
           </p>
+          {visit.inquiry.listing.address && <p>Address: {visit.inquiry.listing.address}</p>}
           {provider && (
             <p>
               Customer: {visit.customer.firstName} {visit.customer.lastName ?? ""}

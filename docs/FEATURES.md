@@ -39,6 +39,8 @@ Run all tests with `pnpm --filter @rent-nest/api test` and `pnpm --filter @rent-
 
 A verified host creates a monthly rental, saves it as a draft and submits it for admin review.
 
+Once approved, the owner can edit it, mark it as rented or take it down (`api/long-term/long-term.service.ts`, `setHomeStatus`). A new price, address or photo waits for an admin (`api/listings/listings.changes.ts`). Every 30 days the owner is asked whether it is still available, and it is hidden after 7 days without an answer (`api/long-term/long-term.upkeep.ts`). The public sees only the area; the street address comes from `api/listings/listings.address.ts`.
+
 **Open:** `/host/listings` and `/host/listings/new`
 
 **Read in order**
@@ -355,7 +357,7 @@ A customer messages a host about a rental and asks to visit; the host replies, a
 
 ## Reviews and ratings
 
-After a completed stay or experience, a customer rates it and writes a review.
+After a completed stay or experience, or a completed visit to a home, a customer rates it and writes a review.
 
 **Open:** the bottom of a listing page, and `/dashboard/reviews`
 
@@ -365,7 +367,7 @@ After a completed stay or experience, a customer rates it and writes a review.
 3. `api/reviews/reviews.rules.ts`, then `api/reviews/reviews.service.ts`
 4. `schema/reviews.prisma`: `Review`, `ReviewReport`
 
-**Touches:** bookings (only a completed booking can be reviewed), AI audit (`api/reviews/reviews.content-audit.ts`), admin audit log (`api/admin/admin.audit.ts`).
+**Touches:** bookings and property visits (only a completed one can be reviewed), AI audit (`api/reviews/reviews.content-audit.ts`), admin audit log (`api/admin/admin.audit.ts`).
 
 **Test:** `cd apps/api && node --import tsx --test src/modules/reviews/reviews.rules.test.ts`
 
@@ -383,6 +385,8 @@ After a completed stay or experience, a customer rates it and writes a review.
 ## AI content audit and admin moderation
 
 Gemini flags doubtful reviews; admins approve hosts and listings, handle reports and see an audit log.
+
+Anyone signed in can report a listing (`api/listing-reports/`), and an admin can hide it. Admins also approve changes to live homes and tick "ID checked" on a host, which is what shows the "Verified host" badge.
 
 **Open:** `/admin`, `/admin/reviews`, `/admin/hosts`, `/admin/listings`, `/admin/content`, `/admin/disputes`
 

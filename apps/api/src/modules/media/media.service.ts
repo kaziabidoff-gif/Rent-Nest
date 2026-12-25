@@ -5,6 +5,7 @@ import { prisma } from "../../core/db";
 import { ListingServiceError } from "../../core/errors";
 import { isUuid } from "../../core/uuid";
 import { requireProvider } from "../listings/listings.provider";
+import { isApproved, tidyChange } from "../listings/listings.changes";
 import { createMediaPresenter } from "./media.presenter";
 import {
   MAX_MEDIA_PER_LISTING,
@@ -83,14 +84,17 @@ export function createListingMediaService(
     if (!listing) throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
     if (listing.providerId !== provider.id)
       throw new ListingServiceError(403, "FORBIDDEN", "You do not own this listing.");
+    const liveHome = listing.listingType === "LONG_TERM" && isApproved(listing.status);
     if (
       listing.archivedAt ||
-      (listing.status !== ListingStatus.DRAFT && listing.status !== ListingStatus.REJECTED)
+      (!liveHome &&
+        listing.status !== ListingStatus.DRAFT &&
+        listing.status !== ListingStatus.REJECTED)
     ) {
       throw new ListingServiceError(
         409,
         "LISTING_NOT_EDITABLE",
-        "Photos and videos can only be changed on draft or rejected listings.",
+        "Photos and videos cannot be changed on this listing right now.",
       );
     }
     return listing;
@@ -224,8 +228,10 @@ export function createListingMediaService(
           const hasCover = existing.some(
             (item) => item.isPrimary && item.mediaType === MediaType.IMAGE,
           );
+          // A photo added to a live home waits for an admin, so it cannot be the cover yet.
+          const isPending = isApproved(listing.status);
           const isPrimary =
-            mediaType === MediaType.IMAGE && (input.isPrimary === true || !hasCover);
+            !isPending && mediaType === MediaType.IMAGE && (input.isPrimary === true || !hasCover);
           if (isPrimary)
             await tx.listingMedia.updateMany({
               where: { listingId: listing.id, isPrimary: true },
@@ -241,6 +247,7 @@ export function createListingMediaService(
               mediaType,
               isPrimary,
               displayOrder,
+              isPending,
             },
           });
         });
@@ -334,7 +341,23 @@ export function createListingMediaService(
           where: { id: mediaId, listingId: listing.id },
         });
         if (!target) throw new ListingServiceError(404, "MEDIA_NOT_FOUND", "Media item not found.");
+        // A photo the public can see stays until an admin agrees to remove it.
+        if (isApproved(listing.status) && !target.isPending) {
+          await tx.listingChange.upsert({
+            where: { listingId: listing.id },
+            create: { listingId: listing.id, removedMediaIds: [target.id] },
+            update: { removedMediaIds: { push: target.id } },
+          });
+          return {
+            deleted: null,
+            media: await tx.listingMedia.findMany({
+              where: { listingId: listing.id },
+              ...mediaOrder,
+            }),
+          };
+        }
         await tx.listingMedia.delete({ where: { id: target.id } });
+        await tidyChange(tx, listing.id);
         const remaining = await tx.listingMedia.findMany({
           where: { listingId: listing.id },
           ...mediaOrder,
@@ -353,10 +376,10 @@ export function createListingMediaService(
       });
       // The database row is authoritative; a failed object delete leaves an orphan to clean up later rather than failing the request.
       try {
-        await storage.deleteObject(deleted.storageKey);
+        if (deleted) await storage.deleteObject(deleted.storageKey);
       } catch (error) {
         console.error(
-          `[LISTINGS] MEDIA_OBJECT_DELETE_FAILED for ${deleted.storageKey}:`,
+          `[LISTINGS] MEDIA_OBJECT_DELETE_FAILED for ${deleted?.storageKey}:`,
           error instanceof MediaStorageNotConfiguredError ? error.message : error,
         );
       }

@@ -27,10 +27,21 @@ type Props = {
   listingId: string;
   media: ListingMediaItem[];
   editable: boolean;
+  /** Photos of a live home that leave the public page once an admin approves. */
+  removedMediaIds?: string[];
+  /** True for an approved home, where removing a public photo waits for an admin. */
+  live?: boolean;
   onMediaChange: (media: ListingMediaItem[]) => void;
 };
 
-export function MediaManager({ listingId, media, editable, onMediaChange }: Props) {
+export function MediaManager({
+  listingId,
+  media,
+  editable,
+  removedMediaIds = [],
+  live = false,
+  onMediaChange,
+}: Props) {
   const { getToken } = useAuth();
   const confirm = useConfirm();
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -165,7 +176,10 @@ export function MediaManager({ listingId, media, editable, onMediaChange }: Prop
     if (
       !(await confirm({
         title: `Delete this ${item.mediaType === "VIDEO" ? "video" : "photo"}?`,
-        message: "This cannot be undone.",
+        message:
+          live && !item.isPending
+            ? "It stays on the public page until an admin approves the removal."
+            : "This cannot be undone.",
         confirmLabel: "Delete",
         danger: true,
       }))
@@ -196,7 +210,7 @@ export function MediaManager({ listingId, media, editable, onMediaChange }: Prop
       </p>
       {!editable && (
         <p className="provider-alert">
-          Photos and videos can only be changed while the listing is a draft or rejected.
+          Photos and videos cannot be changed while the listing is being reviewed or is hidden.
         </p>
       )}
       {error && (
@@ -278,6 +292,8 @@ export function MediaManager({ listingId, media, editable, onMediaChange }: Prop
                 {item.isPrimary && <span className="media-badge">Cover</span>}
                 {item.mediaType === "VIDEO" && <span className="media-badge video">Video</span>}
               </div>
+              {item.isPending && <p className="muted">Waiting for approval</p>}
+              {removedMediaIds.includes(item.id) && <p className="muted">Removed once approved</p>}
               {editable && (
                 <div className="media-actions">
                   <button
@@ -308,7 +324,7 @@ export function MediaManager({ listingId, media, editable, onMediaChange }: Prop
                   <button
                     type="button"
                     className="danger"
-                    disabled={busy}
+                    disabled={busy || removedMediaIds.includes(item.id)}
                     onClick={() => void remove(item)}
                   >
                     Delete

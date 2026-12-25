@@ -106,7 +106,8 @@ function setup(options: Options = {}) {
       return media.splice(index, 1)[0];
     },
   };
-  const tx = { listingMedia, $queryRaw: async () => [] };
+  const listingChange = { deleteMany: async () => ({ count: 0 }) };
+  const tx = { listingMedia, listingChange, $queryRaw: async () => [] };
   const database = {
     user: {
       findUnique: async () => ({
@@ -338,14 +339,14 @@ test("customer accounts receive 403 FORBIDDEN", async () => {
   assert.equal(result.body.error?.code, "FORBIDDEN");
 });
 
-test("published listings return 409 LISTING_NOT_EDITABLE for every media mutation", async () => {
+test("listings in admin review return 409 LISTING_NOT_EDITABLE for every media mutation", async () => {
   for (const [method, url, body] of [
     ["POST", `/${LISTING_ID}/media/presign`, presignBody],
     ["POST", `/${LISTING_ID}/media`, confirmBody(newKey())],
     ["PATCH", `/${LISTING_ID}/media/reorder`, { items: [{ id: mediaId(0), displayOrder: 0 }] }],
     ["DELETE", `/${LISTING_ID}/media/${mediaId(0)}`, undefined],
   ] as const) {
-    const result = await call({ method, url, body, status: "PUBLISHED", media: [row(0)] });
+    const result = await call({ method, url, body, status: "PENDING_REVIEW", media: [row(0)] });
     assert.equal(result.status, 409, `${method} ${url}`);
     assert.equal(result.body.error?.code, "LISTING_NOT_EDITABLE");
   }

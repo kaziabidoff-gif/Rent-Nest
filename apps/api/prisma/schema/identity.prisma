@@ -24,6 +24,7 @@ model User {
 
   roles                    UserRoleAssignment[]
   providerProfile          ProviderProfile?
+  listingReports           ListingReport[]         @relation("ListingReporter")
   favorites                Favorite[]
   inquiries                RentalInquiry[]         @relation("InquiryCustomer")
   sentMessages             Message[]
@@ -79,6 +80,8 @@ model ProviderProfile {
   verificationDocumentKey String?                    @map("verification_document_key") @db.Text
   verificationNotes       String?                    @map("verification_notes") @db.Text
   verifiedAt              DateTime?                  @map("verified_at") @db.Timestamptz(6)
+  /// Set only when an admin says they checked this person's ID. It alone gives the public "Verified" badge.
+  idCheckedAt             DateTime?                  @map("id_checked_at") @db.Timestamptz(6)
   // Host application (spec 11 §9.1). submittedAt null means the profile was auto-created, not applied for.
   hostingTypes            String[]                   @default([]) @map("hosting_types")
   bio                     String?                    @db.VarChar(600)

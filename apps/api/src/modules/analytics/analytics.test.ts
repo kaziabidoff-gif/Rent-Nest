@@ -310,7 +310,17 @@ test("overview totals, rates, averages and trends", () => {
   const overview = buildOverview(sampleData(), filters);
   assert.deepEqual(overview.listings, {
     total: 3,
-    byStatus: { DRAFT: 1, PENDING_REVIEW: 0, PUBLISHED: 2, REJECTED: 0, ARCHIVED: 0 },
+    byStatus: {
+      DRAFT: 1,
+      PENDING_REVIEW: 0,
+      PUBLISHED: 2,
+      REJECTED: 0,
+      ARCHIVED: 0,
+      RENTED: 0,
+      TAKEN_DOWN: 0,
+      UNCONFIRMED: 0,
+      HIDDEN: 0,
+    },
     newInRange: 2,
   });
   assert.equal(overview.bookings.total, 5);
@@ -347,7 +357,7 @@ test("zero state: no data gives zeros, null averages and an empty-but-complete t
   assert.equal(overview.bookings.grossBookingValue, "0.00");
   assert.equal(overview.bookings.conversionRate, null);
   assert.equal(overview.reviews.averageRating, null);
-  assert.deepEqual(Object.values(overview.listings.byStatus), [0, 0, 0, 0, 0]);
+  assert.ok(Object.values(overview.listings.byStatus).every((count) => count === 0));
   assert.equal(overview.trends.length, 7);
   assert.ok(
     overview.trends.every(

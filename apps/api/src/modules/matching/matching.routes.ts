@@ -4,7 +4,7 @@ import { rankByCommute, RoutesApiError } from "./matching.google-routes";
 
 const router = Router();
 const include = {
-  media: { orderBy: { displayOrder: "asc" as const }, take: 1 },
+  media: { where: { isPending: false }, orderBy: { displayOrder: "asc" as const }, take: 1 },
   longTermDetails: true,
   amenities: { include: { amenity: true } },
 };

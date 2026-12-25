@@ -5,10 +5,24 @@ import { ListingServiceError } from "../../core/errors";
 import { isUuid } from "../../core/uuid";
 import { approximateCoordinates } from "../listings/listings.coordinates";
 import { requireProvider } from "../listings/listings.provider";
+import {
+  discardChange,
+  deleteStoredFiles,
+  heldFields,
+  isApproved,
+  tidyChange,
+  APPROVED_STATUSES,
+} from "../listings/listings.changes";
 import { listingInclude } from "../listings/listings.serializers";
 import { createMediaPresenter } from "../media/media.presenter";
 import { r2Storage, type MediaStorage } from "../media/media.storage";
 import { validateLongTermListingInput } from "./long-term.validation";
+
+const OWNER_STATUSES: Record<string, ListingStatus> = {
+  AVAILABLE: ListingStatus.PUBLISHED,
+  RENTED: ListingStatus.RENTED,
+  TAKEN_DOWN: ListingStatus.TAKEN_DOWN,
+};
 
 export function createLongTermService(
   database: PrismaClient = prisma,
@@ -83,14 +97,17 @@ export function createLongTermService(
         throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
       if (existing.providerId !== provider.id)
         throw new ListingServiceError(403, "FORBIDDEN", "You do not own this listing.");
+      const approved = isApproved(existing.status);
       if (
         existing.archivedAt ||
-        (existing.status !== ListingStatus.DRAFT && existing.status !== ListingStatus.REJECTED)
+        (!approved &&
+          existing.status !== ListingStatus.DRAFT &&
+          existing.status !== ListingStatus.REJECTED)
       )
         throw new ListingServiceError(
           409,
           "LISTING_NOT_EDITABLE",
-          "Only draft or rejected listings can be edited.",
+          "This listing cannot be edited while an admin is reviewing or has hidden it.",
         );
       const result = validateLongTermListingInput(body);
       if (!result.data)
@@ -112,23 +129,39 @@ export function createLongTermService(
               publicLongitude: Number(existing.publicLongitude),
             }
           : approximateCoordinates(input.latitude, input.longitude);
+      // On an approved home the public keeps the old price and address until an admin agrees.
+      const location = {
+        address: input.address,
+        city: input.city,
+        area: input.area,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        ...publicCoordinates,
+        price: input.price,
+        publishedAt: null,
+      };
+      let discarded: string[] = [];
       const listing = await database.$transaction(async (tx) => {
+        if (approved) {
+          const held = heldFields(existing, input);
+          await tx.listingChange.upsert({
+            where: { listingId: id },
+            create: { listingId: id, ...held },
+            update: held,
+          });
+          await tidyChange(tx, id);
+        } else {
+          discarded = await discardChange(tx, id);
+        }
         await tx.listing.update({
           where: { id },
           data: {
             title: input.title,
             description: input.description,
             propertyType: input.propertyType,
-            address: input.address,
-            city: input.city,
-            area: input.area,
-            latitude: input.latitude,
-            longitude: input.longitude,
-            ...publicCoordinates,
-            price: input.price,
             currency: "BDT",
             listingType: ListingType.LONG_TERM,
-            publishedAt: null,
+            ...(approved ? {} : location),
           },
         });
         await tx.longTermDetails.upsert({
@@ -157,6 +190,46 @@ export function createLongTermService(
         });
         await tx.shortTermDetails.deleteMany({ where: { listingId: id } });
         return tx.listing.findUniqueOrThrow({ where: { id }, include: listingInclude });
+      });
+      await deleteStoredFiles(storage, discarded);
+      return presentListing(listing, true);
+    },
+
+    /** The owner marks an approved home as rented, takes it down, or puts it back in search. */
+    async setHomeStatus(clerkUserId: string, id: string, requested: unknown) {
+      const provider = await requireProvider(database, clerkUserId);
+      const next = OWNER_STATUSES[String(requested)];
+      if (!next)
+        throw new ListingServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Choose AVAILABLE, RENTED or TAKEN_DOWN.",
+        );
+      const { count } = isUuid(id)
+        ? await database.listing.updateMany({
+            where: {
+              id,
+              providerId: provider.id,
+              listingType: ListingType.LONG_TERM,
+              status: { in: APPROVED_STATUSES },
+              archivedAt: null,
+            },
+            data: {
+              status: next,
+              availabilityAskedAt: null,
+              ...(next === ListingStatus.PUBLISHED ? { availabilityConfirmedAt: new Date() } : {}),
+            },
+          })
+        : { count: 0 };
+      if (!count)
+        throw new ListingServiceError(
+          409,
+          "STATUS_NOT_AVAILABLE",
+          "Only your own approved homes can be changed this way.",
+        );
+      const listing = await database.listing.findUniqueOrThrow({
+        where: { id },
+        include: listingInclude,
       });
       return presentListing(listing, true);
     },

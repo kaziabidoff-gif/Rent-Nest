@@ -24,7 +24,7 @@ export const conversationInclude = {
       listingType: true,
       longTermDetails: { select: { availableFrom: true } },
       media: {
-        where: { mediaType: "IMAGE" },
+        where: { mediaType: "IMAGE", isPending: false },
         orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }],
         take: 1,
       },

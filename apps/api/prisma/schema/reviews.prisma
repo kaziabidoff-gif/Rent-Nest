@@ -15,6 +15,8 @@ model Review {
   listingId        String                 @map("listing_id") @db.Uuid
   reviewerId       String                 @map("reviewer_id") @db.Uuid
   bookingId        String?                @unique @map("booking_id") @db.Uuid
+  /// A long-term home is reviewed after a completed visit instead of a booking.
+  visitId          String?                @unique @map("visit_id") @db.Uuid
   rating           Int
   comment          String?                @db.Text
   isVisible        Boolean                @default(true) @map("is_visible")
@@ -31,6 +33,7 @@ model Review {
   reviewer  User           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
   booking   Booking?       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   moderator User?          @relation("ReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  visit     PropertyVisit? @relation(fields: [visitId], references: [id], onDelete: Restrict)
   reports   ReviewReport[]
 
   @@index([listingId, moderationStatus, isVisible, createdAt])

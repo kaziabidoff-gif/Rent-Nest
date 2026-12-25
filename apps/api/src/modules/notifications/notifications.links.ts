@@ -23,6 +23,7 @@ const FIXED_PAGES: Record<string, string> = {
   REVIEW: "/dashboard/reviews",
   REMINDER: "/dashboard/reminders",
   USER: "/dashboard/profile",
+  LISTING_AVAILABILITY: "/host/listings",
 };
 
 export function notificationPath(

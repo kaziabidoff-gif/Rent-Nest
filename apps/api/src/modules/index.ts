@@ -20,6 +20,7 @@ import {
 import favouriteRoutes from "./favourites/favourites.routes";
 import hostRoutes from "./host/host.routes";
 import inquiryRoutes from "./inquiries/inquiries.routes";
+import listingReportRoutes from "./listing-reports/listing-reports.routes";
 import amenityRoutes from "./listings/listings.amenity-routes";
 import listingRoutes from "./listings/listings.routes";
 import aiDescriptionRoutes from "./ai-description/ai-description.routes";
@@ -47,6 +48,7 @@ import visitRoutes from "./visits/visits.routes";
  */
 export const moduleRoutes: ReadonlyArray<readonly [path: string, router: Router]> = [
   ["/api/v1/auth", authRoutes],
+  ["/api/v1/listing-reports", listingReportRoutes],
   ["/api/v1/agreements", agreementRoutes],
   ["/api/v1/listings", searchRoutes],
   // Before listingRoutes so /me is not read as a listing ID by its /:id.

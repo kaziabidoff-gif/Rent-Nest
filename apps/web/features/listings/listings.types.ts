@@ -1,6 +1,15 @@
 export type ListingType = "LONG_TERM" | "SHORT_TERM" | "EXPERIENCE";
 
-export type ListingStatus = "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
+export type ListingStatus =
+  | "DRAFT"
+  | "PENDING_REVIEW"
+  | "PUBLISHED"
+  | "REJECTED"
+  | "ARCHIVED"
+  | "RENTED"
+  | "TAKEN_DOWN"
+  | "UNCONFIRMED"
+  | "HIDDEN";
 
 export type ShortTermCategory =
   | "RESORT"
@@ -91,6 +100,19 @@ export type ListingMediaItem = {
   isPrimary: boolean;
   displayOrder: number;
   createdAt: string;
+  /** Owner and admin responses only: a new photo the public cannot see until it is approved. */
+  isPending?: boolean;
+};
+
+/** A live home's new price, address or photos, waiting for an admin. Null means "no change". */
+export type PendingChange = {
+  price: number | null;
+  address: string | null;
+  city: string | null;
+  area: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  removedMediaIds: string[];
 };
 
 /** Alias kept for Module 1 components. */
@@ -130,4 +152,9 @@ export type Listing = {
   extraCharges: ExtraCharge[];
   media: ListingMediaItem[];
   amenities: Amenity[];
+  /** True once an admin has checked the host's ID. */
+  hostIdChecked?: boolean;
+  /** Owner and admin responses only. */
+  pendingChange?: PendingChange | null;
+  availabilityAskedAt?: string | null;
 };

@@ -1,5 +1,6 @@
 import {
   ListingStatus,
+  ListingReportStatus,
   ModerationDecision,
   NotificationType,
   Prisma,
@@ -15,6 +16,12 @@ import { ListingServiceError } from "../../core/errors";
 import { createMediaPresenter } from "../media/media.presenter";
 import { r2Storage, type MediaStorage } from "../media/media.storage";
 import { listingInclude } from "../listings/listings.serializers";
+import {
+  applyChange,
+  deleteStoredFiles,
+  discardChange,
+  waitingForApproval,
+} from "../listings/listings.changes";
 import { recordAudit, type AuditAction } from "./admin.audit";
 import type { AuditFilters, Audience, Page, UserUpdate } from "./admin.validation";
 
@@ -102,6 +109,8 @@ export function createAdminService(
         openReports,
         flaggedReviews,
         recentDecisions,
+        pendingChanges,
+        listingReports,
       ] = await Promise.all([
         database.user.count(),
         database.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -136,6 +145,8 @@ export function createAdminService(
             admin: { select: { id: true, firstName: true, lastName: true } },
           },
         }),
+        database.listing.count({ where: waitingForApproval }),
+        database.listingReport.count({ where: { status: ListingReportStatus.OPEN } }),
       ]);
       const listings = Object.fromEntries(
         Object.values(ListingStatus).map((status) => [status, 0]),
@@ -156,6 +167,8 @@ export function createAdminService(
         openReports,
         flaggedReviews,
         recentDecisions,
+        pendingChanges,
+        listingReports,
       };
     },
 
@@ -437,6 +450,8 @@ export function createAdminService(
             verificationStatus: decision.status,
             verificationNotes: decision.notes,
             verifiedAt: verified ? new Date() : null,
+            // Losing host approval also takes away the badge.
+            ...(verified ? {} : { idCheckedAt: null }),
             reviewedAt: new Date(),
           },
           include: {
@@ -503,11 +518,13 @@ export function createAdminService(
         status?: ListingStatus;
         type?: Prisma.ListingWhereInput["listingType"];
         q?: string;
+        changes?: boolean;
       } & Page,
     ) {
       const where: Prisma.ListingWhereInput = {
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.type ? { listingType: filters.type } : {}),
+        ...(filters.changes ? { AND: [waitingForApproval] } : {}),
         ...(filters.q
           ? {
               OR: [
@@ -602,7 +619,13 @@ export function createAdminService(
           data: {
             status,
             ...(status === ListingStatus.PUBLISHED
-              ? { publishedAt: listing.publishedAt ?? now, archivedAt: null }
+              ? {
+                  publishedAt: listing.publishedAt ?? now,
+                  archivedAt: null,
+                  // The month before the owner is asked again starts when the home goes live.
+                  availabilityConfirmedAt: now,
+                  availabilityAskedAt: null,
+                }
               : {}),
           },
         });
@@ -652,6 +675,85 @@ export function createAdminService(
         return { listingId: listing.id, status, record };
       });
       return result;
+    },
+
+    /** The public "Verified" badge comes from this tick and nothing else. */
+    async setIdChecked(adminId: string, providerId: string, checked: boolean) {
+      if (!isUuid(providerId)) notFound("PROVIDER");
+      return database.$transaction(async (transaction) => {
+        const provider = await transaction.providerProfile.findUnique({
+          where: { id: providerId },
+          include: { user: { select: { email: true } } },
+        });
+        if (!provider) notFound("PROVIDER");
+        if (checked && provider.verificationStatus !== ProviderVerificationStatus.VERIFIED)
+          throw new ListingServiceError(
+            409,
+            "HOST_NOT_APPROVED",
+            "Approve this host before marking their ID as checked.",
+          );
+        const idCheckedAt = checked ? new Date() : null;
+        await transaction.providerProfile.update({
+          where: { id: providerId },
+          data: { idCheckedAt },
+        });
+        await recordAudit(transaction, {
+          adminId,
+          action: checked ? "HOST_ID_CHECKED" : "HOST_ID_UNCHECKED",
+          targetType: "PROVIDER_PROFILE",
+          targetId: providerId,
+          summary: `${checked ? "Marked" : "Unmarked"} the ID of ${provider.user.email} as checked`,
+        });
+        return { id: providerId, idCheckedAt };
+      });
+    },
+
+    /** Approves or turns down the price, address and photos an owner changed on a live home. */
+    async decideChange(
+      adminId: string,
+      listingId: string,
+      decision: { approve: boolean; reason: string | null },
+    ) {
+      if (!isUuid(listingId)) notFound("LISTING");
+      const files = await database.$transaction(async (transaction) => {
+        const listing = await transaction.listing.findFirst({
+          where: { id: listingId, ...waitingForApproval },
+          include: { provider: { select: { userId: true } } },
+        });
+        if (!listing)
+          throw new ListingServiceError(
+            404,
+            "CHANGE_NOT_FOUND",
+            "This listing has no change waiting for approval.",
+          );
+        const unused = decision.approve
+          ? await applyChange(transaction, listingId)
+          : await discardChange(transaction, listingId);
+        const outcome = decision.approve ? "approved" : "not approved";
+        await transaction.notification.create({
+          data: {
+            userId: listing.provider.userId,
+            notificationType: NotificationType.LISTING,
+            title: `Your change to "${listing.title}" was ${outcome}`.slice(0, 191),
+            message: decision.reason
+              ? `Reason from the admin: ${decision.reason}`
+              : "The new details are now public.",
+            relatedEntityType: "LISTING",
+            relatedEntityId: listingId,
+          },
+        });
+        await recordAudit(transaction, {
+          adminId,
+          action: decision.approve ? "LISTING_CHANGE_APPROVED" : "LISTING_CHANGE_REJECTED",
+          targetType: "LISTING",
+          targetId: listingId,
+          summary: `Change to listing "${listing.title}" ${outcome}`,
+          ...(decision.reason ? { metadata: { reason: decision.reason } } : {}),
+        });
+        return unused;
+      });
+      await deleteStoredFiles(storage, files);
+      return { listingId, approved: decision.approve };
     },
 
     async sendNotification(

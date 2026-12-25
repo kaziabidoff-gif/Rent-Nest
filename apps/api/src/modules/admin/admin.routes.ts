@@ -9,6 +9,8 @@ import { createAdminService } from "./admin.service";
 import {
   parseAuditFilters,
   parseBroadcast,
+  parseChangeDecision,
+  parseIdCheck,
   parseListingDecision,
   parseListingFilters,
   parsePage,
@@ -95,6 +97,13 @@ export function createAdminRouter(
     ),
   );
 
+  router.patch(
+    "/providers/:id/id-check",
+    handle(200, (req, res) =>
+      service.setIdChecked(adminId(res), param(req, "id"), parseIdCheck(req.body)),
+    ),
+  );
+
   router.get(
     "/listings",
     handle(200, (req) => service.listListings(parseListingFilters(query(req)))),
@@ -107,6 +116,13 @@ export function createAdminRouter(
     "/listings/:id/decision",
     handle(201, (req, res) =>
       service.decideListing(adminId(res), param(req, "id"), parseListingDecision(req.body)),
+    ),
+  );
+
+  router.post(
+    "/listings/:id/changes",
+    handle(200, (req, res) =>
+      service.decideChange(adminId(res), param(req, "id"), parseChangeDecision(req.body)),
     ),
   );
 

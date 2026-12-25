@@ -68,6 +68,10 @@ export const STATUS_LABELS: Record<ListingStatus, string> = {
   PUBLISHED: "Published",
   REJECTED: "Rejected",
   ARCHIVED: "Archived",
+  RENTED: "Rented",
+  TAKEN_DOWN: "Taken down",
+  UNCONFIRMED: "Not confirmed",
+  HIDDEN: "Hidden by an admin",
 };
 
 const PRICE_SUFFIX: Record<PricingUnit, string> = {

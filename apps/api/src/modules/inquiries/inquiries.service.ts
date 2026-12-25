@@ -93,6 +93,31 @@ function assertParticipant(
     throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
 }
 
+/** The inquiry this person already has open for this home, if any. */
+export function findOpenInquiry(
+  database: Prisma.TransactionClient,
+  customerId: string,
+  listingId: string,
+) {
+  return database.rentalInquiry.findFirst({
+    where: { customerId, listingId, status: { not: InquiryStatus.CLOSED } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+async function assertNoOpenInquiry(
+  database: Prisma.TransactionClient,
+  customerId: string,
+  listingId: string,
+) {
+  if (await findOpenInquiry(database, customerId, listingId))
+    throw new InquiryError(
+      409,
+      "INQUIRY_ALREADY_OPEN",
+      "You already have an open inquiry for this home. Continue it in your inquiries.",
+    );
+}
+
 export async function createInquiry(user: BookingUser, listingId: string, message: string) {
   if (!user.roles.includes(UserRole.CUSTOMER))
     throw new InquiryError(403, "FORBIDDEN", "A customer role is required to send an inquiry.");
@@ -117,11 +142,15 @@ export async function createInquiry(user: BookingUser, listingId: string, messag
       "PROVIDER_NOT_VERIFIED",
       "This provider is not eligible to receive inquiries.",
     );
+  await assertNoOpenInquiry(prisma, user.id, listingId);
   const conversation = await findOrCreateConversation(user.id, listing);
   await assertNotBlocked(user.id, listing.provider.userId);
   await assertMessageLimit(user.id);
   const { text } = await screenText(user, "INQUIRY", message);
   const inquiryId = await prisma.$transaction(async (tx) => {
+    // Two quick clicks must not both pass the check, so the pair is locked and checked again.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}), hashtext(${listingId}))`;
+    await assertNoOpenInquiry(tx, user.id, listingId);
     const inquiry = await tx.rentalInquiry.create({
       data: { listingId, customerId: user.id, message: text },
     });

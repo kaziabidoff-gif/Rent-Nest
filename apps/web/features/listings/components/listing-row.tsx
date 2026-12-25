@@ -7,6 +7,10 @@ const HELP: Record<ListingStatus, string> = {
   PUBLISHED: "Live in search and on the map.",
   REJECTED: "Not approved. Fix what the admin noted and resubmit.",
   ARCHIVED: "Hidden from search. Nobody can book it.",
+  RENTED: "Marked as rented. Hidden from search.",
+  TAKEN_DOWN: "You took it down. Hidden from search.",
+  UNCONFIRMED: "Hidden because nobody confirmed it is still available.",
+  HIDDEN: "Hidden after a report. Only an admin can bring it back.",
 };
 
 /** One status badge set for every host listing list (audit P4/P8). */

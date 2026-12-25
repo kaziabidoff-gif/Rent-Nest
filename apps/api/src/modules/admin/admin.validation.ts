@@ -120,7 +120,9 @@ export function parseListingFilters(query: Record<string, unknown>) {
   const q = text(query, "q");
   if (q && q.length > 100) issues.push({ field: "q", message: "Must be at most 100 characters." });
   fail(issues);
-  return { status, type, q, ...parsePage(query) };
+  // Homes waiting for a change to be approved keep their own status, so they are asked for separately.
+  const changes = text(query, "changes") === "true";
+  return { status: changes ? undefined : status, type, q, changes, ...parsePage(query) };
 }
 
 export type UserUpdate = {
@@ -192,6 +194,23 @@ export function parseProviderDecision(body: unknown) {
     issues.push({ field: "notes", message: "Give a reason when rejecting a provider." });
   fail(issues);
   return { status: status as ProviderVerificationStatus, notes };
+}
+
+export function parseIdCheck(body: unknown) {
+  if (!isRecord(body) || typeof body.checked !== "boolean")
+    throw new ValidationError([{ field: "checked", message: "Must be true or false." }]);
+  return body.checked;
+}
+
+export function parseChangeDecision(body: unknown) {
+  if (!isRecord(body) || typeof body.approve !== "boolean")
+    throw new ValidationError([{ field: "approve", message: "Must be true or false." }]);
+  const issues: FieldIssue[] = [];
+  const reason = optionalString(issues, body, "reason", 2000, { nullable: true }) ?? null;
+  if (!body.approve && !reason)
+    issues.push({ field: "reason", message: "Tell the owner why the change was not approved." });
+  fail(issues);
+  return { approve: body.approve, reason };
 }
 
 export function parseListingDecision(body: unknown) {

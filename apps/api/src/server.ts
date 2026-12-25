@@ -6,6 +6,7 @@ import { sendUnreadEmails } from "./modules/messages/messages.emails";
 import { runBookingLifecycle } from "./modules/bookings/bookings.routes";
 import { assertGatewayAddress } from "./modules/payments/payments.gateway";
 import { recheckOpenCheckouts } from "./modules/payments/payments.service";
+import { runAvailabilityChecks } from "./modules/long-term/long-term.upkeep";
 
 const PORT = Number(process.env.PORT) || 4000;
 // Refuses to start pointed at real money by mistake.
@@ -18,6 +19,7 @@ const bookingLifecycle = setInterval(() => {
   void recheckOpenCheckouts().catch((error) => console.error("Payment check failed", error));
   void postBookingMessages().catch((error) => console.error("Booking messages failed", error));
   void sendUnreadEmails().catch((error) => console.error("Unread message emails failed", error));
+  void runAvailabilityChecks().catch((error) => console.error("Availability checks failed", error));
 }, 60_000);
 bookingLifecycle.unref();
 void runBookingLifecycle().catch((error) =>

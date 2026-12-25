@@ -62,18 +62,20 @@ function positiveNumber(value: string): number | undefined {
   return value.trim() && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+/** Shows the owner's latest answers, including the ones still waiting for an admin. */
 function toForm(listing: Listing): LongTermListingPayload {
   const details = listing.longTermDetails;
+  const change = listing.pendingChange;
   return {
     title: listing.title,
     description: listing.description,
     propertyType: listing.propertyType,
-    address: listing.address,
-    city: listing.city,
-    area: listing.area ?? "",
-    latitude: listing.latitude ?? "",
-    longitude: listing.longitude ?? "",
-    price: String(listing.price),
+    address: change?.address ?? listing.address,
+    city: change?.city ?? listing.city,
+    area: change?.area ?? listing.area ?? "",
+    latitude: change?.latitude ?? listing.latitude ?? "",
+    longitude: change?.longitude ?? listing.longitude ?? "",
+    price: String(change?.price ?? listing.price),
     bedrooms: details?.bedrooms ?? 0,
     bathrooms: details?.bathrooms ?? 0,
     floorAreaSqft: details?.floorAreaSqft == null ? "" : String(details.floorAreaSqft),
@@ -99,7 +101,9 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
   const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const editing = listing?.id ?? listingId ?? null;
-  const editable = !listing || listing.status === "DRAFT" || listing.status === "REJECTED";
+  const draft = !listing || listing.status === "DRAFT" || listing.status === "REJECTED";
+  const approved = !draft && listing.status !== "PENDING_REVIEW" && listing.status !== "HIDDEN";
+  const editable = draft || approved;
 
   useEffect(() => {
     if (!listingId || !isLoaded || !isSignedIn) return;
@@ -143,6 +147,16 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
               : value,
     }));
     setFieldErrors((current) => ({ ...current, [key]: "" }));
+  }
+
+  /** A photo change on a live home also changes what is waiting for approval. */
+  async function showMedia(media: ListingMediaItem[]) {
+    setListing((current) => (current ? { ...current, media } : current));
+    if (!approved) return;
+    const token = await getToken();
+    if (!token) return;
+    const found = (await getMyListings(token)).find((item) => item.id === editing);
+    if (found) setListing(found);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -211,6 +225,12 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
       {notice && (
         <p role="status" className="provider-success">
           {notice}
+        </p>
+      )}
+      {approved && (
+        <p className="muted" role="note">
+          A new price, address or photo is checked by an admin first, and visitors see the old one
+          until then. Other changes show at once.
         </p>
       )}
       <section className="provider-panel">
@@ -327,9 +347,15 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
           </p>
           <div className="form-actions">
             <button className="button" type="submit" name="intent" value="save" disabled={saving}>
-              {saving && !submittingReview ? "Saving…" : editing ? "Update draft" : "Save as draft"}
+              {saving && !submittingReview
+                ? "Saving…"
+                : !editing
+                  ? "Save as draft"
+                  : approved
+                    ? "Save changes"
+                    : "Update draft"}
             </button>
-            {editing && editable && (
+            {editing && draft && (
               <button
                 className="button secondary"
                 type="submit"
@@ -363,9 +389,9 @@ export function LongTermForm({ listingId }: { listingId?: string }) {
             listingId={editing}
             media={listing?.media ?? []}
             editable={editable}
-            onMediaChange={(media: ListingMediaItem[]) =>
-              setListing((current) => (current ? { ...current, media } : current))
-            }
+            live={approved}
+            removedMediaIds={listing?.pendingChange?.removedMediaIds}
+            onMediaChange={(media: ListingMediaItem[]) => void showMedia(media)}
           />
         </section>
       )}

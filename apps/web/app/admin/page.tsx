@@ -126,6 +126,24 @@ export default function AdminOverviewPage() {
           onRetry={overview.reload}
         />
         <Card
+          label="Listing changes to approve"
+          href="/admin/listings?status=CHANGES"
+          urgent
+          value={data?.pendingChanges}
+          loading={overview.loading}
+          error={Boolean(overview.error)}
+          onRetry={overview.reload}
+        />
+        <Card
+          label="Reported listings"
+          href="/admin/disputes"
+          urgent
+          value={data?.listingReports}
+          loading={overview.loading}
+          error={Boolean(overview.error)}
+          onRetry={overview.reload}
+        />
+        <Card
           label="New users (7 days)"
           href="/admin/users"
           value={data?.newUsers7d}

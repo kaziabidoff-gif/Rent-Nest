@@ -102,6 +102,8 @@ export type AdminOverview = {
   payments: number;
   openReports: number;
   flaggedReviews: number;
+  pendingChanges: number;
+  listingReports: number;
   recentDecisions: ModerationRecord[];
 };
 
@@ -133,6 +135,15 @@ export type AdminProvider = {
 export type AdminProviderDetail = AdminProvider & {
   hasDocument: boolean;
   documentUrl: string | null;
+  idCheckedAt: string | null;
+};
+
+export type ListingReport = {
+  id: string;
+  reason: string;
+  createdAt: string;
+  listing: { id: string; title: string; status: ListingStatus };
+  reporter: { email: string };
 };
 
 export type AuditEntry = {
@@ -250,7 +261,7 @@ export const adminApi = {
 
   listings: (
     token: string,
-    filters: { status?: string; type?: string; q?: string; page?: number },
+    filters: { status?: string; type?: string; q?: string; changes?: string; page?: number },
   ) => page<AdminListingSummary>(`/api/v1/admin/listings${qs(filters)}`, token),
   listing: (token: string, id: string) =>
     apiRequest<AdminListingDetail>(`/api/v1/admin/listings/${encodeURIComponent(id)}`, token),
@@ -260,6 +271,28 @@ export const adminApi = {
       token,
       { method: "POST", ...json({ decision, reason }) },
     ),
+
+  setIdChecked: (token: string, providerId: string, checked: boolean) =>
+    apiRequest<unknown>(
+      `/api/v1/admin/providers/${encodeURIComponent(providerId)}/id-check`,
+      token,
+      {
+        method: "PATCH",
+        ...json({ checked }),
+      },
+    ),
+  decideChange: (token: string, id: string, approve: boolean, reason: string | null) =>
+    apiRequest<unknown>(`/api/v1/admin/listings/${encodeURIComponent(id)}/changes`, token, {
+      method: "POST",
+      ...json({ approve, reason }),
+    }),
+
+  listingReports: (token: string) => apiRequest<ListingReport[]>("/api/v1/listing-reports", token),
+  decideListingReport: (token: string, id: string, decision: "HIDE" | "DISMISS") =>
+    apiRequest<unknown>(`/api/v1/listing-reports/${encodeURIComponent(id)}`, token, {
+      method: "PATCH",
+      ...json({ decision }),
+    }),
 
   notify: (
     token: string,

@@ -79,6 +79,23 @@ export function createLongTermRouter(
     }
   });
 
+  router.post("/:id/status", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await service.setHomeStatus(
+        res.locals.clerkUserId as string,
+        param(req.params.id),
+        req.body?.status,
+      );
+      return res.json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error, {
+        status: 500,
+        code: "LISTING_STATUS_FAILED",
+        message: "The listing status could not be changed.",
+      });
+    }
+  });
+
   return router;
 }
 

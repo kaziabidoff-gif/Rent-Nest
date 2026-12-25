@@ -14,10 +14,13 @@ import {
 import { LISTING_TYPE_LABELS } from "@/features/listings/listing-format";
 import { useAdminData } from "@/features/admin/components/use-admin-data";
 
-type StatusFilter = "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "DRAFT" | "ARCHIVED" | "ALL";
+type StatusFilter =
+  "PENDING_REVIEW" | "CHANGES" | "PUBLISHED" | "HIDDEN" | "REJECTED" | "DRAFT" | "ARCHIVED" | "ALL";
 const STATUSES: Array<[StatusFilter, string]> = [
   ["PENDING_REVIEW", "To review"],
+  ["CHANGES", "Changes to approve"],
   ["PUBLISHED", "Live"],
+  ["HIDDEN", "Hidden"],
   ["REJECTED", "Rejected"],
   ["DRAFT", "Drafts"],
   ["ARCHIVED", "Archived"],
@@ -37,7 +40,14 @@ function ListingsQueue() {
 
   const { data, error, loading, reload } = useAdminData(
     `listings:${status}:${type}:${q}:${page}`,
-    (token) => adminApi.listings(token, { status, type, q, page }),
+    (token) =>
+      adminApi.listings(token, {
+        // "Changes to approve" is not a status: these homes stay live while they wait.
+        ...(status === "CHANGES" ? { changes: "true" } : { status }),
+        type,
+        q,
+        page,
+      }),
   );
 
   function update(changes: Record<string, string | number | undefined>) {

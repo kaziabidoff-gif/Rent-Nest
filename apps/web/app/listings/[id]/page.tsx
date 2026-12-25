@@ -10,6 +10,8 @@ import { SeatBooking } from "@/features/experiences/components/seat-booking";
 import { ExperienceDetailsView } from "@/features/experiences/components/experience-details-view";
 import { ReviewsSection } from "@/features/reviews/components/reviews-section";
 import { FavouriteButton } from "@/features/favourites/components/favourite-button";
+import { StreetAddress } from "@/features/listings/components/street-address";
+import { ReportListing } from "@/features/listings/components/report-listing";
 import {
   CATEGORY_LABELS,
   EXPERIENCE_CATEGORY_LABELS,
@@ -36,6 +38,9 @@ function Header({ listing }: { listing: Listing }) {
           <div className="eyebrow">{eyebrowFor(listing)}</div>
           <h1>{listing.title}</h1>
           <p>{formatLocation(listing)}</p>
+          {listing.hostIdChecked && (
+            <p title="An admin has checked this host's ID">✓ Verified host</p>
+          )}
         </div>
       </div>
       {listing.media.length > 0 && <ListingGallery media={listing.media} title={listing.title} />}
@@ -96,7 +101,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           <div className="panel">
             <h2>{experience ? "About this experience" : "About this space"}</h2>
             <p className="preserve-lines">{listing.description}</p>
-            {!experience && <p className="muted">{listing.address}</p>}
+            {listing.listingType === "LONG_TERM" && <StreetAddress listingId={listing.id} />}
+            {isShortTerm && <p className="muted">{listing.address}</p>}
           </div>
           {details && <ShortTermFacts details={details} />}
           {listing.longTermDetails && <LongTermFactsPanel details={listing.longTermDetails} />}
@@ -150,9 +156,14 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             <LongTermActions listingId={listing.id} />
           )}
           <MessageHost listingId={listing.id} listingType={listing.listingType} />
+          <ReportListing listingId={listing.id} />
         </aside>
       </div>
-      <ReviewsSection listingId={listing.id} listingTitle={listing.title} />
+      <ReviewsSection
+        listingId={listing.id}
+        listingTitle={listing.title}
+        listingType={listing.listingType}
+      />
     </main>
   );
 }

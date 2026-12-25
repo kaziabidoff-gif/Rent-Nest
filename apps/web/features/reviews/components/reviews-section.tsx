@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ensureApiUser } from "@/shared/api/auth-api";
+import { type ListingType } from "@/features/listings/listings.types";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type Review = {
@@ -22,6 +23,26 @@ type ReviewData = {
   nextCursor: string | null;
 };
 type EligibleBooking = { id: string; endAt: string };
+type Eligibility = { bookings: EligibleBooking[]; visits: EligibleBooking[] };
+/** A finished stay or viewing that can be reviewed. */
+type ReviewSource = { key: "bookingId" | "visitId"; id: string; label: string };
+
+function reviewSources({ bookings, visits }: Eligibility): ReviewSource[] {
+  const day = (value: string) =>
+    new Date(value).toLocaleDateString("en-GB", { dateStyle: "medium" });
+  return [
+    ...bookings.map((booking) => ({
+      key: "bookingId" as const,
+      id: booking.id,
+      label: `Booking completed ${day(booking.endAt)}`,
+    })),
+    ...visits.map((visit) => ({
+      key: "visitId" as const,
+      id: visit.id,
+      label: `Visit on ${day(visit.endAt)}`,
+    })),
+  ];
+}
 async function readBody(response: Response) {
   const body = await response.json();
   if (!response.ok) throw new Error(body.error?.message ?? "Review request failed.");
@@ -43,16 +64,20 @@ function Stars({ value }: { value: number }) {
 export function ReviewsSection({
   listingId,
   listingTitle,
+  listingType,
 }: {
   listingId: string;
   listingTitle: string;
+  listingType: ListingType;
 }) {
+  /** Homes are reviewed after a viewing; everything else after a booking. */
+  const needed = listingType === "LONG_TERM" ? "a completed visit" : "a completed booking";
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [data, setData] = useState<ReviewData | null>(null);
-  const [bookings, setBookings] = useState<EligibleBooking[]>([]);
+  const [sources, setSources] = useState<ReviewSource[]>([]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
-  const [bookingId, setBookingId] = useState("");
+  const [sourceId, setSourceId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [eligibilityError, setEligibilityError] = useState("");
@@ -101,10 +126,10 @@ export function ReviewsSection({
           `${apiUrl}/api/v1/reviews/eligibility?listingId=${listingId}`,
           { headers: { Authorization: `Bearer ${token}` } },
         );
-        const body = (await readBody(response)) as { bookings: EligibleBooking[] };
+        const found = reviewSources((await readBody(response)) as Eligibility);
         if (live) {
-          setBookings(body.bookings);
-          if (body.bookings[0]) setBookingId(body.bookings[0].id);
+          setSources(found);
+          setSourceId(found[0]?.id ?? "");
         }
       } catch (cause) {
         if (live)
@@ -119,6 +144,8 @@ export function ReviewsSection({
   }, [getToken, isLoaded, isSignedIn, listingId]);
   async function submit(event: FormEvent) {
     event.preventDefault();
+    const source = sources.find((item) => item.id === sourceId);
+    if (!source) return;
     setError("");
     setMessage("");
     setBusy(true);
@@ -130,7 +157,7 @@ export function ReviewsSection({
         await fetch(`${apiUrl}/api/v1/reviews`, {
           method: "POST",
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ bookingId, rating, comment }),
+          body: JSON.stringify({ [source.key]: source.id, rating, comment }),
         }),
       );
       setComment("");
@@ -175,7 +202,7 @@ export function ReviewsSection({
           <div className="eyebrow">Guest experiences</div>
           <h2 id="reviews-heading">Reviews &amp; ratings</h2>
         </div>
-        {data && (
+        {data && data.summary.totalReviews > 0 && (
           <div className="rating-summary">
             <strong>{data.summary.averageRating?.toFixed(1) ?? "—"}</strong>
             <Stars value={Math.round(data.summary.averageRating ?? 0)} />
@@ -185,7 +212,7 @@ export function ReviewsSection({
           </div>
         )}
       </div>
-      {data && (
+      {data && data.summary.totalReviews > 0 && (
         <div className="rating-distribution" aria-label="Rating distribution">
           {data.summary.distribution
             .slice()
@@ -196,7 +223,7 @@ export function ReviewsSection({
                 <span className="rating-track">
                   <span
                     style={{
-                      width: `${data.summary.totalReviews ? (row.count / data.summary.totalReviews) * 100 : 0}%`,
+                      width: `${(row.count / data.summary.totalReviews) * 100}%`,
                     }}
                   />
                 </span>
@@ -216,9 +243,7 @@ export function ReviewsSection({
         </p>
       )}
       {!data && !error && <p role="status">Loading reviews…</p>}
-      {data?.reviews.length === 0 && (
-        <p className="muted">No reviews yet. Be the first to share a verified experience.</p>
-      )}
+      {data?.reviews.length === 0 && <p className="muted">No reviews yet.</p>}
       {data && data.reviews.length > 0 && (
         <label className="review-sort">
           Sort reviews
@@ -333,23 +358,18 @@ export function ReviewsSection({
       {isLoaded && !isSignedIn && (
         <p className="muted">
           <Link href={`/sign-in?redirect_url=/listings/${listingId}`}>Sign in</Link> to write a
-          review after a completed booking.
+          review after {needed}.
         </p>
       )}
-      {isSignedIn && bookings.length > 0 && (
+      {isSignedIn && sources.length > 0 && (
         <form className="review-form" onSubmit={submit}>
           <h3>Write a review about {listingTitle}</h3>
           <label>
-            Completed booking
-            <select
-              required
-              value={bookingId}
-              onChange={(event) => setBookingId(event.target.value)}
-            >
-              {bookings.map((booking) => (
-                <option key={booking.id} value={booking.id}>
-                  Completed{" "}
-                  {new Date(booking.endAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}
+            What you are reviewing
+            <select required value={sourceId} onChange={(event) => setSourceId(event.target.value)}>
+              {sources.map((source) => (
+                <option key={source.id} value={source.id}>
+                  {source.label}
                 </option>
               ))}
             </select>
@@ -388,7 +408,7 @@ export function ReviewsSection({
           <p className="muted">
             Reviews publish immediately unless AI flags them for manual moderation.
           </p>
-          <button className="button" disabled={busy || !bookingId}>
+          <button className="button" disabled={busy || !sourceId}>
             {busy ? "Submitting…" : "Submit review"}
           </button>
         </form>
@@ -398,9 +418,9 @@ export function ReviewsSection({
           {eligibilityError}
         </p>
       )}
-      {isSignedIn && !eligibilityError && bookings.length === 0 && (
+      {isSignedIn && !eligibilityError && sources.length === 0 && (
         <p className="muted">
-          A completed booking is required to write a review.{" "}
+          You can write a review after {needed}.{" "}
           <Link href="/dashboard/reviews">View your reviews</Link>
         </p>
       )}

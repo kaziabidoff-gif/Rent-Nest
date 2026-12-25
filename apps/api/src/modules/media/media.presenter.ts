@@ -3,6 +3,7 @@ import type { MediaStorage } from "./media.storage";
 import {
   serializeListing,
   serializeMedia,
+  visibleMedia,
   type ListingWithDetails,
   type SerializedListing,
 } from "../listings/listings.serializers";
@@ -36,7 +37,7 @@ export function createMediaPresenter(storage: MediaStorage) {
   ): Promise<SerializedListing> {
     return {
       ...serializeListing(listing, owner),
-      media: await Promise.all(listing.media.map(presentMedia)),
+      media: await Promise.all(visibleMedia(listing, owner).map(presentMedia)),
     };
   }
 

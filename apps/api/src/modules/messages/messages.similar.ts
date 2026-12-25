@@ -41,7 +41,11 @@ export async function similarHomes(conversation: ConversationRow) {
       title: true,
       area: true,
       price: true,
-      media: { where: { mediaType: "IMAGE" }, orderBy: { isPrimary: "desc" }, take: 1 },
+      media: {
+        where: { mediaType: "IMAGE", isPending: false },
+        orderBy: { isPrimary: "desc" },
+        take: 1,
+      },
     },
   });
   return Promise.all(
