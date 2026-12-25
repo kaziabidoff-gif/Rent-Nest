@@ -365,6 +365,8 @@ export const en = {
   "avail.checking": "Checking price and availability…",
   "avail.unavailable": "That time is no longer available.",
   "avail.request": "Request to book",
+  "avail.pickDatesHint": "Pick your check-in and check-out dates above to request this booking.",
+  "avail.pickTimeHint": "Pick a day and a time slot above to request this booking.",
   "avail.sending": "Sending…",
   "avail.clear": "Clear selection",
   "avail.approvalNote": "The host approves every request, and requests expire after 24 hours. Times are Bangladesh time (UTC+6).",

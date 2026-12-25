@@ -8,7 +8,8 @@ import type { DictKey } from "../../../shared/i18n";
 import { HOST_APPLY, storeMode } from "../../../shared/mode";
 import { DashboardFrame, type DashTab } from "../../dashboard/components/frame";
 import { FunFactCard } from "../../dashboard/components/fun-fact";
-import { StatCard } from "../../dashboard/components/stat-card";
+import { StatCard, useCardValue } from "../../dashboard/components/stat-card";
+import { loadHostBookingStats } from "../booking-stats";
 import { NearbyPanel } from "../../map/components/nearby-panel";
 import { NearbyProvider } from "../../map/components/nearby-provider";
 import { useAppUser } from "../../../shared/shell/use-app-user";
@@ -35,6 +36,7 @@ const TIPS: DictKey[] = ["tip.1", "tip.2", "tip.3"];
 function HostCards() {
   const { t } = useT();
   const { listings, status, retry } = useHostListings();
+  const bookingStats = useCardValue(loadHostBookingStats);
   const count = (...states: string[]) => listings.filter((listing) => states.includes(listing.status)).length;
   // One tip per day, so it does not flicker on every render.
   const [tip] = useState<DictKey>(() => TIPS[Math.floor(Date.now() / 86_400_000) % TIPS.length] as DictKey);
@@ -43,9 +45,9 @@ function HostCards() {
       <StatCard icon="alert" tone="sand" label={t("card.attention")} state={status} value={count("DRAFT", "REJECTED")} href="/host" onRetry={retry} />
       <StatCard icon="eye" tone="sage" label={t("card.live")} state={status} value={count("PUBLISHED")} href="/host/listings" onRetry={retry} />
       <StatCard icon="clock" tone="soft" label={t("card.review")} state={status} value={count("PENDING_REVIEW")} onRetry={retry} />
-      <StatCard icon="inbox" tone="soft" label={t("card.requests")} state="soon" />
-      <StatCard icon="calendar" tone="soft" label={t("card.today")} state="soon" />
-      <StatCard icon="wallet" tone="soft" label={t("card.earnings")} state="soon" />
+      <StatCard icon="inbox" tone="sand" label={t("card.requests")} state={bookingStats.state} value={bookingStats.value?.pending} href="/host/bookings" onRetry={bookingStats.retry} />
+      <StatCard icon="calendar" tone="soft" label={t("card.today")} state={bookingStats.state} value={bookingStats.value?.today} href="/host/bookings" onRetry={bookingStats.retry} />
+      <StatCard icon="wallet" tone="soft" label={t("card.earnings")} state={bookingStats.state} value={bookingStats.value ? `${bookingStats.value.currency} ${bookingStats.value.earningsThisMonth.toLocaleString("en-US")}` : undefined} href="/host/bookings" onRetry={bookingStats.retry} />
       <StatCard icon="chart" tone="soft" label={t("card.views")} state="soon" />
       <StatCard icon="star" tone="soft" label={t("card.rating")} state="soon" />
       <div className="tip-card tip-tile glass-clear hydro hydro-sheer"><IconBadge name="bulb" tone="sand" size={36} /><div><span className="stat-label">{t("card.tip")}</span><p>{t(tip)}</p></div></div>

@@ -153,6 +153,11 @@ export function nextStatus(current: ListingStatus, requested: ProviderEditableSt
   return current;
 }
 
+/** 09:00-21:00 every day (stored as TIME). Hosts change these under Calendar > Weekly hours. */
+export function defaultWeeklyHours() {
+  return Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, startTime: new Date("1970-01-01T09:00:00.000Z"), endTime: new Date("1970-01-01T21:00:00.000Z") }));
+}
+
 export async function createShortTermListing(
   clerkUserId: string,
   input: ShortTermListingInput,
@@ -174,6 +179,8 @@ export async function createShortTermListing(
       status,
       shortTermDetails: { create: shortTermColumns(input) },
       extraCharges: { create: extraChargeRows(input) },
+      // Without weekly hours a listing is closed and guests cannot book it, so start with editable defaults.
+      availabilityRules: { create: defaultWeeklyHours() },
       amenities: { create: input.amenityIds.map((amenityId) => ({ amenityId })) },
       ...(coverPhotoUrl
         ? { media: { create: { storageKey: externalCoverKey(listingId), fileUrl: coverPhotoUrl, mediaType: MediaType.IMAGE, isPrimary: true, displayOrder: 0 } } }

@@ -123,7 +123,7 @@ export function BookingPanel({ listing }: { listing: Listing }) {
   if (calendar.status === "loading" && !meta) return <div className="avail-panel" role="status" aria-label={t("avail.loading")}><span className="skeleton" style={{ height: 260 }} aria-hidden="true" /></div>;
   if (calendar.status === "error" && !meta) return <div className="avail-panel avail-note" role="alert"><p>{t("avail.loadError")}</p><button type="button" className="button secondary" onClick={calendar.reload}>{t("state.retry")}</button></div>;
   if (!meta) return null;
-  if (!meta.openForBooking) return <div className="avail-panel avail-note" role="status"><p>{t(`avail.notOpen.${meta.closedReason ?? "NO_HOURS"}` as never)}</p></div>;
+  if (!meta.openForBooking) return <div className="avail-panel avail-note" role="status"><p>{t(`avail.notOpen.${meta.closedReason ?? "NO_HOURS"}` as never)}</p><div className="avail-actions"><button className="button" type="button" disabled>{t("avail.request")}</button></div></div>;
 
   const spanCount = end && start ? nightsBetween(start, end) : 0;
   const unitLabel = stays ? t(meta.unit === "NIGHT" ? (spanCount === 1 ? "avail.night1" : "avail.nights") : (spanCount === 1 ? "avail.day1" : "avail.days"), { n: formatNumber(lang, spanCount) }) : "";
@@ -193,6 +193,15 @@ export function BookingPanel({ listing }: { listing: Listing }) {
             <button className="button secondary" type="button" onClick={clearSelection}>{t("avail.clear")}</button>
           </div>
         </form>
+      )}
+
+      {!period && (
+        <div className="avail-actions">
+          {isLoaded && !isSignedIn
+            ? <Link className="button" href={`/sign-in?redirect_url=/listings/${listing.id}`}>{t("avail.signInToRequest")}</Link>
+            : <button className="button" type="button" disabled aria-describedby={`pick-hint-${listing.id}`}>{t("avail.request")}</button>}
+          <p id={`pick-hint-${listing.id}`} className="avail-note">{stays ? t("avail.pickDatesHint") : t("avail.pickTimeHint")}</p>
+        </div>
       )}
 
       {error && <p role="alert" className="avail-error">{error}</p>}

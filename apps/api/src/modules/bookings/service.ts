@@ -11,6 +11,7 @@ import { guestRefundShare, paymentSummary, refundBooking } from "../payments/ref
 import { expireHolds, lockSession, returnSeats } from "../sessions/seats";
 import type { BookingUser } from "./auth";
 import { isBookingConflict } from "./conflict";
+import { sendBookingEmails, type BookingEmailEvent } from "./email";
 import { calculateDurationUnits, canTransitionBooking, BookingRuleError } from "./rules";
 
 const activeStatuses: BookingStatus[] = [BookingStatus.PENDING_PROVIDER, BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED];
@@ -41,6 +42,11 @@ export function serialize(booking: BookingResult, includeCustomer = false) {
   const { listing, customer, lines, payments, ticketCode, commissionRate: _commissionRate, payoutId: _payoutId, idempotencyKey: _idempotencyKey, ...data } = booking;
   return { ...data, totalPrice: booking.totalPrice.toString(), lines: lines.map(serializeQuoteLine), listing: { id: listing.id, title: listing.title, city: listing.city, area: listing.area, listingType: listing.listingType, price: listing.price.toString(), currency: listing.currency }, meetingPlace: meetingPlace(booking), payment: paymentSummary(payments), ...(includeCustomer ? {} : { ticketCode: booking.status === BookingStatus.CONFIRMED ? ticketCode : null }), ...(includeCustomer ? { customer: { firstName: customer.firstName, lastName: customer.lastName } } : {}) };
 }
+function emailInfo(booking: BookingResult) {
+  return { id: booking.id, reference: booking.bookingReference, listingTitle: booking.listing.title, startAt: booking.startAt, endAt: booking.endAt, totalPrice: booking.totalPrice.toString(), currency: booking.currency, customerId: booking.customerId, providerUserId: booking.listing.provider.userId };
+}
+/** Fire and forget: the booking is already saved and emailing never fails the request. */
+function emailLater(event: BookingEmailEvent, booking: BookingResult) { void sendBookingEmails(event, emailInfo(booking)); }
 function overlapConflict(message = "This time is no longer available."): never { throw new BookingError(409, "BOOKING_PERIOD_UNAVAILABLE", message); }
 function matchesConfiguredTime(value: Date, configured: Date | null) { return !configured || localMinutesAfterMidnight(value) === configured.getUTCHours() * 60 + configured.getUTCMinutes(); }
 
@@ -107,9 +113,10 @@ export async function createBooking(user: BookingUser, input: QuoteRequest, idem
   try {
     const booking = await prisma.$transaction(async (tx) => {
       const created = await tx.booking.create({ data: { bookingReference: `RN-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`, idempotencyKey, listingId: listing.id, customerId: user.id, startAt: input.startAt, endAt: input.endAt, guestCount: input.guestCount, totalPrice: total, lines: { create: lines.map((line, position) => ({ position, ...line })) }, currency: "BDT", status: BookingStatus.PENDING_PROVIDER, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }, include: bookingInclude });
-      await tx.notification.createMany({ data: [{ userId: user.id, title: "Booking request sent", message: `Your request for ${listing.title} is waiting for provider approval.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: created.id }, { userId: listing.provider.userId, title: "New booking request", message: `A customer requested ${listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: created.id }] });
+      await tx.notification.createMany({ data: [{ userId: user.id, title: "Booking request sent", message: `Your request for ${listing.title} (${input.startAt.toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}) is waiting for the host to approve it.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: created.id }, { userId: listing.provider.userId, title: "New booking request", message: `New booking request for ${listing.title} on ${input.startAt.toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}. Approve or decline it within 24 hours.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: created.id }] });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    emailLater("requested", booking);
     return serialize(booking);
   } catch (error) {
     if (idempotencyKey && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -162,6 +169,7 @@ export async function cancelBooking(user: BookingUser, id: string, reason?: stri
     if (booking.status !== BookingStatus.AWAITING_PAYMENT) await tx.notification.createMany({ data: [{ userId: booking.customerId, title: "Booking cancelled", message: `Your booking for ${booking.listing.title} has been cancelled.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }, { userId: booking.listing.provider.userId, title: "Booking cancelled", message: `A customer cancelled their booking for ${booking.listing.title}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id }] });
     return tx.booking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
   });
+  emailLater("cancelled", updated);
   return serialize(updated);
 }
 
@@ -180,6 +188,7 @@ export async function decideBooking(user: BookingUser, id: string, decision: "ap
     await tx.notification.create({ data: { userId: booking.customerId, title: decision === "approve" ? "Booking confirmed" : "Booking declined", message: `${booking.listing.title}: your request was ${decision === "approve" ? "approved" : "declined"}.`, notificationType: NotificationType.BOOKING, relatedEntityType: "BOOKING", relatedEntityId: id } });
     return result;
   });
+  emailLater(decision === "approve" ? "approved" : "rejected", updated);
   return serialize(updated);
 }
 

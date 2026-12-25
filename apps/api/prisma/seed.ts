@@ -331,6 +331,18 @@ async function main() {
           instantBooking: false,
         },
       });
+      // Without weekly hours the availability engine treats a listing as closed and rejects every booking,
+      // so give demo listings default hours (09:00-21:00, every day). Never overwrite hours a host has set.
+      if ((await prisma.availabilityRule.count({ where: { listingId: listing.id } })) === 0) {
+        await prisma.availabilityRule.createMany({
+          data: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+            listingId: listing.id,
+            dayOfWeek,
+            startTime: new Date("1970-01-01T09:00:00.000Z"),
+            endTime: new Date("1970-01-01T21:00:00.000Z"),
+          })),
+        });
+      }
     }
 
     console.log(`Seeded: ${item.title}`);
