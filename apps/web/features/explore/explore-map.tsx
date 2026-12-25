@@ -4,7 +4,15 @@ import "leaflet/dist/leaflet.css";
 import "../map/map.css";
 import L from "leaflet";
 import { useCallback, useEffect, useState } from "react";
-import { AttributionControl, Circle, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import {
+  AttributionControl,
+  Circle,
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import { formatNumber } from "@/shared/i18n";
 import { useT } from "@/shared/i18n/provider";
 import { type Listing } from "../listings/listings.types";
@@ -32,6 +40,8 @@ type MapProps = {
   workplace: { name: string; lat: number; lng: number } | null;
   onSelect: (listing: Listing) => void;
   onMoved: (bounds: L.LatLngBounds) => void;
+  /** A tap on the map itself, not on a pin or a button. */
+  onTap: () => void;
 };
 
 const ZOOM = 14.5;
@@ -87,6 +97,22 @@ function Camera({
   return null;
 }
 
+function Taps({ onTap }: { onTap: () => void }) {
+  useMapEvents({ click: onTap });
+  return null;
+}
+
+/** Leaflet only watches the window, so it is told when the map's own box changes size. */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 export default function ExploreMap({
   listings,
   selectedId,
@@ -98,6 +124,7 @@ export default function ExploreMap({
   workplace,
   onSelect,
   onMoved,
+  onTap,
 }: MapProps) {
   const { t, lang } = useT();
   const [view, setView] = useState<{ bounds: L.LatLngBounds; zoom: number } | null>(null);
@@ -148,6 +175,8 @@ export default function ExploreMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <Viewport onChange={reportView} />
+        <Taps onTap={onTap} />
+        <FollowSize />
         <Camera
           origin={origin}
           flyTarget={flyTarget}

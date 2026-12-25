@@ -125,6 +125,9 @@ export function ExploreScreen({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
+  /** On a computer, the map opened over the whole window. A phone lowers its list instead. */
+  const [mapOpen, setMapOpen] = useState(false);
+  const mapExpanded = wide && mapOpen;
   /** Set once "Search this area" has been used: these replace the first results. */
   const [area, setArea] = useState<Listing[] | null>(null);
   const [linked, setLinked] = useState<Listing | null>(null);
@@ -216,6 +219,32 @@ export function ExploreScreen({
   const fromTitle = !origin
     ? t("explore.dhaka")
     : (origin.label ?? (here ? `${here}, ${t("explore.dhaka")}` : t("explore.dhaka")));
+
+  /** Resizing the map moves it, which is not the person looking somewhere else. */
+  const openMap = useCallback((open: boolean) => {
+    settled.current = false;
+    setMapOpen(open);
+  }, []);
+
+  useEffect(() => {
+    if (!mapExpanded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") openMap(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mapExpanded, openMap]);
+
+  /** The first tap closes whatever is open over the map; the next one gives the map the screen. */
+  function tapMap() {
+    if (layersOpen || placeOpen) {
+      setLayersOpen(false);
+      setPlaceOpen(false);
+      return;
+    }
+    if (wide) openMap(true);
+    else setStop("peek");
+  }
 
   function chooseKind(next: KindFilter) {
     const search = new URLSearchParams(window.location.search);
@@ -313,7 +342,12 @@ export function ExploreScreen({
   );
 
   return (
-    <main className="explore" data-stop={stop} data-sheet-area>
+    <main
+      className="explore"
+      data-stop={stop}
+      data-map={mapExpanded ? "full" : undefined}
+      data-sheet-area
+    >
       <h1 className="sr-only">{t("explore.title")}</h1>
 
       <div className="explore-panel">
@@ -462,8 +496,20 @@ export function ExploreScreen({
             workplace={workplace || null}
             onSelect={selectListing}
             onMoved={onMoved}
+            onTap={tapMap}
           />
         </section>
+
+        {mapExpanded && (
+          <button
+            type="button"
+            className="explore-back glass-strong"
+            onClick={() => openMap(false)}
+          >
+            <SymbolIcon name="arrowBack" size={20} />
+            {t("explore.backToList")}
+          </button>
+        )}
 
         <div className="explore-top">
           <div className="explore-top-row">

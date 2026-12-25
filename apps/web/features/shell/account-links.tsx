@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useT } from "@/shared/i18n/provider";
 import { SymbolIcon } from "@/shared/ui/icons/symbol-icon";
-import { CUSTOMER_HOME, HOST_APPLY } from "@/shared/mode";
+import { CUSTOMER_HOME, HOST_APPLY, HOST_HOME } from "@/shared/mode";
 import { openAssistant } from "../chatbot/open-assistant";
 import { SignOutAction } from "./sign-out-button";
 import { useAppUser, useUnreadCount } from "./use-app-user";
@@ -39,6 +39,12 @@ export function AccountLinks({ role }: { role?: "menuitem" }) {
         <SymbolIcon name="today" size={20} />
         {t("account.dashboard")}
       </Link>
+      {hostStatus === "VERIFIED" && (
+        <Link role={role} href={HOST_HOME}>
+          <SymbolIcon name="today" size={20} />
+          {t("account.hostDashboard")}
+        </Link>
+      )}
       {hostStatus !== "NONE" && (
         <Link role={role} href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}>
           <SymbolIcon name="storefront" size={20} />

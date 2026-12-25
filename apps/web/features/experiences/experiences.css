@@ -142,6 +142,38 @@
   color: var(--forest);
   font-variant-numeric: tabular-nums;
 }
+.ticket-qr {
+  display: block;
+  width: min(100%, 240px);
+  height: auto;
+  border-radius: 12px;
+}
+.check-in > .button {
+  justify-self: start;
+}
+.ticket-scanner {
+  width: min(92vw, 420px);
+  padding: 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--sf);
+  color: var(--tx);
+}
+.ticket-scanner::backdrop {
+  background: rgba(20, 24, 22, 0.6);
+}
+.ticket-scanner h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+.ticket-scanner video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #000;
+  object-fit: cover;
+}
 .host-session-cancel {
   display: grid;
   gap: 8px;

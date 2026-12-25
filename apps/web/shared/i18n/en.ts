@@ -254,7 +254,8 @@ export const en = {
   "host.today.codeTitle": "Check in {name}",
   "host.today.codeLabel": "Their ticket code",
   "host.today.codeInvalid": "That code is not for one of your guests.",
-  "host.today.codeEarly": "Check-in opens one hour before the start and closes at the end.",
+  "host.today.codeEarly":
+    "Not open yet, or already over. Experiences open an hour early; stays and venues at the start.",
   "host.today.codeUsed": "That ticket was already used.",
   "host.today.letIn": "{name} is checked in.",
   "host.today.guest": "Guest",
@@ -435,7 +436,7 @@ export const en = {
   "pay.refund": "Refund",
   "pay.refundPending": "recorded, not sent yet",
   "ticket.title": "Your ticket",
-  "ticket.show": "Show or read this code to your host when you arrive.",
+  "ticket.show": "Show this QR code to your host when you arrive, or read out the code.",
   "ticket.in": "You are checked in",
   "ticket.after": "How did it go?",
   "ticket.afterText":
@@ -855,6 +856,31 @@ export const en = {
   "explore.clear": "Clear",
   "explore.show": "Show {n} places",
   "explore.showPlain": "Show places",
+  "account.hostDashboard": "Host dashboard",
+  "explore.backToList": "Back to list",
+  "ticket.qr": "QR code of your ticket",
+  "checkin.title": "Check a guest in",
+  "checkin.scan": "Scan QR code",
+  "checkin.submit": "Check in",
+  "checkin.checking": "Checking…",
+  "checkin.failed": "The code could not be checked. Please try again.",
+  "checkin.hint":
+    "Experiences open one hour before the start. Stays and venues open at the start time. All close at the end.",
+  "checkin.notValid": "Not valid",
+  "checkin.notValidText":
+    "This code is unknown, unpaid, cancelled, or not for one of your listings.",
+  "checkin.notNow": "Not for now",
+  "checkin.starts": "{title} starts {time}.",
+  "checkin.letIn": "Let in",
+  "checkin.used": "Already used",
+  "checkin.usedAt": "Checked in {time}.",
+  "checkin.guest": "{name}, {n} guest.",
+  "checkin.guests": "{name}, {n} guests.",
+  "checkin.with": "With {extras}.",
+  "scan.title": "Scan the guest's ticket",
+  "scan.hint": "Hold the QR code inside the picture.",
+  "scan.noCamera": "The camera could not be opened. Type the code instead.",
+  "scan.close": "Close",
 } as const;
 
 export type DictKey = keyof typeof en;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { homeForMode, modeForPath } from "./mode";
+import { homeForMode, modeForPath, landingPath } from "./mode";
 
 test("each path belongs to a mode, and the application page to neither", () => {
   assert.equal(modeForPath("/host"), "host");
@@ -16,4 +16,10 @@ test("each path belongs to a mode, and the application page to neither", () => {
 test("the remembered mode decides the home page", () => {
   assert.equal(homeForMode("host"), "/host");
   assert.equal(homeForMode("customer"), "/dashboard");
+});
+
+test("admins land on their dashboard, everyone else on Explore", () => {
+  assert.equal(landingPath(["CUSTOMER", "ADMIN"]), "/admin");
+  assert.equal(landingPath(["CUSTOMER", "PROVIDER"]), "/listings");
+  assert.equal(landingPath([]), "/listings");
 });

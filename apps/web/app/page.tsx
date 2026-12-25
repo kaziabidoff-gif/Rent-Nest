@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
-import { ModeRedirect } from "../features/landing/components/mode-redirect";
+import { SignedInRedirect } from "../features/shell/signed-in-redirect";
 import { getListings } from "../features/listings/listings.api";
 import { type Listing } from "../features/listings/listings.types";
 import { IconBadge } from "../shared/ui/surfaces";
@@ -39,7 +39,7 @@ async function loadFeatured(): Promise<Listing[]> {
 
 export default async function Home() {
   const { userId } = await auth();
-  if (userId) return <ModeRedirect />;
+  if (userId) return <SignedInRedirect />;
 
   const { t } = await getT();
   const listings = await loadFeatured();

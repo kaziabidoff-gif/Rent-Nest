@@ -6,8 +6,8 @@ export default function SignInPage() {
         routing="path"
         path="/sign-in"
         signUpUrl="/sign-up"
-        fallbackRedirectUrl="/dashboard"
-        signUpFallbackRedirectUrl="/dashboard"
+        fallbackRedirectUrl="/signed-in"
+        signUpFallbackRedirectUrl="/signed-in"
       />
     </main>
   );

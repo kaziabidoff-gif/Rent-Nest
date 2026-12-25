@@ -3,26 +3,53 @@ import { randomInt } from "node:crypto";
 import { prisma } from "../../core/db";
 import type { BookingUser } from "../auth/auth.require-user";
 import { BookingError } from "../bookings/bookings.service";
+import { isDoorOpen } from "./experiences.check-in-window";
 
 /** The launch rate. It is saved on each booking, so a later change never touches bookings already made. */
 export const COMMISSION_RATE = 12;
 /** Letters and digits that are hard to mix up when read aloud: no 0/O, 1/I/L, 5/S, 2/Z, 8/B. */
 const CODE_LETTERS = "ACDEFGHJKMNPQRTUVWXY34679";
 const CODE_LENGTH = 8;
-/** Doors open this long before the start. */
-const CHECK_IN_EARLY_MS = 60 * 60_000;
 
-/** Must run inside the transaction that confirms the booking. */
-export async function issueTicket(tx: Prisma.TransactionClient, bookingId: string) {
-  // 25^8 codes, about 150 billion, so a clash is not worth handling: the whole confirmation would roll back and be retried.
-  const ticketCode = Array.from(
+// 25^8 codes, about 150 billion, so a clash is not worth handling: the whole confirmation would roll back and be retried.
+function newTicketCode() {
+  return Array.from(
     { length: CODE_LENGTH },
     () => CODE_LETTERS[randomInt(CODE_LETTERS.length)],
   ).join("");
+}
+
+/** Must run inside the transaction that confirms the booking. */
+export async function issueTicket(tx: Prisma.TransactionClient, bookingId: string) {
+  const ticketCode = newTicketCode();
   await tx.booking.updateMany({
     where: { id: bookingId, ticketCode: null },
     data: { ticketCode, commissionRate: COMMISSION_RATE },
   });
+}
+
+/** A stay or venue ticket is only a code: it sets no commission, so what the host earns stays as it was. */
+export async function issueStayTicket(tx: Prisma.TransactionClient, bookingId: string) {
+  await tx.booking.updateMany({
+    where: { id: bookingId, ticketCode: null },
+    data: { ticketCode: newTicketCode() },
+  });
+}
+
+/** For a stay or venue that was paid for before tickets existed. Says whether one was given now. */
+export async function issueMissingStayTicket(bookingId: string, now = new Date()) {
+  const changed = await prisma.booking.updateMany({
+    where: {
+      id: bookingId,
+      sessionId: null,
+      status: BookingStatus.CONFIRMED,
+      ticketCode: null,
+      endAt: { gt: now },
+      payments: { some: { paidAt: { not: null } } },
+    },
+    data: { ticketCode: newTicketCode() },
+  });
+  return changed.count === 1;
 }
 
 export type CheckInResult =
@@ -35,7 +62,7 @@ export type CheckInResult =
   | { result: "WRONG_SESSION"; title: string; startAt: Date }
   | { result: "NOT_VALID" };
 
-/** The host types the guest's code. The answer names nobody unless the ticket is good for this host. */
+/** The host scans or types the guest's code. The answer names nobody unless the ticket is good for this host. */
 export async function checkIn(
   user: BookingUser,
   rawCode: string,
@@ -55,6 +82,7 @@ export async function checkIn(
             ticketCode,
             status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
             listing: { provider: { userId: user.id } },
+            payments: { some: { paidAt: { not: null } } },
           },
           include: {
             listing: { select: { title: true } },
@@ -81,8 +109,7 @@ export async function checkIn(
     return { result: "WRONG_SESSION", title, startAt };
   if (booking.checkedInAt)
     return { result: "ALREADY_USED", guest, title, checkedInAt: booking.checkedInAt };
-  if (now.getTime() < startAt.getTime() - CHECK_IN_EARLY_MS || now > booking.endAt)
-    return { result: "WRONG_SESSION", title, startAt };
+  if (!isDoorOpen(booking, now)) return { result: "WRONG_SESSION", title, startAt };
 
   const first = await prisma.$transaction(async (tx) => {
     const changed = await tx.booking.updateMany({

@@ -1,4 +1,5 @@
 import { BookingStatus, NotificationType, type Prisma } from "@prisma/client";
+import { issueStayTicket } from "../experiences/experiences.tickets";
 import { statusProblem, type Claim } from "../payments/payments.sections";
 import { expireStayHolds } from "./bookings.holds";
 import type { BookingResult } from "./bookings.service";
@@ -84,6 +85,7 @@ async function announceStayConfirmed(tx: Prisma.TransactionClient, booking: Book
     relatedEntityType: "BOOKING",
     relatedEntityId: booking.id,
   };
+  await issueStayTicket(tx, booking.id);
   await tx.notification.createMany({
     data: [
       {

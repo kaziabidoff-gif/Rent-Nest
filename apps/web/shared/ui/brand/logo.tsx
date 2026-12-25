@@ -44,8 +44,14 @@ export function LogoMark({ size = 36 }: { size?: number }) {
   );
 }
 
-/** Mark plus wordmark, linking home. `compact` shows the mark only (tight headers). */
-export function Logo({ compact = false, href = "/" }: { compact?: boolean; href?: string }) {
+/** Mark plus wordmark, opening Explore. `compact` shows the mark only (tight headers). */
+export function Logo({
+  compact = false,
+  href = "/listings",
+}: {
+  compact?: boolean;
+  href?: string;
+}) {
   return (
     <Link className="brand logo" href={href} aria-label="Rent & Nest">
       <LogoMark />

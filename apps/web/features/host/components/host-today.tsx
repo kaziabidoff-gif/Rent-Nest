@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckInForm } from "@/features/experiences/components/check-in-form";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -225,6 +226,8 @@ export function HostTodayScreen() {
                 </button>
               </>
             )}
+
+            <CheckInForm onLetIn={() => void load()} />
 
             <h2 className="host-today-section">{t("host.today.waiting")}</h2>
             {nothingWaiting && <p className="host-today-empty">{t("host.today.nothing")}</p>}

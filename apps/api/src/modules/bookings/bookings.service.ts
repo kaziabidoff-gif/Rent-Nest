@@ -6,6 +6,7 @@ import {
   Prisma,
   UserRole,
 } from "@prisma/client";
+import { issueMissingStayTicket } from "../experiences/experiences.tickets";
 import { randomUUID } from "node:crypto";
 import { validateStayDays } from "../availability/availability.calendar";
 import { DEFAULT_SLOT_MINUTES, MAX_ADVANCE_DAYS } from "../availability/availability.engine-config";
@@ -451,9 +452,11 @@ export async function getBooking(user: BookingUser, id: string) {
   const alternatives: Prisma.BookingWhereInput[] = [];
   if (user.roles.includes(UserRole.CUSTOMER)) alternatives.push({ customerId: user.id });
   if (isVerifiedProvider(user)) alternatives.push({ listing: { provider: { userId: user.id } } });
-  const booking = alternatives.length
-    ? await prisma.booking.findFirst({ where: { id, OR: alternatives }, include: bookingInclude })
-    : null;
+  const find = () =>
+    prisma.booking.findFirst({ where: { id, OR: alternatives }, include: bookingInclude });
+  let booking = alternatives.length ? await find() : null;
+  if (booking?.customerId === user.id && !booking.ticketCode)
+    if (await issueMissingStayTicket(id)) booking = await find();
   if (!booking) throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found.");
   return serialize(
     booking,

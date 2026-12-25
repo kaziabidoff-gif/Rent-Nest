@@ -12,9 +12,11 @@
   "dependencies": {
     "@clerk/nextjs": "^7.12.2",
     "@react-leaflet/core": "3.0.0",
+    "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "1.5.3",
     "next": "^16.0.1",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-leaflet": "^5.0.0",

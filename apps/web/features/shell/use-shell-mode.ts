@@ -7,11 +7,9 @@ import {
   storeMode,
   useStoredMode,
   type Mode,
+  EXPLORE,
 } from "@/shared/mode";
 import { useAppUser } from "./use-app-user";
-
-/** Explore is where a customer starts. */
-const EXPLORE = "/listings";
 
 /**
  * Whether the navigation shows the customer or the host side. Navigation only: the API still checks

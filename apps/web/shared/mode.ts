@@ -7,6 +7,8 @@ export type Mode = "customer" | "host";
 export const MODE_KEY = "rn.mode";
 const MODE_EVENT = "rn:mode-changed";
 
+export const EXPLORE = "/listings";
+export const ADMIN_HOME = "/admin";
 export const CUSTOMER_HOME = "/dashboard";
 export const HOST_HOME = "/host";
 export const HOST_APPLY = "/host/apply";
@@ -57,4 +59,9 @@ export function useStoredMode(): Mode {
 
 export function homeForMode(mode: Mode) {
   return mode === "host" ? HOST_HOME : CUSTOMER_HOME;
+}
+
+/** Where a person lands after signing in: admins on their dashboard, guests and hosts on Explore. */
+export function landingPath(roles: readonly string[]) {
+  return roles.includes("ADMIN") ? ADMIN_HOME : EXPLORE;
 }

@@ -1351,6 +1351,34 @@
   }
 }
 
+/* The computer's map opened over the whole window; the list keeps its place underneath. */
+.explore[data-map="full"] .explore-stage {
+  position: fixed;
+  z-index: 850;
+  inset: 0;
+  height: auto;
+  margin: 0;
+}
+.explore[data-map="full"] .explore-map {
+  border-radius: 0;
+}
+.explore-back {
+  position: absolute;
+  z-index: 450;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* One wrapper around the computer's sections; the list spacing still applies between them. */
 .explore-wide {
   display: contents;

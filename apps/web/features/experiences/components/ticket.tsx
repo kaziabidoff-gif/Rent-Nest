@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { useT } from "@/shared/i18n/provider";
 import { seatsApi } from "../experiences.api";
+import { TicketQr } from "./ticket-qr";
 import "../experiences.css";
 import "@/features/payments/payments.css";
 
@@ -12,11 +13,13 @@ type Props = {
   code: string;
   checkedInAt: string | null;
   endAt: string;
+  /** Only an experience asks "how did it go" once it has ended. */
+  experience: boolean;
   onChange: () => void;
 };
 
-/** The guest's ticket before and during an experience, and the "all good" tick after it. */
-export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props) {
+/** The guest's ticket before and during the visit, and an experience's "all good" tick after it. */
+export function Ticket({ bookingId, code, checkedInAt, endAt, experience, onChange }: Props) {
   const { t } = useT();
   const { getToken } = useAuth();
   const [over, setOver] = useState(false);
@@ -47,6 +50,7 @@ export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props)
     }
   }
 
+  if (over && !experience) return null;
   if (over) {
     return (
       <section className="booking-box">
@@ -68,6 +72,7 @@ export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props)
       <h2>{t(checkedInAt ? "ticket.in" : "ticket.title")}</h2>
       {!checkedInAt && (
         <>
+          <TicketQr code={code} label={t("ticket.qr")} />
           <p className="ticket-code">
             {code.slice(0, 4)}-{code.slice(4)}
           </p>

@@ -19,7 +19,7 @@ export function AdminMenu() {
 
   return (
     <nav className="admin-nav" aria-label="Admin sections">
-      <Link className="admin-brand" href="/admin">
+      <Link className="admin-brand" href="/listings">
         <LogoMark size={38} />
         {t("admin.enter")}
       </Link>

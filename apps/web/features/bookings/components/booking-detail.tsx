@@ -112,6 +112,7 @@ export function BookingDetail({ id, provider = false }: { id: string; provider?:
           code={booking.ticketCode}
           checkedInAt={booking.checkedInAt}
           endAt={booking.endAt}
+          experience={experience}
           onChange={() => setVersion((value) => value + 1)}
         />
       )}
