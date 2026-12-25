@@ -79,9 +79,9 @@ export function ReviewsSection({
     },
     [listingId, sort],
   );
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
     void loadPage().catch((cause) => {
       if (live) setError(cause instanceof Error ? cause.message : "Reviews could not be loaded.");
     });

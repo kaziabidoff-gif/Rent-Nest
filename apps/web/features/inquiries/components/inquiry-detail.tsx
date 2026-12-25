@@ -33,9 +33,9 @@ export function InquiryDetail({ id, provider = false }: { id: string; provider?:
     if (!response.ok) throw new Error(body.error?.message ?? "Could not load this inquiry.");
     setDetail(body.data);
   }, [getToken, id]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     if (isLoaded && isSignedIn)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
       void load().catch((cause) =>
         setError(cause instanceof Error ? cause.message : "Could not load this inquiry."),
       );

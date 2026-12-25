@@ -53,10 +53,10 @@ export function ReviewModerationQueue() {
       )) as QueueData,
     );
   }
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
     let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
     void load().catch((cause) => {
       if (live) setError(cause instanceof Error ? cause.message : "Moderation queue unavailable.");
     });

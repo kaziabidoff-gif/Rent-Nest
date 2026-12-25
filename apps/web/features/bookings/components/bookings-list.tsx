@@ -47,9 +47,9 @@ export function BookingsList({ provider = false }: { provider?: boolean }) {
     if (!response.ok) throw new Error(body.error?.message ?? "Could not load bookings.");
     setItems(body.data);
   }, [getToken, provider]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     if (isLoaded && isSignedIn)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
       void load().catch((cause) =>
         setError(cause instanceof Error ? cause.message : "Could not load bookings."),
       );

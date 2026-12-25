@@ -82,9 +82,9 @@ export function VisitsList({
     if (!response.ok) throw new Error(body.error?.message ?? "Could not load visits.");
     setItems(visitId ? [body.data] : body.data);
   }, [getToken, provider, visitId]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     if (isLoaded && isSignedIn)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
       void load().catch((cause) =>
         setError(cause instanceof Error ? cause.message : "Could not load visits."),
       );

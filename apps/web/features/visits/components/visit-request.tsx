@@ -35,9 +35,9 @@ export function VisitRequest({ listingId }: { listingId: string }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     const scheduledAt = parseDhakaInput(scheduledInput);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
     setAvailability(null);
     setError("");
     if (!scheduledAt) {

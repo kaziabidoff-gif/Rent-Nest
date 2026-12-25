@@ -33,8 +33,8 @@ export function HostSessions() {
       setFailed(true);
     }
   }, [getToken]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- state updates follow the request
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state updates follow the request
     if (isLoaded && isSignedIn) void load();
   }, [isLoaded, isSignedIn, load]);
 

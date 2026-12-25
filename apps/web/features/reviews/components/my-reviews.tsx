@@ -50,9 +50,9 @@ export function MyReviews() {
       )) as Review[],
     );
   }
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
   useEffect(() => {
     if (!isLoaded || !isSignedIn) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-side fetch on mount/input change; state updates follow async work
       setLoading(false);
       return;
     }
