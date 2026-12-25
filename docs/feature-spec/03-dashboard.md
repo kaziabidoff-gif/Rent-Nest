@@ -4,7 +4,7 @@
 
 **Project:** Rent & Nest  
 **Feature:** Dashboard and Discovery Experience  
-**Suggested filename:** `03_dashboard.md`  
+**Suggested filename:** `03-dashboard.md`  
 **Status:** Approved product direction; detailed implementation requirements  
 **Primary platform:** Web (Next.js)  
 **Secondary platform:** Mobile (Expo / React Native)  

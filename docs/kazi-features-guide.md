@@ -1,5 +1,7 @@
 # Kazi's Four Features: Code Guide
 
+> Written before the cleanup: some code excerpts and line numbers are out of date. The current file list is in [`FEATURES.md`](FEATURES.md).
+
 **Owner:** Kazi Abiduzzaman  
 **Features covered:** 11 Role dashboards, host mode and landing page · 12 UI/UX design system · 13 Availability, time-slot and calendar engine · 14 AI rental agreement analyzer  
 **Repo:** `Rent-nest` monorepo (`apps/api` Express + Prisma, `apps/web` Next.js)  
@@ -108,7 +110,7 @@ Browser signs in with Clerk
 
 The important idea: **the buttons are only navigation. The API is the authority.** Hiding a button never grants or removes access; every host or admin API route re-checks the role on the server.
 
-### Code: loading the app user ([`use-app-user.ts`](../apps/web/shared/shell/use-app-user.ts))
+### Code: loading the app user ([`use-app-user.ts`](../apps/web/features/shell/use-app-user.ts))
 
 ```ts
 const token = await getToken();
@@ -166,7 +168,7 @@ export function modeForPath(pathname: string): Mode | null {
 
 `ModeRedirect` reads this on `/` and calls `router.replace(homeForMode(mode))`. A stale "host" memory cannot grant anything because `HostGate` and the API still check.
 
-### Code: host application API ([`host/routes.ts`](../apps/api/src/modules/host/routes.ts))
+### Code: host application API ([`host/host.routes.ts`](../apps/api/src/modules/host/host.routes.ts))
 
 ```ts
 router.get("/application", handle(200, (userId) => service.getApplication(userId)));
@@ -340,7 +342,7 @@ Spec: [`docs/feature-spec/13-availability-time-slot-engine.md`](feature-spec/13-
 
 ## 13.3 How it works and the key code
 
-### Controller: public calendar route ([`routes.ts`](../apps/api/src/modules/availability/routes.ts))
+### Controller: public calendar route ([`availability.routes.ts`](../apps/api/src/modules/availability/availability.routes.ts))
 
 ```ts
 const publicRead = [rateLimit({ windowMs: 60_000, max: 90 }),
@@ -358,7 +360,7 @@ router.get("/:listingId/calendar", ...publicRead, async (req, res) => {
 
 Public, rate limited to 90 per minute, never cached (availability must be fresh). The host router applies `requireBookingUser` to each route and passes the signed-in user to the service.
 
-### Service: building the calendar ([`service.ts`](../apps/api/src/modules/availability/service.ts))
+### Service: building the calendar ([`availability.service.ts`](../apps/api/src/modules/availability/availability.service.ts))
 
 ```ts
 const ACTIVE_BOOKINGS = [BookingStatus.PENDING_PROVIDER, BookingStatus.CONFIRMED];
@@ -379,7 +381,7 @@ async getCalendar(listingId, month, span, now = new Date()) {
 
 Pattern: the service **fetches data** (Prisma) and hands plain arrays to the **pure engine functions**, so the logic is unit-testable without a database.
 
-### Engine: one day's slots ([`slots.ts`](../apps/api/src/modules/availability/slots.ts))
+### Engine: one day's slots ([`availability.slots.ts`](../apps/api/src/modules/availability/availability.slots.ts))
 
 ```ts
 for (const window of windowsFor(dateKey, weekly)) {
@@ -397,7 +399,7 @@ for (const window of windowsFor(dateKey, weekly)) {
 
 Status priority is past, out of range, blocked, booked. A slot that would run past the window's closing time is never offered. `overlaps(a, b)` is `a.startAt < b.endAt && a.endAt > b.startAt`.
 
-### Engine: Dhaka time ([`dhaka-time.ts`](../apps/api/src/modules/availability/dhaka-time.ts))
+### Engine: Dhaka time ([`availability.dhaka-time.ts`](../apps/api/src/modules/availability/availability.dhaka-time.ts))
 
 ```ts
 /** Bangladesh has no daylight saving, so a fixed UTC+06:00 offset is exact. */
@@ -406,14 +408,14 @@ export const DHAKA_OFFSET_MINUTES = 6 * 60;
 
 Dates travel as `YYYY-MM-DD` strings ("date keys"), months as `YYYY-MM`, and times as minutes after local midnight. This avoids time-zone bugs.
 
-### Engine: weekly hours storage trick ([`rules.ts`](../apps/api/src/modules/availability/rules.ts))
+### Engine: weekly hours storage trick ([`availability.rules.ts`](../apps/api/src/modules/availability/availability.rules.ts))
 
 ```ts
 /** `TIME` cannot hold 24:00, so 23:59 is stored and read back as "until midnight". */
 const END_OF_DAY_STORED = 23 * 60 + 59;
 ```
 
-### Engine: calendar file ([`ics.ts`](../apps/api/src/modules/availability/ics.ts))
+### Engine: calendar file ([`availability.ics.ts`](../apps/api/src/modules/availability/availability.ics.ts))
 
 `buildIcs` writes `BEGIN:VCALENDAR ... BEGIN:VEVENT`, UTC `DTSTART/DTEND`, escapes `, ; \` and newlines, folds lines at 75 octets without splitting UTF-8 characters, and adds a one-day-before reminder (`VALARM TRIGGER:-P1D`). The booking route sends it with `Content-Type: text/calendar` and `Content-Disposition: attachment`.
 
@@ -494,7 +496,7 @@ Browser  POST /api/v1/agreements/analyze   { source, perspective, outputLanguage
  9. routes.ts      { success: true, data: { summary, risks, terms, comparison, checks, disclaimer, ... } }
 ```
 
-### Controller ([`routes.ts`](../apps/api/src/modules/agreements/routes.ts))
+### Controller ([`agreements.routes.ts`](../apps/api/src/modules/agreements/agreements.routes.ts))
 
 ```ts
 router.post("/analyze", limiter, authenticate, express.json({ limit: MAX_BODY_BYTES }), async (req, res) => {
@@ -510,7 +512,7 @@ router.post("/analyze", limiter, authenticate, express.json({ limit: MAX_BODY_BY
 
 `createAgreementsRouter` accepts the service, authenticator and limit as parameters, so tests can inject fakes. Responses are `no-store` because they contain private document analysis.
 
-### Validation: trust bytes, not names ([`validation.ts`](../apps/api/src/modules/agreements/validation.ts))
+### Validation: trust bytes, not names ([`agreements.validation.ts`](../apps/api/src/modules/agreements/agreements.validation.ts))
 
 ```ts
 /** Identifies a file by its first bytes, never by its name or the browser-supplied type. */
@@ -523,7 +525,7 @@ export function sniffMime(bytes: Uint8Array): AllowedMime | null {
 }
 ```
 
-### External API call: Gemini ([`gemini.ts`](../apps/api/src/modules/agreements/gemini.ts))
+### External API call: Gemini ([`agreements.gemini.ts`](../apps/api/src/modules/agreements/agreements.gemini.ts))
 
 ```ts
 const body = {
@@ -545,7 +547,7 @@ response = await fetchImpl(geminiEndpoint(model), {
 - Failure handling: timeout or network error returns 502 `AI_ANALYSIS_FAILED` with a friendly message; `MAX_TOKENS` finish means "document too long"; a blocked or empty reply returns "declined" or "empty". It **never logs the document or the reply**.
 - `fetchImpl` is injectable, which is how the tests run without calling Google.
 
-### Prompt safety ([`prompt.ts`](../apps/api/src/modules/agreements/prompt.ts))
+### Prompt safety ([`agreements.prompt.ts`](../apps/api/src/modules/agreements/agreements.prompt.ts))
 
 ```ts
 "1. Use ONLY the document between the markers. ... Never invent clauses, numbers, dates or laws.",
@@ -559,7 +561,7 @@ parts.push({ text: `${DOCUMENT_START}\n${source.text.replaceAll(DOCUMENT_START, 
 
 The document is wrapped in `<<<AGREEMENT_DOCUMENT_START>>>` ... `<<<AGREEMENT_DOCUMENT_END>>>`, and the same text is stripped from the user's content so a pasted agreement cannot "close" the block and inject instructions.
 
-### Don't trust the model: output validation ([`result.ts`](../apps/api/src/modules/agreements/result.ts))
+### Don't trust the model: output validation ([`agreements.result.ts`](../apps/api/src/modules/agreements/agreements.result.ts))
 
 ```ts
 function quoteStatus(quote, sourceText) {
@@ -579,7 +581,7 @@ export function overallRisk(risks) {
 
 Each field is cleaned and length-capped (`str(value, max)`), the JSON is extracted even if wrapped in markdown fences, and every quote the model returns is **checked against the pasted text**: `VERIFIED` or `NOT_FOUND` (shown to the user). For uploaded files there is no text to search, so quotes stay `UNCHECKED`.
 
-### Deterministic parts ([`compare.ts`](../apps/api/src/modules/agreements/compare.ts), [`checks.ts`](../apps/api/src/modules/agreements/checks.ts))
+### Deterministic parts ([`agreements.compare.ts`](../apps/api/src/modules/agreements/agreements.compare.ts), [`agreements.checks.ts`](../apps/api/src/modules/agreements/agreements.checks.ts))
 
 ```ts
 /** Deterministic comparison with the advertised listing; the model never decides "matches". */
@@ -592,7 +594,7 @@ if (months > THRESHOLDS.depositMonthsHigh) checks.push({ id: "depositHigh", seve
 
 The model only **extracts** numbers; the server does the comparing. The thresholds are rules of thumb, not legal limits (`thresholds.ts` says so and is the one file for the team to review).
 
-### Service: workflow and privacy ([`service.ts`](../apps/api/src/modules/agreements/service.ts))
+### Service: workflow and privacy ([`agreements.service.ts`](../apps/api/src/modules/agreements/agreements.service.ts))
 
 ```ts
 export const DAILY_LIMIT = 20;
@@ -606,7 +608,7 @@ async function log(userId, listingId, input, output, status) { await db.aiActivi
 
 The log stores things like `text 4210 chars` or `risks H1 M2 L0`, never the agreement text.
 
-### Web: sending the document ([`api.ts`](../apps/web/features/agreements/api.ts))
+### Web: sending the document ([`agreements.api.ts`](../apps/web/features/agreements/agreements.api.ts))
 
 ```ts
 export function analyzeAgreement(token: string, input: AnalyzeInput, signal: AbortSignal) {

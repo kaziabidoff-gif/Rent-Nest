@@ -3,7 +3,7 @@
 **Owner:** Kazi Abiduzzaman · **Branch:** `feature/13-availability-time-slot-engine`
 **Status:** Spec approved for implementation (decisions in §4 are PROPOSED until the team reviews)
 **Timezone:** `Asia/Dhaka` (UTC+6, no daylight saving) · **Currency:** BDT
-**Reads with:** `06-Short-term-booking.md`, `07-long-term-inquiries-visits.md`, `docs/database-design.md` §5 (time rules), `12-ui-ux-design-system.md`
+**Reads with:** `06-short-term-booking.md`, `07-long-term-inquiries-visits.md`, `docs/database-design.md` §5 (time rules), `12-ui-ux-design-system.md`
 
 ---
 
