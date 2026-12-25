@@ -3,7 +3,15 @@
 import "leaflet/dist/leaflet.css";
 import "../map/map.css";
 import L from "leaflet";
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+  type RefObject,
+} from "react";
 import {
   AttributionControl,
   Circle,
@@ -42,9 +50,15 @@ type MapProps = {
   onMoved: (bounds: L.LatLngBounds) => void;
   /** A tap on the map itself, not on a pin or a button. */
   onTap: () => void;
+  handle: Ref<MapHandle>;
 };
 
 const ZOOM = 14.5;
+
+export type MapHandle = {
+  /** The part of the map a person can see. `coveredFrom` is where a panel over it starts, in window pixels. */
+  visibleArea: (coveredFrom: number | null) => L.LatLngBounds;
+};
 
 /** How far down the map a place is shown, so it sits clear of the pill above and the panel below. */
 function restingHeight(wide: boolean, selected: boolean): number {
@@ -102,14 +116,41 @@ function Taps({ onTap }: { onTap: () => void }) {
   return null;
 }
 
-/** Leaflet only watches the window, so it is told when the map's own box changes size. */
-function FollowSize() {
+/**
+ * Leaflet is told when the map's own box changes size. That moves the map, so `resizing` is up
+ * meanwhile: it is not the person looking somewhere else.
+ */
+function FollowSize({ resizing }: { resizing: RefObject<boolean> }) {
   const map = useMap();
   useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    const observer = new ResizeObserver(() => {
+      resizing.current = true;
+      map.invalidateSize();
+      resizing.current = false;
+    });
     observer.observe(map.getContainer());
     return () => observer.disconnect();
-  }, [map]);
+  }, [map, resizing]);
+  return null;
+}
+
+function VisibleArea({ handle }: { handle: Ref<MapHandle> }) {
+  const map = useMap();
+  useImperativeHandle(
+    handle,
+    () => ({
+      visibleArea(coveredFrom) {
+        const size = map.getSize();
+        const top = map.getContainer().getBoundingClientRect().top;
+        const height = coveredFrom === null ? size.y : Math.min(size.y, coveredFrom - top);
+        return L.latLngBounds(
+          map.containerPointToLatLng([0, Math.max(1, height)]),
+          map.containerPointToLatLng([size.x, 0]),
+        );
+      },
+    }),
+    [map],
+  );
   return null;
 }
 
@@ -125,6 +166,7 @@ export default function ExploreMap({
   onSelect,
   onMoved,
   onTap,
+  handle,
 }: MapProps) {
   const { t, lang } = useT();
   const [view, setView] = useState<{ bounds: L.LatLngBounds; zoom: number } | null>(null);
@@ -134,11 +176,12 @@ export default function ExploreMap({
   // The map stays clear until someone opens the places panel; what they picked then stays on.
   const [placesWanted, setPlacesWanted] = useState(false);
   if (layersOpen && !placesWanted) setPlacesWanted(true);
+  const resizing = useRef(false);
   // Must stay the same function between renders, or the map would report its view on every render.
   const reportView = useCallback(
     (nextBounds: L.LatLngBounds, zoom: number) => {
       setView({ bounds: nextBounds, zoom });
-      onMoved(nextBounds);
+      if (!resizing.current) onMoved(nextBounds);
     },
     [onMoved],
   );
@@ -166,6 +209,7 @@ export default function ExploreMap({
         zoomSnap={0.5}
         scrollWheelZoom
         zoomControl={false}
+        trackResize={false}
         attributionControl={false}
         className="explore-leaflet"
       >
@@ -176,7 +220,8 @@ export default function ExploreMap({
         />
         <Viewport onChange={reportView} />
         <Taps onTap={onTap} />
-        <FollowSize />
+        <FollowSize resizing={resizing} />
+        <VisibleArea handle={handle} />
         <Camera
           origin={origin}
           flyTarget={flyTarget}

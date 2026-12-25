@@ -1274,7 +1274,8 @@
     padding: 0 16px;
   }
   .explore-heading,
-  .explore-note {
+  .explore-note,
+  .explore-area-note {
     padding: 0;
   }
   .explore-heading h2 {
@@ -1349,6 +1350,24 @@
     bottom: 6px;
     left: 8px;
   }
+}
+
+/* What "Search this area" found, above its results. */
+.explore-area-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  font-weight: 700;
+}
+.explore-area-note button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--pri);
+  font: inherit;
+  cursor: pointer;
 }
 
 /* The computer's map opened over the whole window; the list keeps its place underneath. */

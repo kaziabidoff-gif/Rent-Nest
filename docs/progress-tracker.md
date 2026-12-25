@@ -6,6 +6,14 @@
 
 **Still open from recent entries:** signed-in booking, host check-in and review in a browser; Bangla layout on the Experiences screens; the SSLCommerz payment notice (IPN), which cannot reach localhost.
 
+## Explore: "Search this area" — 2026-12-26 (branch `feature/new-look`, not committed)
+
+- Lists only what is inside the map on screen (on a phone, the part above the list), keeping the filters. A phone raises the list; a computer leaves the full map if open and shows the list from the top.
+- The results say how many places there are, with "Show all places" to go back. An empty area says so and suggests zooming out. A failed search now shows an error.
+- A map resize no longer counts as a move, so the button does not appear by itself.
+- At most 50 places per search, the API's limit.
+- Checks: type check, lint 0 errors and 20 warnings, `format:check`, API tests 355/355, web tests 73/73, forced build. Headless Chrome on a local database at 390 and 1360 wide. Not checked on a real phone.
+
 ## Live site: neighbourhood insight and dashboards — 2026-12-26 (branch `feature/new-look`, not committed)
 
 - The API is on Render (`rent-nest-soga.onrender.com`), not Railway; the website is `rent-nest-teal.vercel.app`.

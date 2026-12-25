@@ -881,6 +881,11 @@ export const en = {
   "scan.hint": "Hold the QR code inside the picture.",
   "scan.noCamera": "The camera could not be opened. Type the code instead.",
   "scan.close": "Close",
+  "explore.inArea": "{n} place in this map area",
+  "explore.inAreaMany": "{n} places in this map area",
+  "explore.showAll": "Show all places",
+  "explore.emptyArea": "Nothing in this part of the map.",
+  "explore.zoomOut": "Zoom out and search this area again.",
 } as const;
 
 export type DictKey = keyof typeof en;

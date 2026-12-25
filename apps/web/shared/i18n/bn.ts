@@ -857,4 +857,9 @@ export const bn: Dictionary = {
   "scan.hint": "QR কোডটি ছবির ভেতরে ধরুন।",
   "scan.noCamera": "ক্যামেরা খোলা যায়নি। কোডটি লিখে দিন।",
   "scan.close": "বন্ধ করুন",
+  "explore.inArea": "ম্যাপের এই অংশে {n}টি জায়গা",
+  "explore.inAreaMany": "ম্যাপের এই অংশে {n}টি জায়গা",
+  "explore.showAll": "সব জায়গা দেখুন",
+  "explore.emptyArea": "ম্যাপের এই অংশে কিছু নেই।",
+  "explore.zoomOut": "জুম আউট করে আবার এই এলাকায় খুঁজুন।",
 };

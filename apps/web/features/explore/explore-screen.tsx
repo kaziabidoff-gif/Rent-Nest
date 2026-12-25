@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type L from "leaflet";
 import { useT } from "@/shared/i18n/provider";
 import { formatNumber, getDictionary } from "@/shared/i18n";
 import { IconButton } from "@/shared/ui/button/icon-button";
@@ -20,6 +19,7 @@ import { type FlyTarget } from "../map/explore/map-search-parts";
 import { type Commute } from "../search/listing-search";
 import { HostSwitch } from "../shell/host-switch";
 import { useAppUser, useUnreadCount } from "../shell/use-app-user";
+import { areaQuery } from "./explore-area";
 import { ExploreCover, KIND_ICONS } from "./explore-card";
 import { ExploreFilters, travelKey } from "./explore-filters";
 import {
@@ -34,6 +34,7 @@ import {
   type Sort,
 } from "./explore-items";
 import { factLine, KIND_NAMES, priceLabel, whenLine } from "./explore-labels";
+import type { MapHandle } from "./explore-map";
 import { ExplorePlaceSearch, type Origin } from "./explore-place-search";
 import { exploreHref, MODE_NAMES, readDistance, readMinutes } from "./explore-query";
 import { ExploreSections } from "./explore-sections";
@@ -131,7 +132,10 @@ export function ExploreScreen({
   /** Set once "Search this area" has been used: these replace the first results. */
   const [area, setArea] = useState<Listing[] | null>(null);
   const [linked, setLinked] = useState<Listing | null>(null);
-  const [moved, setMoved] = useState<L.LatLngBounds | null>(null);
+  /** The map has been moved since the list was last filled from it. */
+  const [moved, setMoved] = useState(false);
+  const [areaFailed, setAreaFailed] = useState(false);
+  const map = useRef<MapHandle>(null);
   const settled = useRef(false);
 
   const locateMe = useCallback((fly: boolean) => {
@@ -220,20 +224,14 @@ export function ExploreScreen({
     ? t("explore.dhaka")
     : (origin.label ?? (here ? `${here}, ${t("explore.dhaka")}` : t("explore.dhaka")));
 
-  /** Resizing the map moves it, which is not the person looking somewhere else. */
-  const openMap = useCallback((open: boolean) => {
-    settled.current = false;
-    setMapOpen(open);
-  }, []);
-
   useEffect(() => {
     if (!mapExpanded) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") openMap(false);
+      if (event.key === "Escape") setMapOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [mapExpanded, openMap]);
+  }, [mapExpanded]);
 
   /** The first tap closes whatever is open over the map; the next one gives the map the screen. */
   function tapMap() {
@@ -242,7 +240,7 @@ export function ExploreScreen({
       setPlaceOpen(false);
       return;
     }
-    if (wide) openMap(true);
+    if (wide) setMapOpen(true);
     else setStop("peek");
   }
 
@@ -279,25 +277,42 @@ export function ExploreScreen({
   }, [flyTarget, origin]);
 
   // The first move is the map settling on its own places, not the person looking elsewhere.
-  const onMoved = useCallback((bounds: L.LatLngBounds) => {
+  const onMoved = useCallback(() => {
     if (!settled.current) {
       window.setTimeout(() => (settled.current = true), 800);
       return;
     }
-    setMoved(bounds);
+    setMoved(true);
   }, []);
 
+  /** Fills the list with what is inside the part of the map on screen, and brings the list up. */
   async function searchArea() {
-    if (!moved) return;
-    const search = new URLSearchParams(query);
-    search.delete("type");
-    search.set("north", String(moved.getNorth()));
-    search.set("south", String(moved.getSouth()));
-    search.set("east", String(moved.getEast()));
-    search.set("west", String(moved.getWest()));
-    const inArea = await getMapListings(`?${search}`).catch(() => null);
-    if (inArea) setArea(inArea);
-    setMoved(null);
+    const sheet = wide ? null : document.querySelector(".explore-panel .drag-sheet");
+    const bounds = map.current?.visibleArea(sheet?.getBoundingClientRect().top ?? null);
+    if (!bounds) return;
+    const inArea = await getMapListings(
+      areaQuery(query, {
+        north: bounds.getNorth(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        west: bounds.getWest(),
+      }),
+    ).catch(() => null);
+    setAreaFailed(!inArea);
+    if (inArea) {
+      setArea(inArea);
+      // A listing opened from a link may be elsewhere.
+      setLinked(null);
+      setSelectedId(null);
+      setMoved(false);
+    }
+    if (wide) {
+      if (mapExpanded) setMapOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      setStop("half");
+      document.querySelector(".explore-panel .drag-sheet-body")?.scrollTo({ top: 0 });
+    }
   }
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -383,7 +398,7 @@ export function ExploreScreen({
                     {value !== "all" && (
                       <span className="explore-kind-other">{other[KIND_NAMES[value]]}</span>
                     )}
-                    {totalPages <= 1 && (
+                    {(area || totalPages <= 1) && (
                       <span className="explore-kind-count">
                         {formatNumber(lang, counts[value])}
                       </span>
@@ -442,11 +457,32 @@ export function ExploreScreen({
               )}
             </div>
 
+            {areaFailed && <ErrorState message={t("explore.error")} onRetry={searchArea} />}
+            {area && shown.length > 0 && (
+              <div className="explore-area-note" role="status">
+                <span>
+                  {t(shown.length === 1 ? "explore.inArea" : "explore.inAreaMany", {
+                    n: formatNumber(lang, shown.length),
+                  })}
+                </span>
+                <button type="button" onClick={() => setArea(null)}>
+                  {t("explore.showAll")}
+                </button>
+              </div>
+            )}
+
             {failed && <ErrorState message={t("explore.error")} onRetry={() => router.refresh()} />}
             {!failed && commute && travel.loading && (
               <LoadingState label={t("explore.travelLoading")} lines={1} />
             )}
-            {!failed && shown.length === 0 && (
+            {!failed && area && shown.length === 0 && (
+              <EmptyState
+                title={t("explore.emptyArea")}
+                body={t("explore.zoomOut")}
+                action={{ label: t("explore.showAll"), onClick: () => setArea(null) }}
+              />
+            )}
+            {!failed && !area && shown.length === 0 && (
               <EmptyState
                 title={t("explore.empty")}
                 action={{
@@ -462,7 +498,7 @@ export function ExploreScreen({
               listings={everything}
               kind={kind}
               wide={wide}
-              searching={Boolean(params.get("q") || params.get("day"))}
+              searching={Boolean(area || params.get("q") || params.get("day"))}
               origin={origin?.point ?? null}
               area={areaName}
               selectedId={selectedId}
@@ -471,7 +507,7 @@ export function ExploreScreen({
               onSeeAll={() => setStop("full")}
               onPoint={setSelectedId}
             />
-            {page < totalPages && (
+            {!area && page < totalPages && (
               <Link className="button secondary" href={`/listings?${nextPage(query, page)}`}>
                 {t("explore.more")}
               </Link>
@@ -497,6 +533,7 @@ export function ExploreScreen({
             onSelect={selectListing}
             onMoved={onMoved}
             onTap={tapMap}
+            handle={map}
           />
         </section>
 
@@ -504,7 +541,7 @@ export function ExploreScreen({
           <button
             type="button"
             className="explore-back glass-strong"
-            onClick={() => openMap(false)}
+            onClick={() => setMapOpen(false)}
           >
             <SymbolIcon name="arrowBack" size={20} />
             {t("explore.backToList")}
