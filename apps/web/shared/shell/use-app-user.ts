@@ -30,25 +30,54 @@ function useAppUserState() {
       try {
         const token = await getToken();
         if (!token) throw new Error("Clerk did not provide a session token.");
-        const response = await fetch(`${apiUrl}/api/v1/auth/bootstrap`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
-        const body = (await response.json().catch(() => null)) as { data?: AppUser; error?: { message?: string } } | null;
-        if (!response.ok) throw new Error(body?.error?.message ?? `Account setup failed (${response.status}).`);
-        if (!cancelled) { setAppUser(body?.data ?? null); setState("ready"); setError(null); }
+        const response = await fetch(`${apiUrl}/api/v1/auth/bootstrap`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        });
+        const body = (await response.json().catch(() => null)) as {
+          data?: AppUser;
+          error?: { message?: string };
+        } | null;
+        if (!response.ok)
+          throw new Error(body?.error?.message ?? `Account setup failed (${response.status}).`);
+        if (!cancelled) {
+          setAppUser(body?.data ?? null);
+          setState("ready");
+          setError(null);
+        }
       } catch (caught) {
-        if (!cancelled) { setAppUser(null); setState("error"); setError(caught instanceof Error ? caught.message : "Account setup failed."); }
+        if (!cancelled) {
+          setAppUser(null);
+          setState("error");
+          setError(caught instanceof Error ? caught.message : "Account setup failed.");
+        }
       }
     }
     void bootstrap();
-    const onFocus = () => { if (Date.now() - lastRun > REFETCH_AFTER_MS) void bootstrap(); };
+    const onFocus = () => {
+      if (Date.now() - lastRun > REFETCH_AFTER_MS) void bootstrap();
+    };
     window.addEventListener("focus", onFocus);
-    return () => { cancelled = true; window.removeEventListener("focus", onFocus); };
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
   }, [authLoaded, userLoaded, isSignedIn, getToken, refreshKey]);
 
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
   const status: BootstrapState = isSignedIn ? state : "idle";
   // Only trust the API user for the account Clerk currently shows; a stale user never leaks across sessions.
-  const confirmedUser = status === "ready" && user && appUser?.clerkUserId === user.id ? appUser : null;
-  return { authLoaded: authLoaded && userLoaded, isSignedIn: Boolean(isSignedIn), user, appUser: confirmedUser, status, error, refresh };
+  const confirmedUser =
+    status === "ready" && user && appUser?.clerkUserId === user.id ? appUser : null;
+  return {
+    authLoaded: authLoaded && userLoaded,
+    isSignedIn: Boolean(isSignedIn),
+    user,
+    appUser: confirmedUser,
+    status,
+    error,
+    refresh,
+  };
 }
 
 type AppUserValue = ReturnType<typeof useAppUserState>;
@@ -90,7 +119,9 @@ export function useUnreadCount(enabled: boolean, pathname: string) {
         // The count is a convenience; the notifications page shows real errors.
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [enabled, getToken, pathname, changes]);
 
   return enabled ? unread : 0;

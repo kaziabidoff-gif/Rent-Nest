@@ -15,10 +15,16 @@ export function getDictionary(lang: Lang): Dictionary {
 }
 
 /** Look up a key and fill `{placeholders}`. Works on server and client. */
-export function translate(dict: Dictionary, key: DictKey, values?: Record<string, string | number>): string {
+export function translate(
+  dict: Dictionary,
+  key: DictKey,
+  values?: Record<string, string | number>,
+): string {
   const text = dict[key];
   if (!values) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? String(values[name]) : match));
+  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in values ? String(values[name]) : match,
+  );
 }
 
 /** Locale for Intl formatting. Prices keep the "৳" sign wherever they are formatted. */

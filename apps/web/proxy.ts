@@ -7,7 +7,8 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
  */
 // The publishable key is public by design. Accept either variable name so hosts that refuse a
 // NEXT_PUBLIC_ name for it can still supply CLERK_PUBLISHABLE_KEY.
-const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY;
+const publishableKey =
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY;
 
 export default clerkMiddleware({ publishableKey });
 

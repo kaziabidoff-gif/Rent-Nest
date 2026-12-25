@@ -9,7 +9,8 @@ export const en = {
 
   // Hero
   "hero.title": "Find your place. Discover your next experience.",
-  "hero.sub": "From your next home and weekend getaway to exciting local adventures, unique venues and activities — discover it all in one place.",
+  "hero.sub":
+    "From your next home and weekend getaway to exciting local adventures, unique venues and activities — discover it all in one place.",
   "hero.featured": "Featured places",
   "hero.view": "View place",
   "hero.prev": "Previous place",
@@ -35,22 +36,27 @@ export const en = {
   // What we provide
   "provide.title": "What we provide",
   "provide.1.title": "Rent & Stay",
-  "provide.1.body": "Find your next home, a short-term stay or the perfect venue for your special moments.",
+  "provide.1.body":
+    "Find your next home, a short-term stay or the perfect venue for your special moments.",
   "provide.2.title": "Play & Explore",
-  "provide.2.body": "Discover game zones, sports facilities, recreational spaces and exciting things to do.",
+  "provide.2.body":
+    "Discover game zones, sports facilities, recreational spaces and exciting things to do.",
   "provide.3.title": "Experiences & Adventures",
-  "provide.3.body": "Join local hosts and discover street food, hidden gems, nature, wildlife, culture and unforgettable adventures.",
+  "provide.3.body":
+    "Join local hosts and discover street food, hidden gems, nature, wildlife, culture and unforgettable adventures.",
 
   // How it makes life easier
   "easier.title": "Everything you need to find, do and experience — made easier.",
   "easier.1.title": "Discover Everything in One Place",
-  "easier.1.body": "Explore homes, venues, activities and experiences without jumping between platforms.",
+  "easier.1.body":
+    "Explore homes, venues, activities and experiences without jumping between platforms.",
   "easier.2.title": "Find What Fits You",
   "easier.2.body": "Discover opportunities that match your interests, budget and lifestyle.",
   "easier.3.title": "Real People, Real Experiences",
   "easier.3.body": "Connect with local hosts and discover unique experiences.",
   "easier.4.title": "Become a Host Yourself",
-  "easier.4.body": "Turn your space, skills, passion or local knowledge into an experience others can enjoy.",
+  "easier.4.body":
+    "Turn your space, skills, passion or local knowledge into an experience others can enjoy.",
 
   // Modes and host application
   "mode.toHost": "Switch to Host Mode",
@@ -58,11 +64,13 @@ export const en = {
   "mode.customer": "Customer Mode",
   "mode.host": "Host Mode",
   "mode.customer.desc": "Discover places, book stays and enjoy experiences.",
-  "mode.host.desc": "Share your space, passion, skills or local knowledge. Create listings and host experiences for others.",
+  "mode.host.desc":
+    "Share your space, passion, skills or local knowledge. Create listings and host experiences for others.",
   "admin.enter": "Admin",
   "admin.exit": "Exit admin",
   "apply.title": "Become a Host",
-  "apply.intro": "Hosting isn't just for property owners. Share a space, an activity, a skill or an experience.",
+  "apply.intro":
+    "Hosting isn't just for property owners. Share a space, an activity, a skill or an experience.",
   "apply.submitted": "The All Mighty Admin will see your wishes soon!",
   "apply.submitted.sub": "",
   "apply.pending": "Your application is under review.",
@@ -156,7 +164,8 @@ export const en = {
   "account.setupError": "Account setup failed.",
 
   // Footer
-  "footer.description": "Rent & Nest brings people, places and experiences together. Discover homes, venues, activities and unique local adventures — or become a host and share something special with the world.",
+  "footer.description":
+    "Rent & Nest brings people, places and experiences together. Discover homes, venues, activities and unique local adventures — or become a host and share something special with the world.",
   "footer.group.explore": "Explore",
   "footer.group.host": "Host",
   "footer.group.about": "About",
@@ -176,9 +185,12 @@ export const en = {
 
   // About
   "about.title": "About Rent & Nest",
-  "about.p1": "Rent & Nest was created with a simple idea: life should be about more than finding a place to stay.",
-  "about.p2": "We believe every place has something to offer and every person has something worth sharing. From finding your next home and booking unique venues to exploring hidden corners of a city, enjoying local activities and discovering experiences hosted by passionate people, we bring it all together.",
-  "about.p3": "Whether you're looking for your next destination or creating an experience for others, Rent & Nest gives you a place to connect, discover and make memories.",
+  "about.p1":
+    "Rent & Nest was created with a simple idea: life should be about more than finding a place to stay.",
+  "about.p2":
+    "We believe every place has something to offer and every person has something worth sharing. From finding your next home and booking unique venues to exploring hidden corners of a city, enjoying local activities and discovering experiences hosted by passionate people, we bring it all together.",
+  "about.p3":
+    "Whether you're looking for your next destination or creating an experience for others, Rent & Nest gives you a place to connect, discover and make memories.",
   "about.how": "How it works",
   "tab.explore": "Explore",
   "tab.saved": "Saved",
@@ -236,7 +248,8 @@ export const en = {
   "apply.submitting": "Submitting…",
   "apply.bio.count": "{count}/600",
   "apply.signin": "Sign in to apply as a host.",
-  "apply.pendingBody": "We will let you know here and in your notifications as soon as an admin has decided.",
+  "apply.pendingBody":
+    "We will let you know here and in your notifications as soon as an admin has decided.",
   "apply.error.generic": "Your application could not be sent. Please try again.",
   "host.profile.title": "Host status",
   "host.profile.verified": "You are an approved host.",
@@ -254,7 +267,8 @@ export const en = {
   // Availability and calendar (spec 13)
   "avail.prevMonth": "Previous month",
   "avail.nextMonth": "Next month",
-  "avail.gridHelp": "Use the arrow keys to move between days and Enter to choose one. Page Up and Page Down change the month.",
+  "avail.gridHelp":
+    "Use the arrow keys to move between days and Enter to choose one. Page Up and Page Down change the month.",
   "avail.legend": "Calendar key",
   "avail.today": "Today",
   "avail.selected": "Selected",
@@ -339,12 +353,15 @@ export const en = {
   "pay.none": "Payments are not set up yet, so these seats cannot be confirmed.",
   "pay.rules": "Cancel up to 24 hours before the start for a full refund. After that, 20% is kept.",
   "pay.checking": "Checking your payment…",
-  "pay.checkingText": "This usually takes a few seconds. You can close this page; we will notify you.",
-  "pay.slow": "SSLCommerz has not confirmed a payment yet. If you did pay, your booking updates by itself.",
+  "pay.checkingText":
+    "This usually takes a few seconds. You can close this page; we will notify you.",
+  "pay.slow":
+    "SSLCommerz has not confirmed a payment yet. If you did pay, your booking updates by itself.",
   "pay.PAID": "Paid. You are going!",
   "pay.PAIDText": "The meeting place is on your booking.",
   "pay.REFUND_DUE": "We could not confirm your booking",
-  "pay.REFUND_DUEText": "Your payment arrived, but the booking could not be confirmed. The full amount is marked for refund. Your notifications say why.",
+  "pay.REFUND_DUEText":
+    "Your payment arrived, but the booking could not be confirmed. The full amount is marked for refund. Your notifications say why.",
   "pay.FAILED": "The payment did not go through",
   "pay.CANCELLED": "You left the payment page",
   "pay.EXPIRED": "This payment was never completed",
@@ -358,7 +375,8 @@ export const en = {
   "ticket.show": "Show or read this code to your host when you arrive.",
   "ticket.in": "You are checked in",
   "ticket.after": "How did it go?",
-  "ticket.afterText": "Your host is paid once you confirm. If you were checked in, this happens by itself 24 hours after the end.",
+  "ticket.afterText":
+    "Your host is paid once you confirm. If you were checked in, this happens by itself 24 hours after the end.",
   "ticket.good": "Yes, all good",
   "ticket.saving": "Saving…",
   "exp.dates": "Dates and times",
@@ -369,15 +387,18 @@ export const en = {
   "avail.pickTimeHint": "Pick a day and a time slot above to request this booking.",
   "avail.sending": "Sending…",
   "avail.clear": "Clear selection",
-  "avail.approvalNote": "The host approves every request, and requests expire after 24 hours. Times are Bangladesh time (UTC+6).",
+  "avail.approvalNote":
+    "The host approves every request, and requests expire after 24 hours. Times are Bangladesh time (UTC+6).",
   "avail.sentTitle": "Request sent",
   "avail.sentBody": "Reference {ref} · total {total}. The host will reply within 24 hours.",
   "avail.viewBookings": "View my bookings",
-  "avail.justBooked": "Someone just took that time. We refreshed the calendar, so please pick another.",
+  "avail.justBooked":
+    "Someone just took that time. We refreshed the calendar, so please pick another.",
   "avail.signInToRequest": "Sign in to request this booking",
   "avail.sessionExpired": "Your session has expired. Sign in again.",
   "avail.sendFailed": "Could not send this booking request.",
-  "avail.notOpen.NO_HOURS": "The host has not opened dates for this listing yet. Please check back soon.",
+  "avail.notOpen.NO_HOURS":
+    "The host has not opened dates for this listing yet. Please check back soon.",
   "avail.notOpen.PROVIDER_NOT_VERIFIED": "Bookings are not open for this listing yet.",
   "avail.visit.pickDay": "Pick a day to visit",
   "avail.visit.pickTime": "Pick a one-hour visit time",
@@ -407,7 +428,8 @@ export const en = {
   "host.cal.dayCount": "{n} on this day",
   "host.cal.loadError": "Could not load your calendar.",
   "hours.title": "Weekly opening hours",
-  "hours.help": "Guests can only book inside these hours. Times are Bangladesh time. 23:59 means open until midnight.",
+  "hours.help":
+    "Guests can only book inside these hours. Times are Bangladesh time. 23:59 means open until midnight.",
   "hours.open": "Open",
   "hours.closed": "Closed",
   "hours.opens": "Opens",
@@ -449,7 +471,8 @@ export const en = {
   "tab.agreements": "Agreement check",
   "tab.reviews": "My reviews",
   "agr.title": "Check a rental agreement with AI",
-  "agr.sub": "Understand what you are about to sign: a plain-language summary, the clauses worth a second look, what is missing and what to ask.",
+  "agr.sub":
+    "Understand what you are about to sign: a plain-language summary, the clauses worth a second look, what is missing and what to ask.",
   "agr.tab.paste": "Paste text",
   "agr.tab.upload": "Upload files",
   "agr.paste.label": "Agreement text",
@@ -457,7 +480,8 @@ export const en = {
   "agr.paste.count": "{n} characters (at least {min}, up to {max})",
   "agr.upload.drop": "Drop a PDF or photos of the agreement here",
   "agr.upload.choose": "Choose files",
-  "agr.upload.hint": "PDF, PNG, JPG or WEBP · up to {count} files · {size} MB in total. Scanned pages and Bangla text are fine.",
+  "agr.upload.hint":
+    "PDF, PNG, JPG or WEBP · up to {count} files · {size} MB in total. Scanned pages and Bangla text are fine.",
   "agr.upload.remove": "Remove {name}",
   "agr.err.type": "Only PDF, PNG, JPG and WEBP files can be analysed.",
   "agr.err.size": "A file is empty or the total is over 10 MB.",
@@ -471,7 +495,8 @@ export const en = {
   "agr.language": "Report language",
   "agr.comparing": "Comparing with the listing you came from",
   "agr.comparing.remove": "Don't compare",
-  "agr.consent": "I understand my document is sent to Google's Gemini service to be analysed. Rent & Nest does not store it. The result is not legal advice.",
+  "agr.consent":
+    "I understand my document is sent to Google's Gemini service to be analysed. Rent & Nest does not store it. The result is not legal advice.",
   "agr.analyze": "Analyze agreement",
   "agr.cancel": "Cancel",
   "agr.cancelled": "Analysis cancelled. Your text and files are still here.",
@@ -517,9 +542,12 @@ export const en = {
   "agr.compare.NOT_FOUND": "Not found in agreement",
   "agr.checks.title": "Rent & Nest checks",
   "agr.checks.note": "General rules of thumb, not legal requirements.",
-  "agr.check.depositHigh": "The deposit is about {months} months of rent. Many agreements ask for up to {limit}.",
-  "agr.check.advanceHigh": "Advance rent is {months} months. Many agreements ask for up to {limit}.",
-  "agr.check.noticeShort": "The notice period is {days} days. Many agreements give at least {limit}.",
+  "agr.check.depositHigh":
+    "The deposit is about {months} months of rent. Many agreements ask for up to {limit}.",
+  "agr.check.advanceHigh":
+    "Advance rent is {months} months. Many agreements ask for up to {limit}.",
+  "agr.check.noticeShort":
+    "The notice period is {days} days. Many agreements give at least {limit}.",
   "agr.check.lockInLong": "The lock-in is {months} months, longer than the usual {limit}.",
   "agr.risks.title": "Things to check",
   "agr.risks.none": "No risky clauses were flagged.",

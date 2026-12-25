@@ -16,7 +16,13 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
   }
 
   return (
-    <button type="button" className={`lang-switch ${className}`.trim()} onClick={switchLanguage} lang={lang === "bn" ? "en" : "bn"} aria-label={t("lang.switchLabel")}>
+    <button
+      type="button"
+      className={`lang-switch ${className}`.trim()}
+      onClick={switchLanguage}
+      lang={lang === "bn" ? "en" : "bn"}
+      aria-label={t("lang.switchLabel")}
+    >
       {t("lang.switch")}
     </button>
   );

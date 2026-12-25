@@ -28,13 +28,21 @@ export function isExternalCover(storageKey: string): boolean {
  * Only absolute https URLs without embedded credentials are accepted. The image is loaded by the
  * viewer's browser (never fetched by the server), and listings are reviewed before publishing.
  */
-export function parseCoverPhotoUrl(value: unknown): { value: string | null | undefined; issue?: string } {
+export function parseCoverPhotoUrl(value: unknown): {
+  value: string | null | undefined;
+  issue?: string;
+} {
   if (value === undefined) return { value: undefined };
   if (value === null) return { value: null };
-  if (typeof value !== "string") return { value: undefined, issue: "Cover photo URL must be text." };
+  if (typeof value !== "string")
+    return { value: undefined, issue: "Cover photo URL must be text." };
   const text = value.trim();
   if (text === "") return { value: null };
-  if (text.length > MAX_COVER_URL_LENGTH) return { value: undefined, issue: `Cover photo URL must be ${MAX_COVER_URL_LENGTH} characters or fewer.` };
+  if (text.length > MAX_COVER_URL_LENGTH)
+    return {
+      value: undefined,
+      issue: `Cover photo URL must be ${MAX_COVER_URL_LENGTH} characters or fewer.`,
+    };
   if (/\s/.test(text)) return { value: undefined, issue: "Cover photo URL cannot contain spaces." };
   let url: URL;
   try {
@@ -42,17 +50,26 @@ export function parseCoverPhotoUrl(value: unknown): { value: string | null | und
   } catch {
     return { value: undefined, issue: "Enter a full image link starting with https://." };
   }
-  if (url.protocol !== "https:") return { value: undefined, issue: "Cover photo URL must start with https://." };
-  if (url.username || url.password) return { value: undefined, issue: "Cover photo URL cannot contain a username or password." };
+  if (url.protocol !== "https:")
+    return { value: undefined, issue: "Cover photo URL must start with https://." };
+  if (url.username || url.password)
+    return { value: undefined, issue: "Cover photo URL cannot contain a username or password." };
   return { value: url.toString() };
 }
 
-export type MediaRow = { id: string; storageKey: string; fileUrl: string | null; mediaType: string; isPrimary: boolean; displayOrder: number };
+export type MediaRow = {
+  id: string;
+  storageKey: string;
+  fileUrl: string | null;
+  mediaType: string;
+  isPrimary: boolean;
+  displayOrder: number;
+};
 
 export type CoverPhotoPlan =
   | { kind: "none" }
   /** Point the existing URL cover at a new address. */
-  | { kind: "update", id: string; fileUrl: string }
+  | { kind: "update"; id: string; fileUrl: string }
   /** Add a new URL cover at displayOrder 0: un-flag current covers and move every row back one place. */
   | { kind: "create"; fileUrl: string; unsetPrimaryIds: string[]; shiftIds: string[] }
   /** Remove URL covers; if the cover went with them, promote the first remaining image. */
@@ -67,12 +84,15 @@ export function planCoverPhoto(existing: MediaRow[], url: string | null): CoverP
     if (external.length === 0) return { kind: "none" };
     const removedIds = new Set(external.map((row) => row.id));
     const coverRemoved = !cover || removedIds.has(cover.id);
-    const promote = coverRemoved ? ordered.find((row) => !removedIds.has(row.id) && row.mediaType === "IMAGE") : undefined;
+    const promote = coverRemoved
+      ? ordered.find((row) => !removedIds.has(row.id) && row.mediaType === "IMAGE")
+      : undefined;
     return { kind: "remove", ids: [...removedIds], promoteId: promote?.id ?? null };
   }
 
   if (cover?.fileUrl === url) return { kind: "none" };
-  if (cover && isExternalCover(cover.storageKey)) return { kind: "update", id: cover.id, fileUrl: url };
+  if (cover && isExternalCover(cover.storageKey))
+    return { kind: "update", id: cover.id, fileUrl: url };
   return {
     kind: "create",
     fileUrl: url,

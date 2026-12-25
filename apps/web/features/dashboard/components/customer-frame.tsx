@@ -33,9 +33,33 @@ function CustomerCards() {
   const nearby = useNearby();
   return (
     <>
-      <StatCard icon="heart" tone="sage" label={t("card.saved")} state={saved.state} value={saved.value} href="/dashboard/saved" onRetry={saved.retry} />
-      <StatCard icon="bell" tone="sand" label={t("card.unread")} state={unread.state} value={unread.value} href="/dashboard/inbox" onRetry={unread.retry} />
-      <StatCard icon="pin" tone="forest" label={t("card.nearby")} state={nearby.status} value={nearby.listings.length} href="/map" onRetry={nearby.retry} />
+      <StatCard
+        icon="heart"
+        tone="sage"
+        label={t("card.saved")}
+        state={saved.state}
+        value={saved.value}
+        href="/dashboard/saved"
+        onRetry={saved.retry}
+      />
+      <StatCard
+        icon="bell"
+        tone="sand"
+        label={t("card.unread")}
+        state={unread.state}
+        value={unread.value}
+        href="/dashboard/inbox"
+        onRetry={unread.retry}
+      />
+      <StatCard
+        icon="pin"
+        tone="forest"
+        label={t("card.nearby")}
+        state={nearby.status}
+        value={nearby.listings.length}
+        href="/map"
+        onRetry={nearby.retry}
+      />
       <StatCard icon="ticket" label={t("card.bookings")} state="soon" />
       <StatCard icon="message" label={t("card.messages")} state="soon" />
     </>
@@ -48,7 +72,14 @@ export function CustomerFrame({ children }: { children: React.ReactNode }) {
   const { t } = useT();
   return (
     <NearbyProvider>
-      <DashboardFrame mode="customer" name={user?.firstName ?? t("account.account")} tabs={TABS} cards={<CustomerCards />} extra={<FunFactCard />} aside={<NearbyPanel />}>
+      <DashboardFrame
+        mode="customer"
+        name={user?.firstName ?? t("account.account")}
+        tabs={TABS}
+        cards={<CustomerCards />}
+        extra={<FunFactCard />}
+        aside={<NearbyPanel />}
+      >
         {children}
       </DashboardFrame>
     </NearbyProvider>

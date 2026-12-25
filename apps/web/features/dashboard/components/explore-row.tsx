@@ -17,7 +17,12 @@ export function ExploreRow() {
 
   const load = useCallback(() => {
     setState("loading");
-    getListings("?limit=6").then((items) => { setListings(items); setState("ready"); }).catch(() => setState("error"));
+    getListings("?limit=6")
+      .then((items) => {
+        setListings(items);
+        setState("ready");
+      })
+      .catch(() => setState("error"));
   }, []);
 
   useEffect(() => {
@@ -30,11 +35,35 @@ export function ExploreRow() {
   const row = useMemo(() => listings.slice(0, 6), [listings]);
 
   return (
-    <SectionCard id="more-title" title={t("dash.explore.more")} icon="layers" tone="sand" className="explore-row glass-frost hydro hydro-sheer hydro-bl" action={{ label: t("dash.viewAll"), href: "/listings" }}>
-      {state === "loading" && <div className="listing-grid" aria-busy="true">{[0, 1, 2].map((n) => <Skeleton key={n} height={260} />)}</div>}
+    <SectionCard
+      id="more-title"
+      title={t("dash.explore.more")}
+      icon="layers"
+      tone="sand"
+      className="explore-row glass-frost hydro hydro-sheer hydro-bl"
+      action={{ label: t("dash.viewAll"), href: "/listings" }}
+    >
+      {state === "loading" && (
+        <div className="listing-grid" aria-busy="true">
+          {[0, 1, 2].map((n) => (
+            <Skeleton key={n} height={260} />
+          ))}
+        </div>
+      )}
       {state === "error" && <ErrorState onRetry={load} />}
-      {state === "ready" && row.length === 0 && <EmptyState title="New listings are arriving soon." body="Check back soon as providers publish their spaces." />}
-      {state === "ready" && row.length > 0 && <div className="listing-grid">{row.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>}
+      {state === "ready" && row.length === 0 && (
+        <EmptyState
+          title="New listings are arriving soon."
+          body="Check back soon as providers publish their spaces."
+        />
+      )}
+      {state === "ready" && row.length > 0 && (
+        <div className="listing-grid">
+          {row.map((listing) => (
+            <ListingCard key={listing.id} listing={listing} />
+          ))}
+        </div>
+      )}
     </SectionCard>
   );
 }

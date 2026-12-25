@@ -2,7 +2,8 @@
 import type { Block, Segment } from "./ai-chatbot-types";
 
 // [label](/path) | bare /listings/<uuid> | **bold**. Only same-site paths match ("//host" does not), so no outside link is ever rendered.
-const TOKEN = /\[([^\]\n]+)\]\((\/(?!\/)[^()\s\\]*)\)|(\/listings\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})|\*\*([^*\n]+)\*\*/gi;
+const TOKEN =
+  /\[([^\]\n]+)\]\((\/(?!\/)[^()\s\\]*)\)|(\/listings\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})|\*\*([^*\n]+)\*\*/gi;
 
 /** Splits one line into text, bold and link pieces. The result is rendered as React text, never as HTML. */
 export function parseSegments(line: string, listingLabel: string): Segment[] {

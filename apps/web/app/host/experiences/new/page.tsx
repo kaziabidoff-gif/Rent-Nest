@@ -8,7 +8,9 @@ export default function NewExperiencePage() {
         <div>
           <Link href="/host/experiences">← Back to your experiences</Link>
           <h1>Create an experience</h1>
-          <p className="muted">Save a draft any time. You choose the weekly times after the first save.</p>
+          <p className="muted">
+            Save a draft any time. You choose the weekly times after the first save.
+          </p>
         </div>
       </div>
       <NewExperience />

@@ -1,50 +1,272 @@
 /* ---------- 12. Reveal on screen, load choreography, placement order ---------- */
 /* Elements listed in MotionObserver start hidden (only when JS is present) and rise in when first seen. */
-.js-motion :is(.icon-badge,.section-card,.landing-card,.easier-card,.stat-card,.action-tile,.card-shell,.state-box,.how-grid li,.landing-host,.tip-tile,.footer-brand,.footer-group,.landing-signin,.landing-map,.landing-section>h2,.hero-copy>*,.panel,.apply-card,.apply-form,.filter-drawer,.about,.review-card,.landing-easier li,.notifications-list li,.attention-list li,.admin-panel,.admin-stat,.admin-table-wrap,.admin-soon-card,.admin-page-head):not(.in-view){opacity:0;animation:rn-failsafe 1ms 3s forwards}
-@keyframes rn-failsafe{to{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
-  .js-motion :is(.section-card,.landing-card,.easier-card,.stat-card,.action-tile,.card-shell,.state-box,.how-grid li,.landing-host,.tip-tile,.footer-brand,.footer-group,.landing-signin,.landing-map,.landing-section>h2,.hero-copy>*,.panel,.apply-card,.apply-form,.filter-drawer,.about,.review-card,.landing-easier li,.notifications-list li,.attention-list li,.admin-panel,.admin-stat,.admin-table-wrap,.admin-soon-card,.admin-page-head):not(.in-view){transform:translateY(18px) scale(.985)}
-  .js-motion :is(.section-card,.landing-card,.easier-card,.stat-card,.action-tile,.card-shell,.state-box,.how-grid li,.landing-host,.tip-tile,.footer-brand,.footer-group,.landing-signin,.landing-map,.landing-section>h2,.hero-copy>*,.panel,.apply-card,.apply-form,.filter-drawer,.about,.review-card,.landing-easier li,.notifications-list li,.attention-list li,.admin-panel,.admin-stat,.admin-table-wrap,.admin-soon-card,.admin-page-head).in-view{animation:rn-in 640ms var(--ease-out) var(--stagger,0ms) backwards}
-  .js-motion .icon-badge:not(.in-view){transform:scale(.4) rotate(-25deg)}
-  .js-motion .icon-badge.in-view{animation:rn-badge 700ms var(--ease-spring) calc(var(--stagger,0ms) + 160ms) backwards}
-  /* Header choreography on first load / reload only (the header persists between pages). */
-  .site-nav a{animation:rn-drop 560ms var(--ease-out) backwards}
-  .site-nav a:nth-child(2){animation-delay:70ms}.site-nav a:nth-child(3){animation-delay:140ms}.site-nav a:nth-child(4){animation-delay:210ms}
-  .site-actions>*{animation:rn-drop 560ms var(--ease-out) 240ms backwards}
-  .site-actions>*:nth-child(2){animation-delay:300ms}.site-actions>*:nth-child(3){animation-delay:360ms}.site-actions>*:nth-child(n+4){animation-delay:420ms}
-  .bottom-tabs{animation:rn-lift 600ms var(--ease-out) 300ms backwards}
-  .bottom-tabs a svg{transition:transform var(--d-base) var(--ease-spring)}
-  .bottom-tabs a[aria-current="page"] svg{transform:translateY(-2px) scale(1.12)}
+.js-motion
+  :is(
+    .icon-badge,
+    .section-card,
+    .landing-card,
+    .easier-card,
+    .stat-card,
+    .action-tile,
+    .card-shell,
+    .state-box,
+    .how-grid li,
+    .landing-host,
+    .tip-tile,
+    .footer-brand,
+    .footer-group,
+    .landing-signin,
+    .landing-map,
+    .landing-section > h2,
+    .hero-copy > *,
+    .panel,
+    .apply-card,
+    .apply-form,
+    .filter-drawer,
+    .about,
+    .review-card,
+    .landing-easier li,
+    .notifications-list li,
+    .attention-list li,
+    .admin-panel,
+    .admin-stat,
+    .admin-table-wrap,
+    .admin-soon-card,
+    .admin-page-head
+  ):not(.in-view) {
+  opacity: 0;
+  animation: rn-failsafe 1ms 3s forwards;
 }
-@keyframes rn-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes rn-badge{from{opacity:0;transform:scale(.4) rotate(-25deg)}to{opacity:1;transform:none}}
-@keyframes rn-drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
-@keyframes rn-lift{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes rn-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js-motion
+    :is(
+      .section-card,
+      .landing-card,
+      .easier-card,
+      .stat-card,
+      .action-tile,
+      .card-shell,
+      .state-box,
+      .how-grid li,
+      .landing-host,
+      .tip-tile,
+      .footer-brand,
+      .footer-group,
+      .landing-signin,
+      .landing-map,
+      .landing-section > h2,
+      .hero-copy > *,
+      .panel,
+      .apply-card,
+      .apply-form,
+      .filter-drawer,
+      .about,
+      .review-card,
+      .landing-easier li,
+      .notifications-list li,
+      .attention-list li,
+      .admin-panel,
+      .admin-stat,
+      .admin-table-wrap,
+      .admin-soon-card,
+      .admin-page-head
+    ):not(.in-view) {
+    transform: translateY(18px) scale(0.985);
+  }
+  .js-motion
+    :is(
+      .section-card,
+      .landing-card,
+      .easier-card,
+      .stat-card,
+      .action-tile,
+      .card-shell,
+      .state-box,
+      .how-grid li,
+      .landing-host,
+      .tip-tile,
+      .footer-brand,
+      .footer-group,
+      .landing-signin,
+      .landing-map,
+      .landing-section > h2,
+      .hero-copy > *,
+      .panel,
+      .apply-card,
+      .apply-form,
+      .filter-drawer,
+      .about,
+      .review-card,
+      .landing-easier li,
+      .notifications-list li,
+      .attention-list li,
+      .admin-panel,
+      .admin-stat,
+      .admin-table-wrap,
+      .admin-soon-card,
+      .admin-page-head
+    ).in-view {
+    animation: rn-in 640ms var(--ease-out) var(--stagger, 0ms) backwards;
+  }
+  .js-motion .icon-badge:not(.in-view) {
+    transform: scale(0.4) rotate(-25deg);
+  }
+  .js-motion .icon-badge.in-view {
+    animation: rn-badge 700ms var(--ease-spring) calc(var(--stagger, 0ms) + 160ms) backwards;
+  }
+  /* Header choreography on first load / reload only (the header persists between pages). */
+  .site-nav a {
+    animation: rn-drop 560ms var(--ease-out) backwards;
+  }
+  .site-nav a:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .site-nav a:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .site-nav a:nth-child(4) {
+    animation-delay: 210ms;
+  }
+  .site-actions > * {
+    animation: rn-drop 560ms var(--ease-out) 240ms backwards;
+  }
+  .site-actions > *:nth-child(2) {
+    animation-delay: 300ms;
+  }
+  .site-actions > *:nth-child(3) {
+    animation-delay: 360ms;
+  }
+  .site-actions > *:nth-child(n + 4) {
+    animation-delay: 420ms;
+  }
+  .bottom-tabs {
+    animation: rn-lift 600ms var(--ease-out) 300ms backwards;
+  }
+  .bottom-tabs a svg {
+    transition: transform var(--d-base) var(--ease-spring);
+  }
+  .bottom-tabs a[aria-current="page"] svg {
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+@keyframes rn-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rn-badge {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rn-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rn-lift {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
 /* Dashboard overview order (task first): search, overview tiles, map, categories, listings, extras.
    The explore <main> dissolves into the grid so its cards can be ordered next to the frame's own blocks. */
-.dash-main>*{order:3}
-.dash-main>.dashboard-explore{display:contents}
-.dash-main>.stat-grid{order:2}
-.dash-main>.dash-map-band{order:3}
-.dash-main>.tip-tile,.dash-main>.fun-fact{order:9}
-.dashboard-explore>.search-card{order:1}
-.dashboard-explore>.cat-tiles{order:4}
-.dashboard-explore>.explore-row{order:5}
-.dashboard-explore>*{min-width:0}
+.dash-main > * {
+  order: 3;
+}
+.dash-main > .dashboard-explore {
+  display: contents;
+}
+.dash-main > .stat-grid {
+  order: 2;
+}
+.dash-main > .dash-map-band {
+  order: 3;
+}
+.dash-main > .tip-tile,
+.dash-main > .fun-fact {
+  order: 9;
+}
+.dashboard-explore > .search-card {
+  order: 1;
+}
+.dashboard-explore > .cat-tiles {
+  order: 4;
+}
+.dashboard-explore > .explore-row {
+  order: 5;
+}
+.dashboard-explore > * {
+  min-width: 0;
+}
 /* Phone: tighter tiles so the overview reads at a glance (two per row). */
-@media(max-width:560px){
-  .stat-card.stat-card{min-height:96px;padding:14px;gap:6px}
-  .stat-card .stat-value{font-size:1.6rem}
-  .stat-grid{gap:10px!important}
-  .section-card-head h2{font-size:1.05rem}
+@media (max-width: 560px) {
+  .stat-card.stat-card {
+    min-height: 96px;
+    padding: 14px;
+    gap: 6px;
+  }
+  .stat-card .stat-value {
+    font-size: 1.6rem;
+  }
+  .stat-grid {
+    gap: 10px !important;
+  }
+  .section-card-head h2 {
+    font-size: 1.05rem;
+  }
 }
 
 /* Phone: the dashboard search is compact (location on top, two selects side by side) so the overview is reachable without long scrolling. */
-.nearby-stage .map-overlay{bottom:68px;right:12px;left:12px;max-width:calc(100% - 24px)}
-@media(max-width:560px){
-  .dashboard-search{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
-  .dashboard-search label:first-of-type,.dashboard-search button{grid-column:1/-1}
-  .dashboard-search label{min-width:0}
-  .dashboard-search input,.dashboard-search select{width:100%;min-width:0}
+.nearby-stage .map-overlay {
+  bottom: 68px;
+  right: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+}
+@media (max-width: 560px) {
+  .dashboard-search {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .dashboard-search label:first-of-type,
+  .dashboard-search button {
+    grid-column: 1/-1;
+  }
+  .dashboard-search label {
+    min-width: 0;
+  }
+  .dashboard-search input,
+  .dashboard-search select {
+    width: 100%;
+    min-width: 0;
+  }
 }

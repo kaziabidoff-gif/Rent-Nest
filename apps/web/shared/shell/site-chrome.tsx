@@ -14,9 +14,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   if (inAdmin) return <>{children}</>;
   return (
     <>
-      <a className="skip-link" href="#content">{t("nav.skip")}</a>
+      <a className="skip-link" href="#content">
+        {t("nav.skip")}
+      </a>
       <SiteHeader />
-      <div id="content" tabIndex={-1}>{children}</div>
+      <div id="content" tabIndex={-1}>
+        {children}
+      </div>
       <SiteFooter />
       <BottomTabs />
     </>

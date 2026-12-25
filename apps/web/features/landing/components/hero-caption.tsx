@@ -10,13 +10,28 @@ export function HeroCaption({ slide }: { slide: HeroSlideData }) {
   const { t } = useT();
   return (
     <article className="hero-caption glass glass--strong" key={slide.id}>
-      <span className="hero-kind"><Icon name={slide.icon} size={14} />{slide.kind}</span>
+      <span className="hero-kind">
+        <Icon name={slide.icon} size={14} />
+        {slide.kind}
+      </span>
       <h2 className="hero-caption-title">{slide.title}</h2>
-      <p className="hero-caption-place"><Icon name="pin" size={15} /><span>{slide.place}</span></p>
-      {slide.facts.length > 0 && <ul className="hero-facts">{slide.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>}
+      <p className="hero-caption-place">
+        <Icon name="pin" size={15} />
+        <span>{slide.place}</span>
+      </p>
+      {slide.facts.length > 0 && (
+        <ul className="hero-facts">
+          {slide.facts.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+        </ul>
+      )}
       <div className="hero-caption-foot">
         <strong className="hero-price">{slide.price}</strong>
-        <Link className="button hero-view" href={slide.href}>{t("hero.view")}<Icon name="arrow" size={16} /></Link>
+        <Link className="button hero-view" href={slide.href}>
+          {t("hero.view")}
+          <Icon name="arrow" size={16} />
+        </Link>
       </div>
     </article>
   );

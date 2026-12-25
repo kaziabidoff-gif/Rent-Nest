@@ -6,7 +6,11 @@ import { createListingLookup, type ListingSearchResult } from "./ai-chatbot.list
 import { buildListingBlock } from "./ai-chatbot.prompt";
 import { MAX_TURN_LENGTH, parseChatRequest } from "./ai-chatbot.validation";
 
-type Deps = { db: Pick<PrismaClient, "listing">; env?: NodeJS.ProcessEnv; fetchImpl?: typeof fetch };
+type Deps = {
+  db: Pick<PrismaClient, "listing">;
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
+};
 export type ChatReply = { reply: string };
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -15,7 +19,13 @@ const ALLOWED_PAGES = new Set(["/listings", "/dashboard/bookings", "/dashboard/a
 
 /** Listing IDs a reply links to or mentions, lower-cased and de-duplicated. */
 export function linkedListingIds(reply: string): string[] {
-  return [...new Set([...reply.matchAll(new RegExp(`/listings/(${UUID})`, "gi"))].map((match) => match[1].toLowerCase()))];
+  return [
+    ...new Set(
+      [...reply.matchAll(new RegExp(`/listings/(${UUID})`, "gi"))].map((match) =>
+        match[1].toLowerCase(),
+      ),
+    ),
+  ];
 }
 
 /**
@@ -23,10 +33,15 @@ export function linkedListingIds(reply: string): string[] {
  * Any other link is reduced to its label, so an invented listing can never be clicked.
  */
 export function sanitizeReply(reply: string, validIds: ReadonlySet<string>): string {
-  const bareListing = new RegExp(`(?<!\\]\\()(?<![\\w/.:-])(?:https?://[^\\s/()]+)?/listings/(${UUID})`, "gi");
+  const bareListing = new RegExp(
+    `(?<!\\]\\()(?<![\\w/.:-])(?:https?://[^\\s/()]+)?/listings/(${UUID})`,
+    "gi",
+  );
   const listingPath = new RegExp(`/listings/(${UUID})(?:[/?#]\\S*)?$`, "i");
   return reply
-    .replace(bareListing, (_whole, id: string) => (validIds.has(id.toLowerCase()) ? `/listings/${id.toLowerCase()}` : "(listing not available)"))
+    .replace(bareListing, (_whole, id: string) =>
+      validIds.has(id.toLowerCase()) ? `/listings/${id.toLowerCase()}` : "(listing not available)",
+    )
     .replace(/\[([^\]\n]+)\]\(([^()\s]*)\)/g, (_whole, label: string, target: string) => {
       const id = listingPath.exec(target)?.[1].toLowerCase();
       if (id) return validIds.has(id) ? `[${label}](/listings/${id})` : label;
@@ -45,18 +60,27 @@ export function capReply(reply: string, max = MAX_TURN_LENGTH): string {
 
 export function createChatbotService({ db, env = process.env, fetchImpl }: Deps) {
   const lookup = createListingLookup(db);
-  const logLookupError = (error: unknown) => console.error("[ai-chatbot] Listing lookup failed:", error instanceof Error ? error.name : "unknown");
+  const logLookupError = (error: unknown) =>
+    console.error(
+      "[ai-chatbot] Listing lookup failed:",
+      error instanceof Error ? error.name : "unknown",
+    );
 
   async function chat(body: unknown): Promise<ChatReply> {
     const request = parseChatRequest(body);
     requireGeminiKey(env);
 
     // A follow-up such as "what about in Mirpur?" only makes sense with the search before it.
-    const wantsListings = looksLikeSearch(request.message) || request.history.some((turn) => turn.role === "user" && looksLikeSearch(turn.content));
+    const wantsListings =
+      looksLikeSearch(request.message) ||
+      request.history.some((turn) => turn.role === "user" && looksLikeSearch(turn.content));
     let found: ListingSearchResult | null | undefined;
     if (wantsListings) {
       // General questions should still be answered when the database is unavailable.
-      found = await lookup.search(request.message, request.history).catch((error) => { logLookupError(error); return null; });
+      found = await lookup.search(request.message, request.history).catch((error) => {
+        logLookupError(error);
+        return null;
+      });
     }
 
     const reply = capReply(await callGemini(request, buildListingBlock(found), env, fetchImpl));
@@ -65,7 +89,10 @@ export function createChatbotService({ db, env = process.env, fetchImpl }: Deps)
     const validIds = new Set(found?.listings.map((listing) => listing.id.toLowerCase()));
     const unchecked = linkedListingIds(reply).filter((id) => !validIds.has(id));
     if (unchecked.length) {
-      const ids = await lookup.publishedIds(unchecked).catch((error) => { logLookupError(error); return [] as string[]; });
+      const ids = await lookup.publishedIds(unchecked).catch((error) => {
+        logLookupError(error);
+        return [] as string[];
+      });
       for (const id of ids) validIds.add(id.toLowerCase());
     }
     return { reply: capReply(sanitizeReply(reply, validIds)) };

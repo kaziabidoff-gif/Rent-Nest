@@ -1,10 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { ListingStatus, ListingType, MediaType, Prisma, PropertyType, ShortTermCategory } from "@prisma/client";
+import {
+  ListingStatus,
+  ListingType,
+  MediaType,
+  Prisma,
+  PropertyType,
+  ShortTermCategory,
+} from "@prisma/client";
 import { prisma } from "../../core/db";
 import { bootstrapUser, getMappedUser } from "../auth/user-service";
 import { ListingServiceError } from "./errors";
 import { externalCoverKey, planCoverPhoto } from "./media/cover-photo";
-import { formatTime, listingInclude, type ListingWithDetails, type SerializedListing } from "./serializers";
+import {
+  formatTime,
+  listingInclude,
+  type ListingWithDetails,
+  type SerializedListing,
+} from "./serializers";
 import { createMediaPresenter } from "./media/media-presenter";
 import { r2Storage } from "./media/r2-storage";
 
@@ -17,7 +29,10 @@ import {
 } from "./short-term/short-term-validation";
 import { publicCoordinatesFor } from "./coordinates";
 
-const STAY_CATEGORIES: ShortTermCategory[] = [ShortTermCategory.RESORT, ShortTermCategory.SHORT_STAY_FLAT];
+const STAY_CATEGORIES: ShortTermCategory[] = [
+  ShortTermCategory.RESORT,
+  ShortTermCategory.SHORT_STAY_FLAT,
+];
 
 /** The listing's propertyType is derived from its category on the server, never sent by the client. */
 function propertyTypeFor(category: ShortTermCategory): PropertyType {
@@ -32,7 +47,11 @@ function propertyTypeFor(category: ShortTermCategory): PropertyType {
 export async function ensureProviderProfile(clerkUserId: string) {
   const user = await bootstrapUser(clerkUserId);
   try {
-    return await prisma.providerProfile.upsert({ where: { userId: user.id }, create: { userId: user.id }, update: {} });
+    return await prisma.providerProfile.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id },
+      update: {},
+    });
   } catch (error) {
     // Two first-time requests can race on the unique userId; the loser reads the winner's row.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -53,7 +72,11 @@ async function assertAmenitiesExist(amenityIds: string[]) {
   if (amenityIds.length === 0) return;
   const found = await prisma.amenity.count({ where: { id: { in: amenityIds } } });
   if (found !== amenityIds.length) {
-    throw new ListingServiceError(422, "UNKNOWN_FACILITY", "One or more selected facilities do not exist.");
+    throw new ListingServiceError(
+      422,
+      "UNKNOWN_FACILITY",
+      "One or more selected facilities do not exist.",
+    );
   }
 }
 
@@ -141,12 +164,20 @@ function toEditableFields(listing: ListingWithDetails): Record<string, unknown> 
  * - Editing a PUBLISHED listing sends it back to PENDING_REVIEW so changes are re-moderated.
  * - REJECTED stays REJECTED after edits until the provider resubmits it.
  */
-export function nextStatus(current: ListingStatus, requested: ProviderEditableStatus | null, hasContentChanges: boolean): ListingStatus {
+export function nextStatus(
+  current: ListingStatus,
+  requested: ProviderEditableStatus | null,
+  hasContentChanges: boolean,
+): ListingStatus {
   if (current === ListingStatus.ARCHIVED) {
     throw new ListingServiceError(409, "LISTING_ARCHIVED", "Archived listings cannot be changed.");
   }
   if (requested === ListingStatus.DRAFT && current === ListingStatus.PUBLISHED) {
-    throw new ListingServiceError(409, "INVALID_STATUS_TRANSITION", "A published listing cannot return to draft. Archive it instead.");
+    throw new ListingServiceError(
+      409,
+      "INVALID_STATUS_TRANSITION",
+      "A published listing cannot return to draft. Archive it instead.",
+    );
   }
   if (requested) return requested;
   if (hasContentChanges && current === ListingStatus.PUBLISHED) return ListingStatus.PENDING_REVIEW;
@@ -155,7 +186,11 @@ export function nextStatus(current: ListingStatus, requested: ProviderEditableSt
 
 /** 09:00-21:00 every day (stored as TIME). Hosts change these under Calendar > Weekly hours. */
 export function defaultWeeklyHours() {
-  return Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, startTime: new Date("1970-01-01T09:00:00.000Z"), endTime: new Date("1970-01-01T21:00:00.000Z") }));
+  return Array.from({ length: 7 }, (_, dayOfWeek) => ({
+    dayOfWeek,
+    startTime: new Date("1970-01-01T09:00:00.000Z"),
+    endTime: new Date("1970-01-01T21:00:00.000Z"),
+  }));
 }
 
 export async function createShortTermListing(
@@ -183,7 +218,17 @@ export async function createShortTermListing(
       availabilityRules: { create: defaultWeeklyHours() },
       amenities: { create: input.amenityIds.map((amenityId) => ({ amenityId })) },
       ...(coverPhotoUrl
-        ? { media: { create: { storageKey: externalCoverKey(listingId), fileUrl: coverPhotoUrl, mediaType: MediaType.IMAGE, isPrimary: true, displayOrder: 0 } } }
+        ? {
+            media: {
+              create: {
+                storageKey: externalCoverKey(listingId),
+                fileUrl: coverPhotoUrl,
+                mediaType: MediaType.IMAGE,
+                isPrimary: true,
+                displayOrder: 0,
+              },
+            },
+          }
         : {}),
     },
     include: listingInclude,
@@ -192,28 +237,61 @@ export async function createShortTermListing(
 }
 
 /** Applies a cover-photo change (see cover-photo.ts) to the listing's ListingMedia rows. */
-export async function applyCoverPhoto(transaction: Prisma.TransactionClient, listingId: string, url: string | null) {
+export async function applyCoverPhoto(
+  transaction: Prisma.TransactionClient,
+  listingId: string,
+  url: string | null,
+) {
   const existing = await transaction.listingMedia.findMany({
     where: { listingId },
-    select: { id: true, storageKey: true, fileUrl: true, mediaType: true, isPrimary: true, displayOrder: true },
+    select: {
+      id: true,
+      storageKey: true,
+      fileUrl: true,
+      mediaType: true,
+      isPrimary: true,
+      displayOrder: true,
+    },
   });
   const plan = planCoverPhoto(existing, url);
   switch (plan.kind) {
     case "none":
       return;
     case "update":
-      await transaction.listingMedia.update({ where: { id: plan.id }, data: { fileUrl: plan.fileUrl } });
+      await transaction.listingMedia.update({
+        where: { id: plan.id },
+        data: { fileUrl: plan.fileUrl },
+      });
       return;
     case "create":
-      if (plan.unsetPrimaryIds.length) await transaction.listingMedia.updateMany({ where: { id: { in: plan.unsetPrimaryIds } }, data: { isPrimary: false } });
-      if (plan.shiftIds.length) await transaction.listingMedia.updateMany({ where: { id: { in: plan.shiftIds } }, data: { displayOrder: { increment: 1 } } });
+      if (plan.unsetPrimaryIds.length)
+        await transaction.listingMedia.updateMany({
+          where: { id: { in: plan.unsetPrimaryIds } },
+          data: { isPrimary: false },
+        });
+      if (plan.shiftIds.length)
+        await transaction.listingMedia.updateMany({
+          where: { id: { in: plan.shiftIds } },
+          data: { displayOrder: { increment: 1 } },
+        });
       await transaction.listingMedia.create({
-        data: { listingId, storageKey: externalCoverKey(listingId), fileUrl: plan.fileUrl, mediaType: MediaType.IMAGE, isPrimary: true, displayOrder: 0 },
+        data: {
+          listingId,
+          storageKey: externalCoverKey(listingId),
+          fileUrl: plan.fileUrl,
+          mediaType: MediaType.IMAGE,
+          isPrimary: true,
+          displayOrder: 0,
+        },
       });
       return;
     case "remove":
       await transaction.listingMedia.deleteMany({ where: { id: { in: plan.ids } } });
-      if (plan.promoteId) await transaction.listingMedia.update({ where: { id: plan.promoteId }, data: { isPrimary: true } });
+      if (plan.promoteId)
+        await transaction.listingMedia.update({
+          where: { id: plan.promoteId },
+          data: { isPrimary: true },
+        });
       return;
   }
 }
@@ -230,17 +308,26 @@ export async function listProviderListings(clerkUserId: string): Promise<Seriali
   return Promise.all(listings.map((listing) => presentListing(listing, true)));
 }
 
-export async function findOwnedListing(clerkUserId: string, listingId: string): Promise<ListingWithDetails> {
+export async function findOwnedListing(
+  clerkUserId: string,
+  listingId: string,
+): Promise<ListingWithDetails> {
   const profile = await findProviderProfile(clerkUserId);
   // Not-found and not-owned look identical so listing IDs cannot be probed.
   const listing = profile
-    ? await prisma.listing.findFirst({ where: { id: listingId, providerId: profile.id }, include: listingInclude })
+    ? await prisma.listing.findFirst({
+        where: { id: listingId, providerId: profile.id },
+        include: listingInclude,
+      })
     : null;
   if (!listing) throw new ListingServiceError(404, "LISTING_NOT_FOUND", "Listing not found.");
   return listing;
 }
 
-export async function getProviderListing(clerkUserId: string, listingId: string): Promise<SerializedListing> {
+export async function getProviderListing(
+  clerkUserId: string,
+  listingId: string,
+): Promise<SerializedListing> {
   return presentListing(await findOwnedListing(clerkUserId, listingId), true);
 }
 
@@ -251,11 +338,16 @@ export async function updateShortTermListing(
 ): Promise<SerializedListing> {
   const existing = await findOwnedListing(clerkUserId, listingId);
   if (existing.listingType !== ListingType.SHORT_TERM) {
-    throw new ListingServiceError(409, "NOT_SHORT_TERM_LISTING", "Only short-term listings can be edited here.");
+    throw new ListingServiceError(
+      409,
+      "NOT_SHORT_TERM_LISTING",
+      "Only short-term listings can be edited here.",
+    );
   }
 
   // A cover photo change counts as a content change (a published listing goes back to review).
-  const hasContentChanges = Object.keys(request.changes).length > 0 || request.coverPhotoUrl !== undefined;
+  const hasContentChanges =
+    Object.keys(request.changes).length > 0 || request.coverPhotoUrl !== undefined;
   const status = nextStatus(existing.status, request.status, hasContentChanges);
   const statusColumns = {
     status,
@@ -263,7 +355,11 @@ export async function updateShortTermListing(
   };
 
   if (!hasContentChanges) {
-    const listing = await prisma.listing.update({ where: { id: listingId }, data: statusColumns, include: listingInclude });
+    const listing = await prisma.listing.update({
+      where: { id: listingId },
+      data: statusColumns,
+      include: listingInclude,
+    });
     return presentListing(listing, true);
   }
 
@@ -282,11 +378,19 @@ export async function updateShortTermListing(
       },
     });
     await transaction.listingExtraCharge.deleteMany({ where: { listingId } });
-    await transaction.listingExtraCharge.createMany({ data: extraChargeRows(input).map((row) => ({ ...row, listingId })) });
+    await transaction.listingExtraCharge.createMany({
+      data: extraChargeRows(input).map((row) => ({ ...row, listingId })),
+    });
     await transaction.listingAmenity.deleteMany({ where: { listingId } });
-    await transaction.listingAmenity.createMany({ data: input.amenityIds.map((amenityId) => ({ listingId, amenityId })) });
-    if (request.coverPhotoUrl !== undefined) await applyCoverPhoto(transaction, listingId, request.coverPhotoUrl);
-    return transaction.listing.findUniqueOrThrow({ where: { id: listingId }, include: listingInclude });
+    await transaction.listingAmenity.createMany({
+      data: input.amenityIds.map((amenityId) => ({ listingId, amenityId })),
+    });
+    if (request.coverPhotoUrl !== undefined)
+      await applyCoverPhoto(transaction, listingId, request.coverPhotoUrl);
+    return transaction.listing.findUniqueOrThrow({
+      where: { id: listingId },
+      include: listingInclude,
+    });
   });
   return presentListing(listing, true);
 }

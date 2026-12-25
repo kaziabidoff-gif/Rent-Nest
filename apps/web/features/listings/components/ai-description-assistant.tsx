@@ -2,8 +2,26 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { generateListingDescription, type DescriptionLanguage, type DescriptionTone, type LongTermListingPayload } from "../api";
-import { type Recognition, recognitionConstructor, type VoiceLanguage, voiceLanguages, tones, outputLanguages, recognitionErrors, toRequest, describeError, subscribeNever, serverSupport, browserSupport } from "./ai-assistant-support";
+import {
+  generateListingDescription,
+  type DescriptionLanguage,
+  type DescriptionTone,
+  type LongTermListingPayload,
+} from "../api";
+import {
+  type Recognition,
+  recognitionConstructor,
+  type VoiceLanguage,
+  voiceLanguages,
+  tones,
+  outputLanguages,
+  recognitionErrors,
+  toRequest,
+  describeError,
+  subscribeNever,
+  serverSupport,
+  browserSupport,
+} from "./ai-assistant-support";
 import "./ai-assistant.css";
 
 // Minimal Web Speech API types: TypeScript's DOM library does not ship SpeechRecognition.
@@ -13,7 +31,6 @@ type Props = {
   /** Receives the generated text; the parent puts it into the Description field for the provider to edit. */
   onGenerated: (description: string) => void;
 };
-
 
 export function AiDescriptionAssistant({ form, onGenerated }: Props) {
   const { getToken } = useAuth();
@@ -37,7 +54,8 @@ export function AiDescriptionAssistant({ form, onGenerated }: Props) {
   useEffect(() => {
     return () => {
       recognitionRef.current?.abort();
-      if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (typeof window !== "undefined" && "speechSynthesis" in window)
+        window.speechSynthesis.cancel();
     };
   }, []);
 
@@ -58,13 +76,25 @@ export function AiDescriptionAssistant({ form, onGenerated }: Props) {
         const result = event.results[index];
         const transcript = result?.[0]?.transcript.trim() ?? "";
         if (!transcript) continue;
-        if (result?.isFinal) setHighlights((current) => (current.trim() ? `${current.trimEnd()} ${transcript}` : transcript));
+        if (result?.isFinal)
+          setHighlights((current) =>
+            current.trim() ? `${current.trimEnd()} ${transcript}` : transcript,
+          );
         else pending += `${transcript} `;
       }
       setInterim(pending.trim());
     };
-    recognition.onerror = (event) => { if (event.error !== "aborted") setVoiceError(recognitionErrors[event.error] ?? `Speech recognition stopped (${event.error}).`); };
-    recognition.onend = () => { setListening(false); setInterim(""); recognitionRef.current = null; };
+    recognition.onerror = (event) => {
+      if (event.error !== "aborted")
+        setVoiceError(
+          recognitionErrors[event.error] ?? `Speech recognition stopped (${event.error}).`,
+        );
+    };
+    recognition.onend = () => {
+      setListening(false);
+      setInterim("");
+      recognitionRef.current = null;
+    };
     recognitionRef.current = recognition;
     try {
       recognition.start();
@@ -86,17 +116,31 @@ export function AiDescriptionAssistant({ form, onGenerated }: Props) {
   }
 
   async function generate() {
-    setError(""); setNotice("");
-    if (!hasContext) { setError("Add at least a title, city or area before generating a description."); return; }
-    if (description && form.description !== lastGeneratedRef.current && !window.confirm("Replace the current description with an AI-generated one?")) return;
+    setError("");
+    setNotice("");
+    if (!hasContext) {
+      setError("Add at least a title, city or area before generating a description.");
+      return;
+    }
+    if (
+      description &&
+      form.description !== lastGeneratedRef.current &&
+      !window.confirm("Replace the current description with an AI-generated one?")
+    )
+      return;
     setGenerating(true);
     try {
       const token = await getToken();
       if (!token) throw new Error("Your session has expired. Sign in again.");
-      const result = await generateListingDescription(token, toRequest(form, { tone, outputLanguage, highlights }));
+      const result = await generateListingDescription(
+        token,
+        toRequest(form, { tone, outputLanguage, highlights }),
+      );
       lastGeneratedRef.current = result.description;
       onGenerated(result.description);
-      setNotice("AI draft added to the Description field. Review it and correct anything inaccurate before saving.");
+      setNotice(
+        "AI draft added to the Description field. Review it and correct anything inaccurate before saving.",
+      );
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -106,14 +150,24 @@ export function AiDescriptionAssistant({ form, onGenerated }: Props) {
 
   function toggleListen() {
     const synthesis = window.speechSynthesis;
-    if (speaking) { synthesis.cancel(); setSpeaking(false); return; }
+    if (speaking) {
+      synthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
     if (!description) return;
     const lang = /[ঀ-৿]/.test(description) ? "bn-BD" : "en-US";
     const utterance = new SpeechSynthesisUtterance(description);
     utterance.lang = lang;
-    const voice = synthesis.getVoices().find((item) => item.lang.replace("_", "-").toLowerCase().startsWith(lang.slice(0, 2)));
+    const voice = synthesis
+      .getVoices()
+      .find((item) => item.lang.replace("_", "-").toLowerCase().startsWith(lang.slice(0, 2)));
     if (voice) utterance.voice = voice;
-    setSpeechNotice(!voice && lang === "bn-BD" ? "No Bangla voice is installed on this device, so playback may be silent or use a different voice." : "");
+    setSpeechNotice(
+      !voice && lang === "bn-BD"
+        ? "No Bangla voice is installed on this device, so playback may be silent or use a different voice."
+        : "",
+    );
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
     synthesis.cancel();
@@ -125,57 +179,141 @@ export function AiDescriptionAssistant({ form, onGenerated }: Props) {
     <section className="ai-assistant" aria-labelledby="ai-assistant-heading">
       <div className="ai-assistant-head">
         <h3 id="ai-assistant-heading">AI Description Assistant</h3>
-        <p className="muted">Speak or type the highlights, then let AI draft the description from these details. It only uses what you provide.</p>
+        <p className="muted">
+          Speak or type the highlights, then let AI draft the description from these details. It
+          only uses what you provide.
+        </p>
       </div>
 
       <div className="ai-voice-bar">
         <label className="ai-inline-field">
           <span>Voice language</span>
-          <select value={voiceLanguage} onChange={(event) => changeVoiceLanguage(event.target.value as VoiceLanguage)} disabled={support?.recognition === false}>
-            {voiceLanguages.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          <select
+            value={voiceLanguage}
+            onChange={(event) => changeVoiceLanguage(event.target.value as VoiceLanguage)}
+            disabled={support?.recognition === false}
+          >
+            {voiceLanguages.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
-        <button type="button" className={`ai-button${listening ? " is-recording" : ""}`} onClick={listening ? stopListening : startListening} disabled={!support?.recognition} aria-pressed={listening}>
-          {listening ? <><span className="ai-rec-dot" aria-hidden="true" /> Stop</> : "🎙️ Speak"}
+        <button
+          type="button"
+          className={`ai-button${listening ? " is-recording" : ""}`}
+          onClick={listening ? stopListening : startListening}
+          disabled={!support?.recognition}
+          aria-pressed={listening}
+        >
+          {listening ? (
+            <>
+              <span className="ai-rec-dot" aria-hidden="true" /> Stop
+            </>
+          ) : (
+            "🎙️ Speak"
+          )}
         </button>
-        {support && !support.recognition && <p className="ai-hint">Voice input isn’t supported in this browser (try Chrome or Edge). You can type the highlights instead.</p>}
+        {support && !support.recognition && (
+          <p className="ai-hint">
+            Voice input isn’t supported in this browser (try Chrome or Edge). You can type the
+            highlights instead.
+          </p>
+        )}
       </div>
 
       <label className="ai-field">
         <span>Highlights / Notes</span>
-        <textarea value={highlights} onChange={(event) => setHighlights(event.target.value)} maxLength={2000} placeholder="e.g. South-facing, 24/7 generator and lift, near Dhanmondi Lake — or ধানমন্ডিতে ৩ বেডরুমের ফ্ল্যাট, লিফট আছে" />
+        <textarea
+          value={highlights}
+          onChange={(event) => setHighlights(event.target.value)}
+          maxLength={2000}
+          placeholder="e.g. South-facing, 24/7 generator and lift, near Dhanmondi Lake — or ধানমন্ডিতে ৩ বেডরুমের ফ্ল্যাট, লিফট আছে"
+        />
       </label>
-      {listening && <p className="ai-live" aria-live="polite">{interim ? `Hearing: ${interim}` : "Listening… speak now."}</p>}
-      {voiceError && <p className="field-error" role="alert">{voiceError}</p>}
+      {listening && (
+        <p className="ai-live" aria-live="polite">
+          {interim ? `Hearing: ${interim}` : "Listening… speak now."}
+        </p>
+      )}
+      {voiceError && (
+        <p className="field-error" role="alert">
+          {voiceError}
+        </p>
+      )}
 
       <div className="ai-options">
         <label className="ai-inline-field">
           <span>Tone</span>
           <select value={tone} onChange={(event) => setTone(event.target.value as DescriptionTone)}>
-            {tones.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            {tones.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="ai-inline-field">
           <span>Output language</span>
-          <select value={outputLanguage} onChange={(event) => setOutputLanguage(event.target.value as DescriptionLanguage)}>
-            {outputLanguages.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          <select
+            value={outputLanguage}
+            onChange={(event) => setOutputLanguage(event.target.value as DescriptionLanguage)}
+          >
+            {outputLanguages.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
       </div>
 
       <div className="ai-actions">
-        <button type="button" className="button" onClick={() => void generate()} disabled={generating} aria-busy={generating}>
-          {generating ? <><span className="ai-spinner" aria-hidden="true" /> Generating…</> : "✨ Generate with AI"}
+        <button
+          type="button"
+          className="button"
+          onClick={() => void generate()}
+          disabled={generating}
+          aria-busy={generating}
+        >
+          {generating ? (
+            <>
+              <span className="ai-spinner" aria-hidden="true" /> Generating…
+            </>
+          ) : (
+            "✨ Generate with AI"
+          )}
         </button>
-        <button type="button" className="button secondary" onClick={toggleListen} disabled={!support?.synthesis || (!description && !speaking)} aria-pressed={speaking}>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={toggleListen}
+          disabled={!support?.synthesis || (!description && !speaking)}
+          aria-pressed={speaking}
+        >
           {speaking ? "⏹️ Stop" : "🔊 Listen"}
         </button>
       </div>
-      {!hasContext && <p className="ai-hint">Fill in the title, city or area first so the AI has something to describe.</p>}
-      {support && !support.synthesis && <p className="ai-hint">Read-aloud isn’t supported in this browser.</p>}
+      {!hasContext && (
+        <p className="ai-hint">
+          Fill in the title, city or area first so the AI has something to describe.
+        </p>
+      )}
+      {support && !support.synthesis && (
+        <p className="ai-hint">Read-aloud isn’t supported in this browser.</p>
+      )}
       {speechNotice && <p className="ai-hint">{speechNotice}</p>}
-      {error && <p className="ai-error" role="alert">{error}</p>}
-      {notice && <p className="ai-notice" role="status">{notice}</p>}
+      {error && (
+        <p className="ai-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="ai-notice" role="status">
+          {notice}
+        </p>
+      )}
     </section>
   );
 }

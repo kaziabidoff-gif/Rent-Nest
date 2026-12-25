@@ -15,10 +15,25 @@ function cap(bounds: ViewBounds): ViewBounds {
   const centreLng = (bounds.east + bounds.west) / 2;
   const halfLat = Math.min((bounds.north - bounds.south) / 2, MAX_SPAN_DEG / 2 - 0.001);
   const halfLng = Math.min((bounds.east - bounds.west) / 2, MAX_SPAN_DEG / 2 - 0.001);
-  return { north: centreLat + halfLat, south: centreLat - halfLat, east: centreLng + halfLng, west: centreLng - halfLng };
+  return {
+    north: centreLat + halfLat,
+    south: centreLat - halfLat,
+    east: centreLng + halfLng,
+    west: centreLng - halfLng,
+  };
 }
 
-export function useFacilities({ bounds, zoom, enabled, origin }: { bounds: ViewBounds | null; zoom: number; enabled: Set<string>; origin: Origin }) {
+export function useFacilities({
+  bounds,
+  zoom,
+  enabled,
+  origin,
+}: {
+  bounds: ViewBounds | null;
+  zoom: number;
+  enabled: Set<string>;
+  origin: Origin;
+}) {
   const [items, setItems] = useState<Facility[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -29,7 +44,9 @@ export function useFacilities({ bounds, zoom, enabled, origin }: { bounds: ViewB
   const last = useRef<{ key: string; categories: Set<string> } | null>(null);
 
   const active = Boolean(bounds) && zoom >= FACILITY_MIN_ZOOM && enabled.size > 0;
-  const boundsKey = bounds ? `${bounds.north.toFixed(3)}:${bounds.south.toFixed(3)}:${bounds.east.toFixed(3)}:${bounds.west.toFixed(3)}` : "";
+  const boundsKey = bounds
+    ? `${bounds.north.toFixed(3)}:${bounds.south.toFixed(3)}:${bounds.east.toFixed(3)}:${bounds.west.toFixed(3)}`
+    : "";
   const requestKey = `${boundsKey}|${origin ? `${origin.latitude},${origin.longitude}` : ""}|${retryToken}`;
   const enabledKey = [...enabled].sort().join(",");
 
@@ -37,13 +54,21 @@ export function useFacilities({ bounds, zoom, enabled, origin }: { bounds: ViewB
     if (!active || !bounds) return;
     const previous = last.current;
     // Toggling a category off needs no request; toggling on requests only when it was not already fetched.
-    if (previous && previous.key === requestKey && [...enabled].every((id) => previous.categories.has(id))) return;
+    if (
+      previous &&
+      previous.key === requestKey &&
+      [...enabled].every((id) => previous.categories.has(id))
+    )
+      return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const result = await getFacilities({ ...cap(bounds), categories: [...enabled], origin: origin ?? undefined }, controller.signal);
+        const result = await getFacilities(
+          { ...cap(bounds), categories: [...enabled], origin: origin ?? undefined },
+          controller.signal,
+        );
         last.current = { key: requestKey, categories: new Set(enabled) };
         setItems(result.items);
         setStale(result.stale);
@@ -54,7 +79,9 @@ export function useFacilities({ bounds, zoom, enabled, origin }: { bounds: ViewB
         if (controller.signal.aborted) return;
         // Keep the markers already on the map; only report the problem.
         if (error instanceof NeighbourhoodError && error.status === 429) {
-          setMessage(error.retryAfter ? `${COPY.rateLimited} (${error.retryAfter}s)` : COPY.rateLimited);
+          setMessage(
+            error.retryAfter ? `${COPY.rateLimited} (${error.retryAfter}s)` : COPY.rateLimited,
+          );
         } else {
           setMessage("Nearby places could not be loaded.");
         }
@@ -76,5 +103,14 @@ export function useFacilities({ bounds, zoom, enabled, origin }: { bounds: ViewB
   }, []);
 
   const visible = active ? items.filter((item) => enabled.has(item.category)) : [];
-  return { items: visible, loading: active && loading, message: active ? message : null, stale, truncated, loaded, active, retry };
+  return {
+    items: visible,
+    loading: active && loading,
+    message: active ? message : null,
+    stale,
+    truncated,
+    loaded,
+    active,
+    retry,
+  };
 }

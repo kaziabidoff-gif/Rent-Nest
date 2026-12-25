@@ -16,12 +16,23 @@ import "../features/landing/hero.css";
 
 /** Newest published places, mixed types (audit D3). Hidden when the API is unavailable. */
 async function loadFeatured(): Promise<Listing[]> {
-  const [longTerm, shortTerm] = await Promise.allSettled([getListings("?type=LONG_TERM&limit=6"), getListings("?type=SHORT_TERM&limit=6")]);
-  const items = [longTerm, shortTerm].flatMap((result) => (result.status === "fulfilled" ? result.value : []));
+  const [longTerm, shortTerm] = await Promise.allSettled([
+    getListings("?type=LONG_TERM&limit=6"),
+    getListings("?type=SHORT_TERM&limit=6"),
+  ]);
+  const items = [longTerm, shortTerm].flatMap((result) =>
+    result.status === "fulfilled" ? result.value : [],
+  );
   // Interleave so the slideshow alternates homes and short-term places.
-  const [first, second] = [items.filter((l) => l.listingType === "LONG_TERM"), items.filter((l) => l.listingType === "SHORT_TERM")];
+  const [first, second] = [
+    items.filter((l) => l.listingType === "LONG_TERM"),
+    items.filter((l) => l.listingType === "SHORT_TERM"),
+  ];
   const mixed: Listing[] = [];
-  for (let i = 0; i < Math.max(first.length, second.length); i += 1) { if (first[i]) mixed.push(first[i] as Listing); if (second[i]) mixed.push(second[i] as Listing); }
+  for (let i = 0; i < Math.max(first.length, second.length); i += 1) {
+    if (first[i]) mixed.push(first[i] as Listing);
+    if (second[i]) mixed.push(second[i] as Listing);
+  }
   return pickFeatured(mixed);
 }
 
@@ -53,14 +64,24 @@ export default async function Home() {
         </div>
         <aside className="landing-side" aria-label={t("landing.signin.title")}>
           <div className="landing-signin ui-card tone-sage hydro">
-            <div className="landing-signin-text"><h2>{t("landing.signin.title")}</h2><p>{t("landing.signin.sub")}</p></div>
+            <div className="landing-signin-text">
+              <h2>{t("landing.signin.title")}</h2>
+              <p>{t("landing.signin.sub")}</p>
+            </div>
             <div className="landing-signin-actions">
-              <Link className="button" href="/sign-in">{t("nav.signIn")}</Link>
-              <Link className="button secondary" href="/sign-up">{t("nav.getStarted")}</Link>
+              <Link className="button" href="/sign-in">
+                {t("nav.signIn")}
+              </Link>
+              <Link className="button secondary" href="/sign-up">
+                {t("nav.getStarted")}
+              </Link>
             </div>
           </div>
           <div className="landing-map ui-card glass-frost hydro hydro-sheer hydro-br">
-            <div className="landing-map-head"><strong>{t("landing.map.title")}</strong><Link href="/map">{t("landing.map.open")} →</Link></div>
+            <div className="landing-map-head">
+              <strong>{t("landing.map.title")}</strong>
+              <Link href="/map">{t("landing.map.open")} →</Link>
+            </div>
             <LandingMap />
           </div>
         </aside>
@@ -70,7 +91,9 @@ export default async function Home() {
         <section className="landing-section" aria-labelledby="featured-title">
           <h2 id="featured-title">{t("hero.stats.title")}</h2>
           <div className="listing-grid landing-listings">
-            {listings.slice(0, 4).map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+            {listings.slice(0, 4).map((listing) => (
+              <ListingCard key={listing.id} listing={listing} />
+            ))}
           </div>
         </section>
       )}
@@ -80,7 +103,11 @@ export default async function Home() {
         <div className="landing-cards">
           {provide.map((n) => (
             <article key={n} className="landing-card glass-clear hydro hydro-sheer">
-              <IconBadge name={provideIcons[n - 1] ?? "home"} tone={n === 2 ? "sand" : "sage"} size={52} />
+              <IconBadge
+                name={provideIcons[n - 1] ?? "home"}
+                tone={n === 2 ? "sand" : "sage"}
+                size={52}
+              />
               <h3>{t(`provide.${n}.title`)}</h3>
               <p>{t(`provide.${n}.body`)}</p>
             </article>
@@ -92,7 +119,11 @@ export default async function Home() {
         <h2 id="easier-title">{t("easier.title")}</h2>
         <ul className="landing-easier">
           {easier.map((n) => (
-            <li key={n} className="easier-card"><IconBadge name={easierIcons[n - 1] ?? "check"} tone="soft" size={44} /><h3>{t(`easier.${n}.title`)}</h3><p>{t(`easier.${n}.body`)}</p></li>
+            <li key={n} className="easier-card">
+              <IconBadge name={easierIcons[n - 1] ?? "check"} tone="soft" size={44} />
+              <h3>{t(`easier.${n}.title`)}</h3>
+              <p>{t(`easier.${n}.body`)}</p>
+            </li>
           ))}
         </ul>
       </section>
@@ -102,12 +133,16 @@ export default async function Home() {
           <h2 id="host-title">{t("apply.title")}</h2>
           <p>{t("apply.intro")}</p>
         </div>
-        <Link className="button sand" href={HOST_APPLY}>{t("cta.host")}</Link>
+        <Link className="button sand" href={HOST_APPLY}>
+          {t("cta.host")}
+        </Link>
       </section>
 
       <section className="landing-about">
         <p>{t("about.p1")}</p>
-        <Link className="button secondary" href="/about">{t("cta.learn")}</Link>
+        <Link className="button secondary" href="/about">
+          {t("cta.learn")}
+        </Link>
       </section>
     </main>
   );

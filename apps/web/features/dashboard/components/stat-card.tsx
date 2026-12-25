@@ -10,8 +10,37 @@ export type { CardState } from "./use-card-value";
 export { useCardValue } from "./use-card-value";
 
 /** Dashboard overview tile: translates the card state into the shared StatTile. */
-export function StatCard({ label, icon, tone, value, href, state, onRetry }: { label: string; icon: IconName; tone?: Tone; value?: React.ReactNode; href?: string; state: CardState; onRetry?: () => void }) {
+export function StatCard({
+  label,
+  icon,
+  tone,
+  value,
+  href,
+  state,
+  onRetry,
+}: {
+  label: string;
+  icon: IconName;
+  tone?: Tone;
+  value?: React.ReactNode;
+  href?: string;
+  state: CardState;
+  onRetry?: () => void;
+}) {
   const { t } = useT();
   const kind = state === "ready" ? "value" : state;
-  return <StatTile icon={icon} tone={tone} label={label} value={value} href={href} kind={kind} soonLabel={t("card.soon")} errorLabel={t("state.error")} retryLabel={t("state.retry")} onRetry={onRetry} />;
+  return (
+    <StatTile
+      icon={icon}
+      tone={tone}
+      label={label}
+      value={value}
+      href={href}
+      kind={kind}
+      soonLabel={t("card.soon")}
+      errorLabel={t("state.error")}
+      retryLabel={t("state.retry")}
+      onRetry={onRetry}
+    />
+  );
 }

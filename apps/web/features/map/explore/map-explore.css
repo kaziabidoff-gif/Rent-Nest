@@ -2,49 +2,241 @@
  * Explore map page (/map): same glass, hydro and motion language as the dashboard (spec 12 §22).
  * Shell = frosted glass with a hydro corner; toolbar and list are clear glass so the map stays the focus.
  */
-html body .map-page{padding-top:clamp(28px,5vw,48px)}
-html body .map-shell{
-  position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,#FFFFFF 70%,transparent);border-radius:var(--r-lg);
-  background:color-mix(in srgb,#FFFFFF 46%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
-  box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-highlight);
+html body .map-page {
+  padding-top: clamp(28px, 5vw, 48px);
 }
-html body .map-shell::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hydro-a) center/cover no-repeat;opacity:.3;-webkit-mask-image:radial-gradient(70% 90% at 0% 0%,#000,transparent 70%);mask-image:radial-gradient(70% 90% at 0% 0%,#000,transparent 70%)}
-html body .map-toolbar{background:color-mix(in srgb,#FFFFFF 26%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid color-mix(in srgb,#FFFFFF 60%,transparent);gap:10px}
-html body .map-toolbar input{background:color-mix(in srgb,#FFFFFF 78%,transparent);border-radius:var(--r-pill);transition:box-shadow var(--d-base) var(--ease-in-out),background var(--d-base) var(--ease-in-out)}
-html body .map-toolbar input:focus{background:var(--glass-solid);box-shadow:0 0 0 3px color-mix(in srgb,#A8B9A0 55%,transparent)}
-html body .toggle{border-radius:var(--r-pill);min-height:44px;background:var(--glass-bg-strong);border:1px solid var(--glass-border);color:var(--forest);font-weight:700;transition:transform var(--d-fast) var(--ease-in-out),box-shadow var(--d-base) var(--ease-in-out)}
-html body .toggle:active{transform:scale(.97)}
+html body .map-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, #ffffff 70%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, #ffffff 46%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    var(--shadow-lg),
+    inset 0 1px 0 var(--glass-highlight);
+}
+html body .map-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hydro-a) center/cover no-repeat;
+  opacity: 0.3;
+  -webkit-mask-image: radial-gradient(70% 90% at 0% 0%, #000, transparent 70%);
+  mask-image: radial-gradient(70% 90% at 0% 0%, #000, transparent 70%);
+}
+html body .map-toolbar {
+  background: color-mix(in srgb, #ffffff 26%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 1px solid color-mix(in srgb, #ffffff 60%, transparent);
+  gap: 10px;
+}
+html body .map-toolbar input {
+  background: color-mix(in srgb, #ffffff 78%, transparent);
+  border-radius: var(--r-pill);
+  transition:
+    box-shadow var(--d-base) var(--ease-in-out),
+    background var(--d-base) var(--ease-in-out);
+}
+html body .map-toolbar input:focus {
+  background: var(--glass-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #a8b9a0 55%, transparent);
+}
+html body .toggle {
+  border-radius: var(--r-pill);
+  min-height: 44px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  color: var(--forest);
+  font-weight: 700;
+  transition:
+    transform var(--d-fast) var(--ease-in-out),
+    box-shadow var(--d-base) var(--ease-in-out);
+}
+html body .toggle:active {
+  transform: scale(0.97);
+}
 /* Location suggestions dropdown */
-html body .location-results{background:var(--glass-bg-strong);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--glass-border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);overflow:hidden;animation:rn-drop 240ms var(--ease-out) backwards}
-html body .location-results button{transition:background var(--d-base) var(--ease-in-out),padding var(--d-base) var(--ease-in-out)}
-html body .location-results button:hover,html body .location-results button:focus-visible{background:color-mix(in srgb,#A8B9A0 28%,transparent);padding-left:18px}
+html body .location-results {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: rn-drop 240ms var(--ease-out) backwards;
+}
+html body .location-results button {
+  transition:
+    background var(--d-base) var(--ease-in-out),
+    padding var(--d-base) var(--ease-in-out);
+}
+html body .location-results button:hover,
+html body .location-results button:focus-visible {
+  background: color-mix(in srgb, #a8b9a0 28%, transparent);
+  padding-left: 18px;
+}
 /* Results column */
-html body .map-results{background:color-mix(in srgb,#FFFFFF 22%,transparent);border-right:1px solid color-mix(in srgb,#FFFFFF 60%,transparent)}
-html body .result-head{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));border-bottom:1px solid var(--glass-border);position:sticky;top:0;z-index:2}
-html body .result-head strong,html body .result-head h2{color:var(--forest)}
-html body .map-card{position:relative;overflow:hidden;border:1px solid var(--glass-border);background:
-  radial-gradient(120% 95% at 0% 0%,color-mix(in srgb,#A8B9A0 18%,transparent),transparent 62%),color-mix(in srgb,#FFFFFF 70%,transparent);
-  box-shadow:var(--shadow-sm);animation:rn-in 520ms var(--ease-out) backwards}
-html body .map-card:nth-child(2){animation-delay:60ms}html body .map-card:nth-child(3){animation-delay:120ms}html body .map-card:nth-child(4){animation-delay:180ms}html body .map-card:nth-child(n+5){animation-delay:240ms}
-@media(hover:hover){html body .map-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--sage)}}
-html body .map-card.active{border-color:var(--forest);box-shadow:0 0 0 2px color-mix(in srgb,#234B40 55%,transparent),var(--shadow-md)}
-html body .map-card-thumb{border-radius:var(--r-sm);transition:transform var(--d-slow) var(--ease-in-out)}
-html body .map-card:hover .map-card-thumb{transform:scale(1.04)}
-html body .map-results .panel{background:color-mix(in srgb,#FFFFFF 60%,transparent)}
+html body .map-results {
+  background: color-mix(in srgb, #ffffff 22%, transparent);
+  border-right: 1px solid color-mix(in srgb, #ffffff 60%, transparent);
+}
+html body .result-head {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  border-bottom: 1px solid var(--glass-border);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+html body .result-head strong,
+html body .result-head h2 {
+  color: var(--forest);
+}
+html body .map-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(
+      120% 95% at 0% 0%,
+      color-mix(in srgb, #a8b9a0 18%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, #ffffff 70%, transparent);
+  box-shadow: var(--shadow-sm);
+  animation: rn-in 520ms var(--ease-out) backwards;
+}
+html body .map-card:nth-child(2) {
+  animation-delay: 60ms;
+}
+html body .map-card:nth-child(3) {
+  animation-delay: 120ms;
+}
+html body .map-card:nth-child(4) {
+  animation-delay: 180ms;
+}
+html body .map-card:nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+@media (hover: hover) {
+  html body .map-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--sage);
+  }
+}
+html body .map-card.active {
+  border-color: var(--forest);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, #234b40 55%, transparent),
+    var(--shadow-md);
+}
+html body .map-card-thumb {
+  border-radius: var(--r-sm);
+  transition: transform var(--d-slow) var(--ease-in-out);
+}
+html body .map-card:hover .map-card-thumb {
+  transform: scale(1.04);
+}
+html body .map-results .panel {
+  background: color-mix(in srgb, #ffffff 60%, transparent);
+}
 /* Map pane + facility chips */
-html body .map-panel{position:relative}
-html body .facility-controls{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));border-bottom:1px solid var(--glass-border)}
-html body .facility-toggles button{background:var(--glass-bg-strong);border:1px solid var(--glass-border);border-radius:var(--r-pill);min-height:40px;transition:background var(--d-base) var(--ease-in-out),color var(--d-base) var(--ease-in-out),transform var(--d-fast) var(--ease-in-out),box-shadow var(--d-base) var(--ease-in-out)}
-html body .facility-toggles button:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
-html body .facility-toggles button:active{transform:scale(.97)}
-html body .map-notice,html body .facility-status{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));border-radius:var(--r-sm);padding:6px 12px}
-html body .leaflet-map{border-radius:0 0 var(--r-lg) 0}
-:root[data-theme="dark"] body .map-shell{background:color-mix(in srgb,var(--dark-surface) 56%,transparent);border-color:color-mix(in srgb,#A8B9A0 18%,transparent)}
-:root[data-theme="dark"] body .map-toolbar{background:color-mix(in srgb,var(--dark-surface) 32%,transparent)}
-:root[data-theme="dark"] body .map-toolbar input{background:color-mix(in srgb,var(--dark-surface) 80%,transparent)}
-:root[data-theme="dark"] body .map-results{background:color-mix(in srgb,var(--dark-surface) 26%,transparent);border-color:color-mix(in srgb,#A8B9A0 14%,transparent)}
-:root[data-theme="dark"] body .map-card{background:radial-gradient(120% 95% at 0% 0%,color-mix(in srgb,#A8B9A0 12%,transparent),transparent 62%),color-mix(in srgb,var(--dark-surface) 72%,transparent)}
-:root[data-theme="dark"] body .map-shell::after{mix-blend-mode:screen;opacity:.18}
-@media(prefers-reduced-motion:reduce){html body .map-card,html body .location-results{animation:none}html body .map-card:hover{transform:none}}
-@media(prefers-reduced-transparency:reduce){html body .map-shell,html body .map-toolbar,html body .facility-controls,html body .location-results{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
-html body .search-area{top:auto;bottom:18px;left:50%;transform:translateX(-50%)}
+html body .map-panel {
+  position: relative;
+}
+html body .facility-controls {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  border-bottom: 1px solid var(--glass-border);
+}
+html body .facility-toggles button {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-pill);
+  min-height: 40px;
+  transition:
+    background var(--d-base) var(--ease-in-out),
+    color var(--d-base) var(--ease-in-out),
+    transform var(--d-fast) var(--ease-in-out),
+    box-shadow var(--d-base) var(--ease-in-out);
+}
+html body .facility-toggles button:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+html body .facility-toggles button:active {
+  transform: scale(0.97);
+}
+html body .map-notice,
+html body .facility-status {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  border-radius: var(--r-sm);
+  padding: 6px 12px;
+}
+html body .leaflet-map {
+  border-radius: 0 0 var(--r-lg) 0;
+}
+:root[data-theme="dark"] body .map-shell {
+  background: color-mix(in srgb, var(--dark-surface) 56%, transparent);
+  border-color: color-mix(in srgb, #a8b9a0 18%, transparent);
+}
+:root[data-theme="dark"] body .map-toolbar {
+  background: color-mix(in srgb, var(--dark-surface) 32%, transparent);
+}
+:root[data-theme="dark"] body .map-toolbar input {
+  background: color-mix(in srgb, var(--dark-surface) 80%, transparent);
+}
+:root[data-theme="dark"] body .map-results {
+  background: color-mix(in srgb, var(--dark-surface) 26%, transparent);
+  border-color: color-mix(in srgb, #a8b9a0 14%, transparent);
+}
+:root[data-theme="dark"] body .map-card {
+  background:
+    radial-gradient(
+      120% 95% at 0% 0%,
+      color-mix(in srgb, #a8b9a0 12%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--dark-surface) 72%, transparent);
+}
+:root[data-theme="dark"] body .map-shell::after {
+  mix-blend-mode: screen;
+  opacity: 0.18;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .map-card,
+  html body .location-results {
+    animation: none;
+  }
+  html body .map-card:hover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html body .map-shell,
+  html body .map-toolbar,
+  html body .facility-controls,
+  html body .location-results {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+html body .search-area {
+  top: auto;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+}

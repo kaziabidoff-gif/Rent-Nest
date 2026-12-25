@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useT } from "../../../shared/i18n/provider";
 import { HeroCaption } from "./hero-caption";
 import { HeroControls } from "./hero-controls";
@@ -39,12 +46,23 @@ export function HeroSlideshow({ slides }: { slides: HeroSlideData[] }) {
     return () => clearTimeout(timer);
   }, [playing, held, index, count, go]);
 
-  const manual = (next: number) => { setPlaying(false); go(next); };
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === "ArrowRight") { event.preventDefault(); manual(index + 1); }
-    if (event.key === "ArrowLeft") { event.preventDefault(); manual(index - 1); }
+  const manual = (next: number) => {
+    setPlaying(false);
+    go(next);
   };
-  const onDown = (event: PointerEvent) => { startX.current = event.clientX; };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      manual(index + 1);
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      manual(index - 1);
+    }
+  };
+  const onDown = (event: PointerEvent) => {
+    startX.current = event.clientX;
+  };
   const onUp = (event: PointerEvent) => {
     if (startX.current === null) return;
     const delta = event.clientX - startX.current;
@@ -53,17 +71,61 @@ export function HeroSlideshow({ slides }: { slides: HeroSlideData[] }) {
   };
 
   const slide = slides[index];
-  if (!slide) return <div className="hero-show"><div className="hero-slides"><HeroSlideBackdrop slide={{ id: "brand", title: "", place: "", price: "", kind: "", facts: [], imageUrl: null, href: "/", icon: "home" }} active priority={false} /></div></div>;
+  if (!slide)
+    return (
+      <div className="hero-show">
+        <div className="hero-slides">
+          <HeroSlideBackdrop
+            slide={{
+              id: "brand",
+              title: "",
+              place: "",
+              price: "",
+              kind: "",
+              facts: [],
+              imageUrl: null,
+              href: "/",
+              icon: "home",
+            }}
+            active
+            priority={false}
+          />
+        </div>
+      </div>
+    );
   return (
-    <div className="hero-show" role="group" aria-roledescription="carousel" aria-label={t("hero.featured")} onKeyDown={onKey}
-      onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
-      onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { startX.current = null; }}>
+    <div
+      className="hero-show"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={t("hero.featured")}
+      onKeyDown={onKey}
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={() => {
+        startX.current = null;
+      }}
+    >
       <div className="hero-slides" aria-live={playing ? "off" : "polite"}>
-        {slides.map((item, i) => <HeroSlideBackdrop key={item.id} slide={item} active={i === index} priority={i === 0} />)}
+        {slides.map((item, i) => (
+          <HeroSlideBackdrop key={item.id} slide={item} active={i === index} priority={i === 0} />
+        ))}
       </div>
       <div className="hero-dock">
         <HeroCaption slide={slide} />
-        <HeroControls count={count} index={index} playing={playing && !held} onPrev={() => manual(index - 1)} onNext={() => manual(index + 1)} onToggle={() => setPlaying((value) => !value)} onSelect={manual} />
+        <HeroControls
+          count={count}
+          index={index}
+          playing={playing && !held}
+          onPrev={() => manual(index - 1)}
+          onNext={() => manual(index + 1)}
+          onToggle={() => setPlaying((value) => !value)}
+          onSelect={manual}
+        />
       </div>
     </div>
   );

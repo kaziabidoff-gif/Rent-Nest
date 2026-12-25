@@ -7,5 +7,12 @@ import { ExperienceForm } from "./experience-form";
 export function NewExperience() {
   const router = useRouter();
   const { retry: refreshListings } = useHostListings();
-  return <ExperienceForm onSaved={(listing) => { refreshListings(); router.push(`/host/experiences/${listing.id}/edit?saved=1`); }} />;
+  return (
+    <ExperienceForm
+      onSaved={(listing) => {
+        refreshListings();
+        router.push(`/host/experiences/${listing.id}/edit?saved=1`);
+      }}
+    />
+  );
 }

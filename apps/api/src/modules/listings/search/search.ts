@@ -1,4 +1,10 @@
-import { ListingStatus, ListingType, Prisma, PropertyType, ShortTermCategory } from "@prisma/client";
+import {
+  ListingStatus,
+  ListingType,
+  Prisma,
+  PropertyType,
+  ShortTermCategory,
+} from "@prisma/client";
 import { isUuid } from "../../../core/uuid";
 
 /**
@@ -46,7 +52,8 @@ type Query = Record<string, unknown>;
 function single(query: Query, key: string): string | undefined {
   const value = query[key];
   if (typeof value === "string") return value.trim();
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join(",").trim();
+  if (Array.isArray(value) && value.every((item) => typeof item === "string"))
+    return value.join(",").trim();
   return undefined;
 }
 
@@ -57,7 +64,14 @@ function present(query: Query, key: string): boolean {
 }
 
 function list(value: string): string[] {
-  return [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 function number(value: string): number {
@@ -81,13 +95,21 @@ export function parseListingSearch(query: Query): ListingSearch {
   // Text: keyword across title/description/area/city, plus dedicated city and area filters.
   for (const field of ["q", "city", "area"] as const) {
     const value = single(query, field);
-    if (value && value.length > MAX_TEXT_LENGTH) issues.push({ field, message: `Must be ${MAX_TEXT_LENGTH} characters or fewer.` });
+    if (value && value.length > MAX_TEXT_LENGTH)
+      issues.push({ field, message: `Must be ${MAX_TEXT_LENGTH} characters or fewer.` });
   }
   const q = single(query, "q") ?? "";
   const city = single(query, "city") ?? "";
   const area = single(query, "area") ?? "";
   if (q && q.length <= MAX_TEXT_LENGTH) {
-    and.push({ OR: [{ title: insensitive(q) }, { description: insensitive(q) }, { area: insensitive(q) }, { city: insensitive(q) }] });
+    and.push({
+      OR: [
+        { title: insensitive(q) },
+        { description: insensitive(q) },
+        { area: insensitive(q) },
+        { city: insensitive(q) },
+      ],
+    });
   }
   if (city && city.length <= MAX_TEXT_LENGTH) where.city = insensitive(city);
   if (area && area.length <= MAX_TEXT_LENGTH) where.area = insensitive(area);
@@ -95,17 +117,25 @@ export function parseListingSearch(query: Query): ListingSearch {
   // Listing type: one value or a comma list (e.g. "EXPERIENCE,SHORT_TERM" for the map home).
   if (present(query, "type")) {
     const values = list(single(query, "type")!);
-    if (values.length && values.every((value) => (Object.values(ListingType) as string[]).includes(value))) {
-      where.listingType = values.length === 1 ? (values[0] as ListingType) : { in: values as ListingType[] };
-    }
-    else issues.push({ field: "type", message: `Listing type must be one of: ${Object.values(ListingType).join(", ")}.` });
+    if (
+      values.length &&
+      values.every((value) => (Object.values(ListingType) as string[]).includes(value))
+    ) {
+      where.listingType =
+        values.length === 1 ? (values[0] as ListingType) : { in: values as ListingType[] };
+    } else
+      issues.push({
+        field: "type",
+        message: `Listing type must be one of: ${Object.values(ListingType).join(", ")}.`,
+      });
   }
 
   // Property type: one value or a comma list (e.g. "VENUE,HALL" for the Venues tile).
   if (present(query, "propertyType")) {
     const values = list(single(query, "propertyType")!.toUpperCase());
     if (values.every((value) => (Object.values(PropertyType) as string[]).includes(value))) {
-      where.propertyType = values.length === 1 ? (values[0] as PropertyType) : { in: values as PropertyType[] };
+      where.propertyType =
+        values.length === 1 ? (values[0] as PropertyType) : { in: values as PropertyType[] };
     } else issues.push({ field: "propertyType", message: "Property type is invalid." });
   }
 
@@ -119,8 +149,13 @@ export function parseListingSearch(query: Query): ListingSearch {
   }
   if (present(query, "minCapacity")) {
     const value = number(single(query, "minCapacity")!);
-    if (Number.isInteger(value) && value >= 1 && value <= 100_000) shortTerm.capacity = { gte: value };
-    else issues.push({ field: "minCapacity", message: "Capacity must be a whole number from 1 to 100000." });
+    if (Number.isInteger(value) && value >= 1 && value <= 100_000)
+      shortTerm.capacity = { gte: value };
+    else
+      issues.push({
+        field: "minCapacity",
+        message: "Capacity must be a whole number from 1 to 100000.",
+      });
   }
   // A short-term-only filter excludes long-term listings, which have no short-term details.
   if (Object.keys(shortTerm).length) where.shortTermDetails = { is: shortTerm };
@@ -128,8 +163,13 @@ export function parseListingSearch(query: Query): ListingSearch {
   // Long-term filter kept from features/interactive-map.
   if (present(query, "bedrooms")) {
     const value = number(single(query, "bedrooms")!);
-    if (Number.isInteger(value) && value >= 0 && value <= 1000) where.longTermDetails = { is: { bedrooms: { gte: value } } };
-    else issues.push({ field: "bedrooms", message: "Bedrooms must be a whole number from 0 to 1000." });
+    if (Number.isInteger(value) && value >= 0 && value <= 1000)
+      where.longTermDetails = { is: { bedrooms: { gte: value } } };
+    else
+      issues.push({
+        field: "bedrooms",
+        message: "Bedrooms must be a whole number from 0 to 1000.",
+      });
   }
 
   // Price range. Prices are compared as stored; the UI explains that units differ by listing type.
@@ -143,18 +183,32 @@ export function parseListingSearch(query: Query): ListingSearch {
       issues.push({ field, message: "Price must be a number of 0 or more." });
       continue;
     }
-    if (field === "minPrice") { minPrice = value; price.gte = value; } else { maxPrice = value; price.lte = value; }
+    if (field === "minPrice") {
+      minPrice = value;
+      price.gte = value;
+    } else {
+      maxPrice = value;
+      price.lte = value;
+    }
   }
   if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
-    issues.push({ field: "maxPrice", message: "Maximum price cannot be less than the minimum price." });
+    issues.push({
+      field: "maxPrice",
+      message: "Maximum price cannot be less than the minimum price.",
+    });
   }
   if (Object.keys(price).length) where.price = price;
 
   // Facilities: a listing must offer every selected facility.
   if (present(query, "amenities")) {
     const ids = list(single(query, "amenities")!);
-    if (ids.length > MAX_AMENITY_FILTERS) issues.push({ field: "amenities", message: `Choose at most ${MAX_AMENITY_FILTERS} facilities.` });
-    else if (!ids.every(isUuid)) issues.push({ field: "amenities", message: "Facility IDs are invalid." });
+    if (ids.length > MAX_AMENITY_FILTERS)
+      issues.push({
+        field: "amenities",
+        message: `Choose at most ${MAX_AMENITY_FILTERS} facilities.`,
+      });
+    else if (!ids.every(isUuid))
+      issues.push({ field: "amenities", message: "Facility IDs are invalid." });
     else for (const amenityId of ids) and.push({ amenities: { some: { amenityId } } });
   }
 
@@ -163,7 +217,8 @@ export function parseListingSearch(query: Query): ListingSearch {
   if (present(query, "sort")) {
     const value = single(query, "sort") as ListingSort;
     if (SORT_OPTIONS.includes(value)) sort = value;
-    else issues.push({ field: "sort", message: `Sort must be one of: ${SORT_OPTIONS.join(", ")}.` });
+    else
+      issues.push({ field: "sort", message: `Sort must be one of: ${SORT_OPTIONS.join(", ")}.` });
   }
 
   // Pagination.
@@ -172,24 +227,35 @@ export function parseListingSearch(query: Query): ListingSearch {
   if (present(query, "page")) {
     const value = number(single(query, "page")!);
     if (Number.isInteger(value) && value >= 1 && value <= MAX_PAGE) page = value;
-    else issues.push({ field: "page", message: `Page must be a whole number from 1 to ${MAX_PAGE}.` });
+    else
+      issues.push({ field: "page", message: `Page must be a whole number from 1 to ${MAX_PAGE}.` });
   }
   if (present(query, "limit")) {
     const value = number(single(query, "limit")!);
     if (Number.isInteger(value) && value >= 1 && value <= MAX_PAGE_SIZE) limit = value;
-    else issues.push({ field: "limit", message: `Limit must be a whole number from 1 to ${MAX_PAGE_SIZE}.` });
+    else
+      issues.push({
+        field: "limit",
+        message: `Limit must be a whole number from 1 to ${MAX_PAGE_SIZE}.`,
+      });
   }
 
-  if (issues.length) throw new ListingSearchError("VALIDATION_ERROR", "One or more filters are invalid.", issues);
+  if (issues.length)
+    throw new ListingSearchError("VALIDATION_ERROR", "One or more filters are invalid.", issues);
 
   // Map bounds (features/interactive-map): all four or none, north > south and east > west.
   const boundKeys = ["north", "south", "east", "west"] as const;
   if (boundKeys.some((key) => query[key] !== undefined)) {
     const [north, south, east, west] = boundKeys.map((key) => number(single(query, key) ?? ""));
-    const valid = [north, south].every((value) => Number.isFinite(value) && value >= -90 && value <= 90)
-      && [east, west].every((value) => Number.isFinite(value) && value >= -180 && value <= 180)
-      && north > south && east > west;
-    if (!valid) throw new ListingSearchError("INVALID_BOUNDS", "Map bounds are invalid.", [{ field: "bounds", message: "Provide north > south and east > west within valid ranges." }]);
+    const valid =
+      [north, south].every((value) => Number.isFinite(value) && value >= -90 && value <= 90) &&
+      [east, west].every((value) => Number.isFinite(value) && value >= -180 && value <= 180) &&
+      north > south &&
+      east > west;
+    if (!valid)
+      throw new ListingSearchError("INVALID_BOUNDS", "Map bounds are invalid.", [
+        { field: "bounds", message: "Provide north > south and east > west within valid ranges." },
+      ]);
     where.publicLatitude = { gte: south, lte: north };
     where.publicLongitude = { gte: west, lte: east };
   }

@@ -1,4 +1,14 @@
-import { ListingStatus, ModerationDecision, NotificationType, Prisma, ProviderVerificationStatus, ReviewModerationStatus, ReviewReportStatus, UserRole, type PrismaClient } from "@prisma/client";
+import {
+  ListingStatus,
+  ModerationDecision,
+  NotificationType,
+  Prisma,
+  ProviderVerificationStatus,
+  ReviewModerationStatus,
+  ReviewReportStatus,
+  UserRole,
+  type PrismaClient,
+} from "@prisma/client";
 import { prisma } from "../../core/db";
 import { isUuid } from "../../core/uuid";
 import { ListingServiceError } from "../listings/errors";
@@ -14,7 +24,14 @@ import type { AuditFilters, Audience, Page, UserUpdate } from "./validation";
  */
 
 const userSummarySelect = {
-  id: true, email: true, firstName: true, lastName: true, phone: true, profileImageUrl: true, isActive: true, createdAt: true,
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  profileImageUrl: true,
+  isActive: true,
+  createdAt: true,
   roles: { select: { role: true } },
   providerProfile: { select: { id: true, businessName: true, verificationStatus: true } },
 } satisfies Prisma.UserSelect;
@@ -26,7 +43,12 @@ function toUserSummary(user: UserSummaryRow) {
 }
 
 function pagination(page: Page, total: number) {
-  return { page: page.page, limit: page.limit, total, totalPages: Math.max(1, Math.ceil(total / page.limit)) };
+  return {
+    page: page.page,
+    limit: page.limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / page.limit)),
+  };
 }
 
 function notFound(what: "USER" | "PROVIDER" | "LISTING"): never {
@@ -40,16 +62,24 @@ const DECISION_STATUS: Record<ModerationDecision, ListingStatus> = {
   FLAGGED: ListingStatus.PENDING_REVIEW,
 };
 
-export function createAdminService(database: PrismaClient = prisma, storage: MediaStorage = r2Storage) {
+export function createAdminService(
+  database: PrismaClient = prisma,
+  storage: MediaStorage = r2Storage,
+) {
   const { presentListing } = createMediaPresenter(storage);
 
   async function activeAdminCount(transaction: Prisma.TransactionClient) {
-    return transaction.user.count({ where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } } });
+    return transaction.user.count({
+      where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } },
+    });
   }
 
   async function findUserOr404(transaction: Prisma.TransactionClient, userId: string) {
     if (!isUuid(userId)) notFound("USER");
-    const user = await transaction.user.findUnique({ where: { id: userId }, include: { roles: true } });
+    const user = await transaction.user.findUnique({
+      where: { id: userId },
+      include: { roles: true },
+    });
     if (!user) notFound("USER");
     return user;
   }
@@ -57,46 +87,106 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
   return {
     async overview() {
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const [users, newUsers7d, inactiveUsers, admins, owners, tenants, providersPending, providersVerified, listingGroups, bookings, payments, openReports, openCancellations, flaggedReviews, recentDecisions] = await Promise.all([
+      const [
+        users,
+        newUsers7d,
+        inactiveUsers,
+        admins,
+        owners,
+        tenants,
+        providersPending,
+        providersVerified,
+        listingGroups,
+        bookings,
+        payments,
+        openReports,
+        openCancellations,
+        flaggedReviews,
+        recentDecisions,
+      ] = await Promise.all([
         database.user.count(),
         database.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
         database.user.count({ where: { isActive: false } }),
-        database.user.count({ where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } } }),
+        database.user.count({
+          where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } },
+        }),
         database.user.count({ where: { roles: { some: { role: UserRole.PROVIDER } } } }),
         database.user.count({ where: { roles: { some: { role: UserRole.CUSTOMER } } } }),
         // Only submitted applications count: profiles auto-created by drafting a listing are not applications.
-        database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.PENDING, submittedAt: { not: null } } }),
-        database.providerProfile.count({ where: { verificationStatus: ProviderVerificationStatus.VERIFIED } }),
+        database.providerProfile.count({
+          where: {
+            verificationStatus: ProviderVerificationStatus.PENDING,
+            submittedAt: { not: null },
+          },
+        }),
+        database.providerProfile.count({
+          where: { verificationStatus: ProviderVerificationStatus.VERIFIED },
+        }),
         database.listing.groupBy({ by: ["status"], _count: { _all: true } }),
         database.booking.count(),
         database.payment.count(),
         database.reviewReport.count({ where: { status: ReviewReportStatus.OPEN } }),
         database.bookingCancellation.count({ where: { status: "REQUESTED" } }),
-        database.review.count({ where: { moderationStatus: ReviewModerationStatus.PENDING_REVIEW, deletedAt: null } }),
+        database.review.count({
+          where: { moderationStatus: ReviewModerationStatus.PENDING_REVIEW, deletedAt: null },
+        }),
         database.moderationRecord.findMany({
           orderBy: { createdAt: "desc" },
           take: 8,
-          include: { listing: { select: { id: true, title: true } }, admin: { select: { id: true, firstName: true, lastName: true } } },
+          include: {
+            listing: { select: { id: true, title: true } },
+            admin: { select: { id: true, firstName: true, lastName: true } },
+          },
         }),
       ]);
-      const listings = Object.fromEntries(Object.values(ListingStatus).map((status) => [status, 0])) as Record<ListingStatus, number>;
+      const listings = Object.fromEntries(
+        Object.values(ListingStatus).map((status) => [status, 0]),
+      ) as Record<ListingStatus, number>;
       for (const group of listingGroups) listings[group.status] = group._count._all;
-      return { users, newUsers7d, inactiveUsers, admins, owners, tenants, providersPending, providersVerified, listings, bookings, payments, openReports, openCancellations, flaggedReviews, recentDecisions };
+      return {
+        users,
+        newUsers7d,
+        inactiveUsers,
+        admins,
+        owners,
+        tenants,
+        providersPending,
+        providersVerified,
+        listings,
+        bookings,
+        payments,
+        openReports,
+        openCancellations,
+        flaggedReviews,
+        recentDecisions,
+      };
     },
 
-    async listUsers(filters: { q?: string; role?: UserRole; status?: "active" | "inactive" } & Page) {
+    async listUsers(
+      filters: { q?: string; role?: UserRole; status?: "active" | "inactive" } & Page,
+    ) {
       const where: Prisma.UserWhereInput = {
-        ...(filters.q ? { OR: [
-          { email: { contains: filters.q, mode: "insensitive" } },
-          { firstName: { contains: filters.q, mode: "insensitive" } },
-          { lastName: { contains: filters.q, mode: "insensitive" } },
-        ] } : {}),
+        ...(filters.q
+          ? {
+              OR: [
+                { email: { contains: filters.q, mode: "insensitive" } },
+                { firstName: { contains: filters.q, mode: "insensitive" } },
+                { lastName: { contains: filters.q, mode: "insensitive" } },
+              ],
+            }
+          : {}),
         ...(filters.role ? { roles: { some: { role: filters.role } } } : {}),
         ...(filters.status ? { isActive: filters.status === "active" } : {}),
       };
       const [total, users] = await Promise.all([
         database.user.count({ where }),
-        database.user.findMany({ where, select: userSummarySelect, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: filters.skip, take: filters.limit }),
+        database.user.findMany({
+          where,
+          select: userSummarySelect,
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: filters.skip,
+          take: filters.limit,
+        }),
       ]);
       return { data: users.map(toUserSummary), pagination: pagination(filters, total) };
     },
@@ -111,12 +201,48 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
           updatedAt: true,
           providerProfile: {
             select: {
-              id: true, businessName: true, verificationStatus: true, verificationNotes: true, verifiedAt: true, createdAt: true,
-              listings: { select: { id: true, title: true, status: true, listingType: true, city: true, area: true, updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 50 },
+              id: true,
+              businessName: true,
+              verificationStatus: true,
+              verificationNotes: true,
+              verifiedAt: true,
+              createdAt: true,
+              listings: {
+                select: {
+                  id: true,
+                  title: true,
+                  status: true,
+                  listingType: true,
+                  city: true,
+                  area: true,
+                  updatedAt: true,
+                },
+                orderBy: { updatedAt: "desc" },
+                take: 50,
+              },
             },
           },
-          notifications: { select: { id: true, title: true, message: true, notificationType: true, isRead: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 20 },
-          _count: { select: { favorites: true, notifications: true, bookings: true, reviews: true, moderationRecords: true } },
+          notifications: {
+            select: {
+              id: true,
+              title: true,
+              message: true,
+              notificationType: true,
+              isRead: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 20,
+          },
+          _count: {
+            select: {
+              favorites: true,
+              notifications: true,
+              bookings: true,
+              reviews: true,
+              moderationRecords: true,
+            },
+          },
         },
       });
       if (!user) notFound("USER");
@@ -127,27 +253,65 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       const updated = await database.$transaction(async (transaction) => {
         const user = await findUserOr404(transaction, userId);
         if (update.isActive === false && user.id === adminId) {
-          throw new ListingServiceError(409, "CANNOT_DEACTIVATE_SELF", "You cannot deactivate your own account.");
+          throw new ListingServiceError(
+            409,
+            "CANNOT_DEACTIVATE_SELF",
+            "You cannot deactivate your own account.",
+          );
         }
-        if (update.isActive === false && user.isActive && user.roles.some(({ role }) => role === UserRole.ADMIN) && (await activeAdminCount(transaction)) <= 1) {
-          throw new ListingServiceError(409, "LAST_ADMIN", "The last active admin cannot be deactivated.");
+        if (
+          update.isActive === false &&
+          user.isActive &&
+          user.roles.some(({ role }) => role === UserRole.ADMIN) &&
+          (await activeAdminCount(transaction)) <= 1
+        ) {
+          throw new ListingServiceError(
+            409,
+            "LAST_ADMIN",
+            "The last active admin cannot be deactivated.",
+          );
         }
         const wasActive = user.isActive;
-        const changes: Record<string, { from: string | boolean | null; to: string | boolean | null }> = {};
-        for (const [field, to] of Object.entries(update) as Array<[keyof UserUpdate, string | boolean | null]>) {
+        const changes: Record<
+          string,
+          { from: string | boolean | null; to: string | boolean | null }
+        > = {};
+        for (const [field, to] of Object.entries(update) as Array<
+          [keyof UserUpdate, string | boolean | null]
+        >) {
           const from = user[field] ?? null;
           if (from !== to) changes[field] = { from, to };
         }
-        const saved = await transaction.user.update({ where: { id: user.id }, data: update, select: userSummarySelect });
-        const action: AuditAction = update.isActive !== undefined && update.isActive !== wasActive ? (update.isActive ? "USER_ACTIVATED" : "USER_DEACTIVATED") : "USER_UPDATED";
-        await recordAudit(transaction, { adminId, action, targetType: "USER", targetId: user.id, summary: `${action === "USER_UPDATED" ? "Updated" : action === "USER_ACTIVATED" ? "Reactivated" : "Deactivated"} user ${user.email}`, metadata: changes });
+        const saved = await transaction.user.update({
+          where: { id: user.id },
+          data: update,
+          select: userSummarySelect,
+        });
+        const action: AuditAction =
+          update.isActive !== undefined && update.isActive !== wasActive
+            ? update.isActive
+              ? "USER_ACTIVATED"
+              : "USER_DEACTIVATED"
+            : "USER_UPDATED";
+        await recordAudit(transaction, {
+          adminId,
+          action,
+          targetType: "USER",
+          targetId: user.id,
+          summary: `${action === "USER_UPDATED" ? "Updated" : action === "USER_ACTIVATED" ? "Reactivated" : "Deactivated"} user ${user.email}`,
+          metadata: changes,
+        });
         if (update.isActive !== undefined && update.isActive !== wasActive) {
           await transaction.notification.create({
             data: {
               userId: user.id,
               notificationType: NotificationType.SYSTEM,
-              title: update.isActive ? "Your account was reactivated" : "Your account was deactivated",
-              message: update.isActive ? "An administrator reactivated your Rent & Nest account." : "An administrator deactivated your Rent & Nest account. Contact support if you think this is a mistake.",
+              title: update.isActive
+                ? "Your account was reactivated"
+                : "Your account was deactivated",
+              message: update.isActive
+                ? "An administrator reactivated your Rent & Nest account."
+                : "An administrator deactivated your Rent & Nest account. Contact support if you think this is a mistake.",
               relatedEntityType: "USER",
               relatedEntityId: user.id,
             },
@@ -164,21 +328,60 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
         const current = new Set(user.roles.map(({ role }) => role));
         const next = new Set(roles);
         const losingAdmin = current.has(UserRole.ADMIN) && !next.has(UserRole.ADMIN);
-        if (losingAdmin && user.id === adminId) throw new ListingServiceError(409, "CANNOT_REMOVE_OWN_ADMIN", "You cannot remove your own admin role.");
-        if (losingAdmin && user.isActive && (await activeAdminCount(transaction)) <= 1) throw new ListingServiceError(409, "LAST_ADMIN", "The last active admin cannot lose the admin role.");
+        if (losingAdmin && user.id === adminId)
+          throw new ListingServiceError(
+            409,
+            "CANNOT_REMOVE_OWN_ADMIN",
+            "You cannot remove your own admin role.",
+          );
+        if (losingAdmin && user.isActive && (await activeAdminCount(transaction)) <= 1)
+          throw new ListingServiceError(
+            409,
+            "LAST_ADMIN",
+            "The last active admin cannot lose the admin role.",
+          );
 
         const added = [...next].filter((role) => !current.has(role));
         const removed = [...current].filter((role) => !next.has(role));
-        if (removed.length) await transaction.userRoleAssignment.deleteMany({ where: { userId: user.id, role: { in: removed } } });
-        if (added.length) await transaction.userRoleAssignment.createMany({ data: added.map((role) => ({ userId: user.id, role })), skipDuplicates: true });
+        if (removed.length)
+          await transaction.userRoleAssignment.deleteMany({
+            where: { userId: user.id, role: { in: removed } },
+          });
+        if (added.length)
+          await transaction.userRoleAssignment.createMany({
+            data: added.map((role) => ({ userId: user.id, role })),
+            skipDuplicates: true,
+          });
         if (added.length || removed.length) {
-          const parts = [added.length ? `added ${added.join(", ")}` : "", removed.length ? `removed ${removed.join(", ")}` : ""].filter(Boolean).join("; ");
+          const parts = [
+            added.length ? `added ${added.join(", ")}` : "",
+            removed.length ? `removed ${removed.join(", ")}` : "",
+          ]
+            .filter(Boolean)
+            .join("; ");
           await transaction.notification.create({
-            data: { userId: user.id, notificationType: NotificationType.SYSTEM, title: "Your account roles changed", message: `An administrator updated your roles: ${parts}.`, relatedEntityType: "USER", relatedEntityId: user.id },
+            data: {
+              userId: user.id,
+              notificationType: NotificationType.SYSTEM,
+              title: "Your account roles changed",
+              message: `An administrator updated your roles: ${parts}.`,
+              relatedEntityType: "USER",
+              relatedEntityId: user.id,
+            },
           });
         }
-        await recordAudit(transaction, { adminId, action: "USER_ROLES_CHANGED", targetType: "USER", targetId: user.id, summary: `Changed roles of ${user.email}`, metadata: { added, removed } });
-        return transaction.user.findUniqueOrThrow({ where: { id: user.id }, select: userSummarySelect });
+        await recordAudit(transaction, {
+          adminId,
+          action: "USER_ROLES_CHANGED",
+          targetType: "USER",
+          targetId: user.id,
+          summary: `Changed roles of ${user.email}`,
+          metadata: { added, removed },
+        });
+        return transaction.user.findUniqueOrThrow({
+          where: { id: user.id },
+          select: userSummarySelect,
+        });
       });
       return toUserSummary(updated);
     },
@@ -187,50 +390,110 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       // The default queue is real applications only: PENDING profiles with a submission date.
       const where: Prisma.ProviderProfileWhereInput = {
         ...(filters.status ? { verificationStatus: filters.status } : {}),
-        ...(filters.status === ProviderVerificationStatus.PENDING ? { submittedAt: { not: null } } : {}),
+        ...(filters.status === ProviderVerificationStatus.PENDING
+          ? { submittedAt: { not: null } }
+          : {}),
       };
       const [total, providers] = await Promise.all([
         database.providerProfile.count({ where }),
         database.providerProfile.findMany({
           where,
-          include: { user: { select: { id: true, email: true, firstName: true, lastName: true, phone: true, isActive: true } }, _count: { select: { listings: true } } },
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                phone: true,
+                isActive: true,
+              },
+            },
+            _count: { select: { listings: true } },
+          },
           orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
           skip: filters.skip,
           take: filters.limit,
         }),
       ]);
-      return { data: providers.map(({ verificationDocumentKey: _key, ...provider }) => provider), pagination: pagination(filters, total) };
+      return {
+        data: providers.map(({ verificationDocumentKey: _key, ...provider }) => provider),
+        pagination: pagination(filters, total),
+      };
     },
 
-    async decideProvider(adminId: string, providerId: string, decision: { status: ProviderVerificationStatus; notes: string | null }) {
+    async decideProvider(
+      adminId: string,
+      providerId: string,
+      decision: { status: ProviderVerificationStatus; notes: string | null },
+    ) {
       if (!isUuid(providerId)) notFound("PROVIDER");
       const result = await database.$transaction(async (transaction) => {
-        const provider = await transaction.providerProfile.findUnique({ where: { id: providerId } });
+        const provider = await transaction.providerProfile.findUnique({
+          where: { id: providerId },
+        });
         if (!provider) notFound("PROVIDER");
         const verified = decision.status === ProviderVerificationStatus.VERIFIED;
         const saved = await transaction.providerProfile.update({
           where: { id: provider.id },
-          data: { verificationStatus: decision.status, verificationNotes: decision.notes, verifiedAt: verified ? new Date() : null, reviewedAt: new Date() },
-          include: { user: { select: { id: true, email: true, firstName: true, lastName: true, phone: true, isActive: true } }, _count: { select: { listings: true } } },
+          data: {
+            verificationStatus: decision.status,
+            verificationNotes: decision.notes,
+            verifiedAt: verified ? new Date() : null,
+            reviewedAt: new Date(),
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                phone: true,
+                isActive: true,
+              },
+            },
+            _count: { select: { listings: true } },
+          },
         });
         // Provider endpoints need both a VERIFIED profile and the PROVIDER role.
-        if (verified) await transaction.userRoleAssignment.createMany({ data: [{ userId: provider.userId, role: UserRole.PROVIDER }], skipDuplicates: true });
-        const title = verified ? "You are now a verified provider" : decision.status === ProviderVerificationStatus.REJECTED ? "Provider verification was not approved" : "Provider verification is pending again";
+        if (verified)
+          await transaction.userRoleAssignment.createMany({
+            data: [{ userId: provider.userId, role: UserRole.PROVIDER }],
+            skipDuplicates: true,
+          });
+        const title = verified
+          ? "You are now a verified provider"
+          : decision.status === ProviderVerificationStatus.REJECTED
+            ? "Provider verification was not approved"
+            : "Provider verification is pending again";
         await transaction.notification.create({
           data: {
             userId: provider.userId,
             notificationType: NotificationType.SYSTEM,
             title,
-            message: decision.notes ? `${title}. Note from the admin: ${decision.notes}` : `${title}.`,
+            message: decision.notes
+              ? `${title}. Note from the admin: ${decision.notes}`
+              : `${title}.`,
             relatedEntityType: "PROVIDER_PROFILE",
             relatedEntityId: provider.id,
           },
         });
-        const action: AuditAction = verified ? "HOST_APPROVED" : decision.status === ProviderVerificationStatus.REJECTED ? "HOST_REJECTED" : "HOST_RESET_PENDING";
+        const action: AuditAction = verified
+          ? "HOST_APPROVED"
+          : decision.status === ProviderVerificationStatus.REJECTED
+            ? "HOST_REJECTED"
+            : "HOST_RESET_PENDING";
         await recordAudit(transaction, {
-          adminId, action, targetType: "PROVIDER_PROFILE", targetId: provider.id,
+          adminId,
+          action,
+          targetType: "PROVIDER_PROFILE",
+          targetId: provider.id,
           summary: `${verified ? "Approved" : decision.status === ProviderVerificationStatus.REJECTED ? "Rejected" : "Reset to pending"} host application of ${saved.user.email}`,
-          metadata: { status: { from: provider.verificationStatus, to: decision.status }, ...(decision.notes ? { notes: decision.notes } : {}) },
+          metadata: {
+            status: { from: provider.verificationStatus, to: decision.status },
+            ...(decision.notes ? { notes: decision.notes } : {}),
+          },
         });
         const { verificationDocumentKey: _key, ...safe } = saved;
         return safe;
@@ -238,23 +501,50 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       return result;
     },
 
-    async listListings(filters: { status?: ListingStatus; type?: Prisma.ListingWhereInput["listingType"]; q?: string } & Page) {
+    async listListings(
+      filters: {
+        status?: ListingStatus;
+        type?: Prisma.ListingWhereInput["listingType"];
+        q?: string;
+      } & Page,
+    ) {
       const where: Prisma.ListingWhereInput = {
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.type ? { listingType: filters.type } : {}),
-        ...(filters.q ? { OR: [
-          { title: { contains: filters.q, mode: "insensitive" } },
-          { city: { contains: filters.q, mode: "insensitive" } },
-          { area: { contains: filters.q, mode: "insensitive" } },
-        ] } : {}),
+        ...(filters.q
+          ? {
+              OR: [
+                { title: { contains: filters.q, mode: "insensitive" } },
+                { city: { contains: filters.q, mode: "insensitive" } },
+                { area: { contains: filters.q, mode: "insensitive" } },
+              ],
+            }
+          : {}),
       };
       const [total, listings] = await Promise.all([
         database.listing.count({ where }),
         database.listing.findMany({
           where,
           select: {
-            id: true, title: true, listingType: true, propertyType: true, status: true, city: true, area: true, price: true, currency: true, createdAt: true, updatedAt: true,
-            provider: { select: { id: true, businessName: true, verificationStatus: true, user: { select: { id: true, firstName: true, lastName: true, email: true } } } },
+            id: true,
+            title: true,
+            listingType: true,
+            propertyType: true,
+            status: true,
+            city: true,
+            area: true,
+            price: true,
+            currency: true,
+            createdAt: true,
+            updatedAt: true,
+            provider: {
+              select: {
+                id: true,
+                businessName: true,
+                verificationStatus: true,
+                user: { select: { id: true, firstName: true, lastName: true, email: true } },
+              },
+            },
             _count: { select: { media: true } },
           },
           orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
@@ -262,17 +552,30 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
           take: filters.limit,
         }),
       ]);
-      return { data: listings.map((listing) => ({ ...listing, price: Number(listing.price.toString()) })), pagination: pagination(filters, total) };
+      return {
+        data: listings.map((listing) => ({ ...listing, price: Number(listing.price.toString()) })),
+        pagination: pagination(filters, total),
+      };
     },
 
     async getListing(listingId: string) {
       if (!isUuid(listingId)) notFound("LISTING");
-      const listing = await database.listing.findUnique({ where: { id: listingId }, include: listingInclude });
+      const listing = await database.listing.findUnique({
+        where: { id: listingId },
+        include: listingInclude,
+      });
       if (!listing) notFound("LISTING");
       const [provider, history] = await Promise.all([
         database.providerProfile.findUnique({
           where: { id: listing.providerId },
-          select: { id: true, businessName: true, verificationStatus: true, user: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } } },
+          select: {
+            id: true,
+            businessName: true,
+            verificationStatus: true,
+            user: {
+              select: { id: true, firstName: true, lastName: true, email: true, phone: true },
+            },
+          },
         }),
         database.moderationRecord.findMany({
           where: { listingId },
@@ -283,10 +586,17 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       return { listing: await presentListing(listing, true), provider, history };
     },
 
-    async decideListing(adminId: string, listingId: string, decision: { decision: ModerationDecision; reason: string | null }) {
+    async decideListing(
+      adminId: string,
+      listingId: string,
+      decision: { decision: ModerationDecision; reason: string | null },
+    ) {
       if (!isUuid(listingId)) notFound("LISTING");
       const result = await database.$transaction(async (transaction) => {
-        const listing = await transaction.listing.findUnique({ where: { id: listingId }, include: { provider: { select: { userId: true } } } });
+        const listing = await transaction.listing.findUnique({
+          where: { id: listingId },
+          include: { provider: { select: { userId: true } } },
+        });
         if (!listing) notFound("LISTING");
         const status = DECISION_STATUS[decision.decision];
         const now = new Date();
@@ -294,47 +604,102 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
           where: { id: listing.id },
           data: {
             status,
-            ...(status === ListingStatus.PUBLISHED ? { publishedAt: listing.publishedAt ?? now, archivedAt: null } : {}),
+            ...(status === ListingStatus.PUBLISHED
+              ? { publishedAt: listing.publishedAt ?? now, archivedAt: null }
+              : {}),
           },
         });
-        const record = await transaction.moderationRecord.create({ data: { listingId: listing.id, adminId, decision: decision.decision, reason: decision.reason } });
-        const title = decision.decision === ModerationDecision.APPROVED
-          ? `"${listing.title}" is now live`
-          : decision.decision === ModerationDecision.REJECTED ? `"${listing.title}" was not approved` : `"${listing.title}" needs another review`;
+        const record = await transaction.moderationRecord.create({
+          data: {
+            listingId: listing.id,
+            adminId,
+            decision: decision.decision,
+            reason: decision.reason,
+          },
+        });
+        const title =
+          decision.decision === ModerationDecision.APPROVED
+            ? `"${listing.title}" is now live`
+            : decision.decision === ModerationDecision.REJECTED
+              ? `"${listing.title}" was not approved`
+              : `"${listing.title}" needs another review`;
         await transaction.notification.create({
           data: {
             userId: listing.provider.userId,
             notificationType: NotificationType.LISTING,
             title: title.slice(0, 191),
-            message: decision.reason ? `Reason from the admin: ${decision.reason}` : "An administrator approved your listing. It now appears in search and on the map.",
+            message: decision.reason
+              ? `Reason from the admin: ${decision.reason}`
+              : "An administrator approved your listing. It now appears in search and on the map.",
             relatedEntityType: "LISTING",
             relatedEntityId: listing.id,
           },
         });
-        const action: AuditAction = decision.decision === ModerationDecision.APPROVED ? "LISTING_APPROVED" : decision.decision === ModerationDecision.REJECTED ? "LISTING_REJECTED" : "LISTING_FLAGGED";
+        const action: AuditAction =
+          decision.decision === ModerationDecision.APPROVED
+            ? "LISTING_APPROVED"
+            : decision.decision === ModerationDecision.REJECTED
+              ? "LISTING_REJECTED"
+              : "LISTING_FLAGGED";
         await recordAudit(transaction, {
-          adminId, action, targetType: "LISTING", targetId: listing.id, summary: `${decision.decision === ModerationDecision.APPROVED ? "Approved" : decision.decision === ModerationDecision.REJECTED ? "Rejected" : "Flagged"} listing "${listing.title}"`,
-          metadata: { status: { from: listing.status, to: status }, ...(decision.reason ? { reason: decision.reason } : {}) },
+          adminId,
+          action,
+          targetType: "LISTING",
+          targetId: listing.id,
+          summary: `${decision.decision === ModerationDecision.APPROVED ? "Approved" : decision.decision === ModerationDecision.REJECTED ? "Rejected" : "Flagged"} listing "${listing.title}"`,
+          metadata: {
+            status: { from: listing.status, to: status },
+            ...(decision.reason ? { reason: decision.reason } : {}),
+          },
         });
         return { listingId: listing.id, status, record };
       });
       return result;
     },
 
-    async sendNotification(adminId: string, input: { title: string; message: string; audience?: Audience; userIds?: string[] }) {
-      const roleFor: Record<Exclude<Audience, "ALL">, UserRole> = { CUSTOMERS: UserRole.CUSTOMER, PROVIDERS: UserRole.PROVIDER, ADMINS: UserRole.ADMIN };
+    async sendNotification(
+      adminId: string,
+      input: { title: string; message: string; audience?: Audience; userIds?: string[] },
+    ) {
+      const roleFor: Record<Exclude<Audience, "ALL">, UserRole> = {
+        CUSTOMERS: UserRole.CUSTOMER,
+        PROVIDERS: UserRole.PROVIDER,
+        ADMINS: UserRole.ADMIN,
+      };
       const where: Prisma.UserWhereInput = input.userIds
         ? { id: { in: input.userIds }, isActive: true }
-        : { isActive: true, ...(input.audience && input.audience !== "ALL" ? { roles: { some: { role: roleFor[input.audience] } } } : {}) };
+        : {
+            isActive: true,
+            ...(input.audience && input.audience !== "ALL"
+              ? { roles: { some: { role: roleFor[input.audience] } } }
+              : {}),
+          };
       return database.$transaction(async (transaction) => {
         const recipients = await transaction.user.findMany({ where, select: { id: true } });
-        if (!recipients.length) throw new ListingServiceError(422, "NO_RECIPIENTS", "No active users match these recipients.");
+        if (!recipients.length)
+          throw new ListingServiceError(
+            422,
+            "NO_RECIPIENTS",
+            "No active users match these recipients.",
+          );
         const { count } = await transaction.notification.createMany({
-          data: recipients.map(({ id }) => ({ userId: id, title: input.title, message: input.message, notificationType: NotificationType.SYSTEM })),
+          data: recipients.map(({ id }) => ({
+            userId: id,
+            title: input.title,
+            message: input.message,
+            notificationType: NotificationType.SYSTEM,
+          })),
         });
         await recordAudit(transaction, {
-          adminId, action: "NOTIFICATION_SENT", targetType: "NOTIFICATION", summary: `Sent "${input.title}" to ${count} user(s)`,
-          metadata: { title: input.title, recipients: count, ...(input.audience ? { audience: input.audience } : {}) },
+          adminId,
+          action: "NOTIFICATION_SENT",
+          targetType: "NOTIFICATION",
+          summary: `Sent "${input.title}" to ${count} user(s)`,
+          metadata: {
+            title: input.title,
+            recipients: count,
+            ...(input.audience ? { audience: input.audience } : {}),
+          },
         });
         return { sent: count };
       });
@@ -345,13 +710,29 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
       if (!isUuid(providerId)) notFound("PROVIDER");
       const provider = await database.providerProfile.findUnique({
         where: { id: providerId },
-        include: { user: { select: { id: true, email: true, firstName: true, lastName: true, phone: true, isActive: true } }, _count: { select: { listings: true } } },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              phone: true,
+              isActive: true,
+            },
+          },
+          _count: { select: { listings: true } },
+        },
       });
       if (!provider) notFound("PROVIDER");
       const { verificationDocumentKey, ...safe } = provider;
       let documentUrl: string | null = null;
       if (verificationDocumentKey && storage.isConfigured()) {
-        try { documentUrl = await storage.createPresignedDownloadUrl(verificationDocumentKey, 300); } catch { documentUrl = null; }
+        try {
+          documentUrl = await storage.createPresignedDownloadUrl(verificationDocumentKey, 300);
+        } catch {
+          documentUrl = null;
+        }
       }
       return { ...safe, hasDocument: Boolean(verificationDocumentKey), documentUrl };
     },
@@ -361,13 +742,25 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
         ...(filters.adminId ? { adminId: filters.adminId } : {}),
         ...(filters.action ? { action: filters.action } : {}),
         ...(filters.targetType ? { targetType: filters.targetType } : {}),
-        ...(filters.from || filters.to ? { createdAt: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } } : {}),
+        ...(filters.from || filters.to
+          ? {
+              createdAt: {
+                ...(filters.from ? { gte: filters.from } : {}),
+                ...(filters.to ? { lte: filters.to } : {}),
+              },
+            }
+          : {}),
       };
       const [total, entries] = await Promise.all([
         database.adminAuditLog.count({ where }),
         database.adminAuditLog.findMany({
-          where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: filters.skip, take: filters.limit,
-          include: { admin: { select: { id: true, firstName: true, lastName: true, email: true } } },
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: filters.skip,
+          take: filters.limit,
+          include: {
+            admin: { select: { id: true, firstName: true, lastName: true, email: true } },
+          },
         }),
       ]);
       return { data: entries, pagination: pagination(filters, total) };
@@ -380,7 +773,10 @@ export function createAdminService(database: PrismaClient = prisma, storage: Med
           orderBy: { createdAt: "desc" },
           skip: page.skip,
           take: page.limit,
-          include: { listing: { select: { id: true, title: true, status: true } }, admin: { select: { id: true, firstName: true, lastName: true } } },
+          include: {
+            listing: { select: { id: true, title: true, status: true } },
+            admin: { select: { id: true, firstName: true, lastName: true } },
+          },
         }),
       ]);
       return { data: records, pagination: pagination(page, total) };

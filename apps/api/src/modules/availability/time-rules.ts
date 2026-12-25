@@ -23,7 +23,9 @@ export function isWithinAvailabilityRules(startAt: Date, endAt: Date, rules: Rul
   let cursor = startAt;
   while (cursor < endAt) {
     const key = dateKeyOf(cursor);
-    const nextMidnight = new Date(Date.parse(`${key}T00:00:00.000Z`) - 6 * 60 * 60 * 1000 + 86_400_000);
+    const nextMidnight = new Date(
+      Date.parse(`${key}T00:00:00.000Z`) - 6 * 60 * 60 * 1000 + 86_400_000,
+    );
     const segmentEnd = endAt < nextMidnight ? endAt : nextMidnight;
     const from = minutesOf(cursor);
     const to = segmentEnd.getTime() === nextMidnight.getTime() ? 1440 : minutesOf(segmentEnd);

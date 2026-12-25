@@ -12,7 +12,8 @@ export function listingFacts(listing: Listing): Fact[] {
   if (long) {
     if (long.bedrooms !== null) facts.push({ icon: "bed", text: `${long.bedrooms} bd` });
     if (long.bathrooms !== null) facts.push({ icon: "bath", text: `${long.bathrooms} ba` });
-    if (long.floorAreaSqft !== null) facts.push({ icon: "area", text: `${long.floorAreaSqft.toLocaleString("en-US")} sqft` });
+    if (long.floorAreaSqft !== null)
+      facts.push({ icon: "area", text: `${long.floorAreaSqft.toLocaleString("en-US")} sqft` });
   }
   if (short) {
     facts.push({ icon: "users", text: `${short.capacity}` });
@@ -28,5 +29,14 @@ export function listingFacts(listing: Listing): Fact[] {
 export function ListingCardFacts({ listing }: { listing: Listing }) {
   const facts = listingFacts(listing);
   if (facts.length === 0) return null;
-  return <ul className="card-facts">{facts.map((fact) => <li key={fact.icon}><Icon name={fact.icon} size={15} />{fact.text}</li>)}</ul>;
+  return (
+    <ul className="card-facts">
+      {facts.map((fact) => (
+        <li key={fact.icon}>
+          <Icon name={fact.icon} size={15} />
+          {fact.text}
+        </li>
+      ))}
+    </ul>
+  );
 }

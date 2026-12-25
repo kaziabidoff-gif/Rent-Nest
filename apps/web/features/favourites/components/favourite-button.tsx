@@ -8,7 +8,13 @@ import { useFavourites } from "./favourites-provider";
  * Heart toggle for a listing. `icon` is the round overlay used on cards; `labelled` adds text for
  * the detail page. Signed-out visitors are sent to sign in and returned to the current page.
  */
-export function FavouriteButton({ listing, variant = "icon" }: { listing: Listing; variant?: "icon" | "labelled" }) {
+export function FavouriteButton({
+  listing,
+  variant = "icon",
+}: {
+  listing: Listing;
+  variant?: "icon" | "labelled";
+}) {
   const { authLoaded, isSignedIn, isSaved, isPending, toggle, state } = useFavourites();
   const router = useRouter();
   const pathname = usePathname();
@@ -16,7 +22,9 @@ export function FavouriteButton({ listing, variant = "icon" }: { listing: Listin
   const saved = isSignedIn && isSaved(listing.id);
   // Disabled while Clerk is still loading (sign-in state unknown) and, when signed in, while favourites load or a change is in flight.
   const busy = !authLoaded || (isSignedIn && (state !== "ready" || isPending(listing.id)));
-  const label = saved ? `Remove “${listing.title}” from favourites` : `Save “${listing.title}” to favourites`;
+  const label = saved
+    ? `Remove “${listing.title}” from favourites`
+    : `Save “${listing.title}” to favourites`;
 
   function onClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault();

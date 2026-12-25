@@ -1,16 +1,45 @@
 // Feature 4: Notifications, Calendar & Reminders (Maisha)
-import { BookingStatus, NotificationType, RentalAgreementStatus, VisitStatus, type PrismaClient, type Reminder } from "@prisma/client";
-import { addMonths, dateKeyOf, datesOfMonth, instantFor, monthKeyOf } from "../availability/dhaka-time";
+import {
+  BookingStatus,
+  NotificationType,
+  RentalAgreementStatus,
+  VisitStatus,
+  type PrismaClient,
+  type Reminder,
+} from "@prisma/client";
+import {
+  addMonths,
+  dateKeyOf,
+  datesOfMonth,
+  instantFor,
+  monthKeyOf,
+} from "../availability/dhaka-time";
 import { createNotificationsService } from "../notifications/service";
 import { emailNotConfigured, Feature4Error, isMissingTable } from "./feature4-notifications.errors";
-import { createResendMailer, formatReminderEmail, type EmailKind, type Mailer } from "./feature4-notifications.resend";
-import { parseCreateReminder, parseReminderId, type ReminderTypeName } from "./feature4-notifications.validation";
+import {
+  createResendMailer,
+  formatReminderEmail,
+  type EmailKind,
+  type Mailer,
+} from "./feature4-notifications.resend";
+import {
+  parseCreateReminder,
+  parseReminderId,
+  type ReminderTypeName,
+} from "./feature4-notifications.validation";
 
 export type Feature4User = { id: string; email: string; firstName: string };
 export type EmailOutcome = { status: "off" | "sent" | "failed"; code?: string; message?: string };
 export type ScheduleItem = {
-  id: string; type: Exclude<ReminderTypeName, "CUSTOM">; title: string; at: Date; allDay: boolean;
-  status: string; viewer: "customer" | "host"; amount?: string; currency?: string;
+  id: string;
+  type: Exclude<ReminderTypeName, "CUSTOM">;
+  title: string;
+  at: Date;
+  allDay: boolean;
+  status: string;
+  viewer: "customer" | "host";
+  amount?: string;
+  currency?: string;
 };
 
 const MAX_ACTIVE_REMINDERS = 100;
@@ -21,14 +50,24 @@ const MAX_EMAIL_ATTEMPTS = 3;
 const EMAIL_WINDOW_MS = 86_400_000;
 
 const serialize = (row: Reminder) => ({
-  id: row.id, type: row.reminderType, title: row.title, notes: row.notes, remindAt: row.remindAt,
-  emailEnabled: row.emailEnabled, notifiedAt: row.notifiedAt, emailedAt: row.emailedAt, createdAt: row.createdAt,
+  id: row.id,
+  type: row.reminderType,
+  title: row.title,
+  notes: row.notes,
+  remindAt: row.remindAt,
+  emailEnabled: row.emailEnabled,
+  notifiedAt: row.notifiedAt,
+  emailedAt: row.emailedAt,
+  createdAt: row.createdAt,
 });
 
 type Lease = { startDate: Date; endDate: Date | null; rentDueDay: number };
 
 /** Next rent date as a Dhaka date key (today counts), or null when the lease has no more due dates. */
-export function nextRentDue({ startDate, endDate, rentDueDay }: Lease, now = new Date()): string | null {
+export function nextRentDue(
+  { startDate, endDate, rentDueDay }: Lease,
+  now = new Date(),
+): string | null {
   // DATE columns arrive as midnight UTC, so the UTC date is the stored date.
   const start = startDate.toISOString().slice(0, 10);
   const end = endDate?.toISOString().slice(0, 10);
@@ -43,38 +82,128 @@ export function nextRentDue({ startDate, endDate, rentDueDay }: Lease, now = new
   return null;
 }
 
-export function createFeature4Service({ db, mailer = createResendMailer(), clock = () => new Date() }: { db: PrismaClient; mailer?: Mailer; clock?: () => Date }) {
+export function createFeature4Service({
+  db,
+  mailer = createResendMailer(),
+  clock = () => new Date(),
+}: {
+  db: PrismaClient;
+  mailer?: Mailer;
+  clock?: () => Date;
+}) {
   const notifications = createNotificationsService(db);
 
-  const sendEmail = (reminder: Reminder, user: { email: string; firstName: string }, kind: EmailKind, idempotencyKey?: string) =>
-    mailer.send({ to: user.email, ...formatReminderEmail({ ...reminder, type: reminder.reminderType }, kind, user.firstName), idempotencyKey });
+  const sendEmail = (
+    reminder: Reminder,
+    user: { email: string; firstName: string },
+    kind: EmailKind,
+    idempotencyKey?: string,
+  ) =>
+    mailer.send({
+      to: user.email,
+      ...formatReminderEmail({ ...reminder, type: reminder.reminderType }, kind, user.firstName),
+      idempotencyKey,
+    });
 
   /** Upcoming visits, bookings and rent dates, read live from the records other features own. Nothing is written. */
   async function schedule(userId: string, now: Date): Promise<ScheduleItem[]> {
-    const viewer = (customerId: string) => (customerId === userId ? "customer" as const : "host" as const);
+    const viewer = (customerId: string) =>
+      customerId === userId ? ("customer" as const) : ("host" as const);
     const [visits, bookings, agreements] = await Promise.all([
       db.propertyVisit.findMany({
-        where: { OR: [{ customerId: userId }, { providerId: userId }], scheduledAt: { gte: now }, status: { in: [VisitStatus.REQUESTED, VisitStatus.APPROVED, VisitStatus.RESCHEDULE_REQUESTED, VisitStatus.RESCHEDULE_PROPOSED] } },
-        select: { id: true, customerId: true, scheduledAt: true, status: true, inquiry: { select: { listing: { select: { title: true } } } } },
-        orderBy: { scheduledAt: "asc" }, take: BATCH,
+        where: {
+          OR: [{ customerId: userId }, { providerId: userId }],
+          scheduledAt: { gte: now },
+          status: {
+            in: [
+              VisitStatus.REQUESTED,
+              VisitStatus.APPROVED,
+              VisitStatus.RESCHEDULE_REQUESTED,
+              VisitStatus.RESCHEDULE_PROPOSED,
+            ],
+          },
+        },
+        select: {
+          id: true,
+          customerId: true,
+          scheduledAt: true,
+          status: true,
+          inquiry: { select: { listing: { select: { title: true } } } },
+        },
+        orderBy: { scheduledAt: "asc" },
+        take: BATCH,
       }),
       db.booking.findMany({
-        where: { OR: [{ customerId: userId }, { listing: { provider: { userId } } }], startAt: { gte: now }, status: { in: [BookingStatus.PENDING_PROVIDER, BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED] } },
-        select: { id: true, customerId: true, startAt: true, status: true, listing: { select: { title: true } } },
-        orderBy: { startAt: "asc" }, take: BATCH,
+        where: {
+          OR: [{ customerId: userId }, { listing: { provider: { userId } } }],
+          startAt: { gte: now },
+          status: {
+            in: [
+              BookingStatus.PENDING_PROVIDER,
+              BookingStatus.AWAITING_PAYMENT,
+              BookingStatus.CONFIRMED,
+            ],
+          },
+        },
+        select: {
+          id: true,
+          customerId: true,
+          startAt: true,
+          status: true,
+          listing: { select: { title: true } },
+        },
+        orderBy: { startAt: "asc" },
+        take: BATCH,
       }),
       db.rentalAgreement.findMany({
         where: { tenantId: userId, status: RentalAgreementStatus.ACTIVE },
-        select: { id: true, startDate: true, endDate: true, rentDueDay: true, monthlyRent: true, currency: true, listing: { select: { title: true } } },
+        select: {
+          id: true,
+          startDate: true,
+          endDate: true,
+          rentDueDay: true,
+          monthlyRent: true,
+          currency: true,
+          listing: { select: { title: true } },
+        },
         take: BATCH,
       }),
     ]);
     const items: ScheduleItem[] = [];
-    for (const visit of visits) items.push({ id: visit.id, type: "VISIT", title: visit.inquiry.listing.title, at: visit.scheduledAt, allDay: false, status: visit.status, viewer: viewer(visit.customerId) });
-    for (const booking of bookings) items.push({ id: booking.id, type: "BOOKING", title: booking.listing.title, at: booking.startAt, allDay: false, status: booking.status, viewer: viewer(booking.customerId) });
+    for (const visit of visits)
+      items.push({
+        id: visit.id,
+        type: "VISIT",
+        title: visit.inquiry.listing.title,
+        at: visit.scheduledAt,
+        allDay: false,
+        status: visit.status,
+        viewer: viewer(visit.customerId),
+      });
+    for (const booking of bookings)
+      items.push({
+        id: booking.id,
+        type: "BOOKING",
+        title: booking.listing.title,
+        at: booking.startAt,
+        allDay: false,
+        status: booking.status,
+        viewer: viewer(booking.customerId),
+      });
     for (const agreement of agreements) {
       const due = nextRentDue(agreement, now);
-      if (due) items.push({ id: agreement.id, type: "RENT_DUE", title: agreement.listing.title, at: instantFor(due), allDay: true, status: "DUE", viewer: "customer", amount: agreement.monthlyRent.toString(), currency: agreement.currency });
+      if (due)
+        items.push({
+          id: agreement.id,
+          type: "RENT_DUE",
+          title: agreement.listing.title,
+          at: instantFor(due),
+          allDay: true,
+          status: "DUE",
+          viewer: "customer",
+          amount: agreement.monthlyRent.toString(),
+          currency: agreement.currency,
+        });
     }
     return items.sort((a, b) => a.at.getTime() - b.at.getTime());
   }
@@ -87,10 +216,18 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
     async listReminders(user: Feature4User) {
       const now = clock();
       const [rows, upcoming] = await Promise.all([
-        db.reminder.findMany({ where: { userId: user.id, remindAt: { gte: new Date(now.getTime() - KEEP_PAST_MS) } }, orderBy: [{ remindAt: "desc" }, { id: "asc" }], take: 2 * MAX_ACTIVE_REMINDERS }),
+        db.reminder.findMany({
+          where: { userId: user.id, remindAt: { gte: new Date(now.getTime() - KEEP_PAST_MS) } },
+          orderBy: [{ remindAt: "desc" }, { id: "asc" }],
+          take: 2 * MAX_ACTIVE_REMINDERS,
+        }),
         schedule(user.id, now),
       ]);
-      return { reminders: rows.reverse().map(serialize), upcoming, email: { address: user.email, configured: mailer.configured() } };
+      return {
+        reminders: rows.reverse().map(serialize),
+        upcoming,
+        email: { address: user.email, configured: mailer.configured() },
+      };
     },
 
     /** The reminder is saved first, so an email problem never loses it. */
@@ -98,17 +235,36 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
       const now = clock();
       const input = parseCreateReminder(body, user.email, now);
       const active = await db.reminder.count({ where: { userId: user.id, remindAt: { gt: now } } });
-      if (active >= MAX_ACTIVE_REMINDERS) throw new Feature4Error(409, "REMINDER_LIMIT_REACHED", `You can have at most ${MAX_ACTIVE_REMINDERS} upcoming reminders.`);
-      const reminder = await db.reminder.create({ data: { userId: user.id, reminderType: input.type, title: input.title, notes: input.notes, remindAt: input.remindAt, emailEnabled: input.emailEnabled } });
+      if (active >= MAX_ACTIVE_REMINDERS)
+        throw new Feature4Error(
+          409,
+          "REMINDER_LIMIT_REACHED",
+          `You can have at most ${MAX_ACTIVE_REMINDERS} upcoming reminders.`,
+        );
+      const reminder = await db.reminder.create({
+        data: {
+          userId: user.id,
+          reminderType: input.type,
+          title: input.title,
+          notes: input.notes,
+          remindAt: input.remindAt,
+          emailEnabled: input.emailEnabled,
+        },
+      });
       let email: EmailOutcome = { status: "off" };
       if (input.emailEnabled) {
         try {
           await sendEmail(reminder, user, "created", `reminder-created-${reminder.id}`);
           email = { status: "sent" };
         } catch (error) {
-          email = error instanceof Feature4Error
-            ? { status: "failed", code: error.code, message: error.message }
-            : { status: "failed", code: "EMAIL_SEND_FAILED", message: "The email could not be sent. Please try again." };
+          email =
+            error instanceof Feature4Error
+              ? { status: "failed", code: error.code, message: error.message }
+              : {
+                  status: "failed",
+                  code: "EMAIL_SEND_FAILED",
+                  message: "The email could not be sent. Please try again.",
+                };
         }
       }
       return { reminder: serialize(reminder), email };
@@ -122,7 +278,9 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
     },
 
     async sendTestEmail(user: Feature4User, rawId: unknown) {
-      const reminder = await db.reminder.findFirst({ where: { id: parseReminderId(rawId), userId: user.id } });
+      const reminder = await db.reminder.findFirst({
+        where: { id: parseReminderId(rawId), userId: user.id },
+      });
       if (!reminder) throw new Feature4Error(404, "REMINDER_NOT_FOUND", "Reminder not found.");
       if (!mailer.configured()) throw emailNotConfigured();
       const { id } = await sendEmail(reminder, user, "test");
@@ -138,11 +296,28 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
       let notified = 0;
       let emailed = 0;
 
-      const due = await db.reminder.findMany({ where: { notifiedAt: null, remindAt: { lte: now } }, orderBy: { remindAt: "asc" }, take: BATCH });
+      const due = await db.reminder.findMany({
+        where: { notifiedAt: null, remindAt: { lte: now } },
+        orderBy: { remindAt: "asc" },
+        take: BATCH,
+      });
       for (const reminder of due) {
         notified += await db.$transaction(async (tx) => {
-          const { count } = await tx.reminder.updateMany({ where: { id: reminder.id, notifiedAt: null }, data: { notifiedAt: now } });
-          if (count) await tx.notification.create({ data: { userId: reminder.userId, title: `Reminder: ${reminder.title}`, message: reminder.notes ?? "This is the reminder you asked for.", notificationType: NotificationType.REMINDER, relatedEntityType: "REMINDER", relatedEntityId: reminder.id } });
+          const { count } = await tx.reminder.updateMany({
+            where: { id: reminder.id, notifiedAt: null },
+            data: { notifiedAt: now },
+          });
+          if (count)
+            await tx.notification.create({
+              data: {
+                userId: reminder.userId,
+                title: `Reminder: ${reminder.title}`,
+                message: reminder.notes ?? "This is the reminder you asked for.",
+                notificationType: NotificationType.REMINDER,
+                relatedEntityType: "REMINDER",
+                relatedEntityId: reminder.id,
+              },
+            });
           return count;
         });
       }
@@ -150,13 +325,25 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
       // A server without a Resend key leaves the emails for one that has it.
       if (!mailer.configured()) return { notified, emailed };
       const pending = await db.reminder.findMany({
-        where: { emailEnabled: true, emailedAt: null, emailAttempts: { lt: MAX_EMAIL_ATTEMPTS }, remindAt: { lte: now, gte: new Date(now.getTime() - EMAIL_WINDOW_MS) } },
-        orderBy: { remindAt: "asc" }, take: BATCH,
+        where: {
+          emailEnabled: true,
+          emailedAt: null,
+          emailAttempts: { lt: MAX_EMAIL_ATTEMPTS },
+          remindAt: { lte: now, gte: new Date(now.getTime() - EMAIL_WINDOW_MS) },
+        },
+        orderBy: { remindAt: "asc" },
+        take: BATCH,
       });
       if (!pending.length) return { notified, emailed };
-      const users = await db.user.findMany({ where: { id: { in: pending.map(({ userId }) => userId) } }, select: { id: true, email: true, firstName: true, isActive: true } });
+      const users = await db.user.findMany({
+        where: { id: { in: pending.map(({ userId }) => userId) } },
+        select: { id: true, email: true, firstName: true, isActive: true },
+      });
       for (const reminder of pending) {
-        const { count } = await db.reminder.updateMany({ where: { id: reminder.id, emailedAt: null, emailAttempts: reminder.emailAttempts }, data: { emailedAt: now, emailAttempts: { increment: 1 } } });
+        const { count } = await db.reminder.updateMany({
+          where: { id: reminder.id, emailedAt: null, emailAttempts: reminder.emailAttempts },
+          data: { emailedAt: now, emailAttempts: { increment: 1 } },
+        });
         const user = users.find(({ id }) => id === reminder.userId);
         if (!count || !user?.isActive) continue;
         try {
@@ -175,7 +362,10 @@ export function createFeature4Service({ db, mailer = createResendMailer(), clock
 export type Feature4Service = ReturnType<typeof createFeature4Service>;
 
 /** Checks for due reminders every minute. It never throws, and stops itself if the reminders table does not exist. */
-export function startReminderScheduler(service: Pick<Feature4Service, "processDueReminders">, intervalMs = 60_000) {
+export function startReminderScheduler(
+  service: Pick<Feature4Service, "processDueReminders">,
+  intervalMs = 60_000,
+) {
   let running = false;
   const timer = setInterval(async () => {
     if (running) return;
@@ -185,9 +375,14 @@ export function startReminderScheduler(service: Pick<Feature4Service, "processDu
     } catch (error) {
       if (isMissingTable(error)) {
         clearInterval(timer);
-        console.warn("[feature4] Reminders are off: apply the Feature 4 database migration, then restart the API.");
+        console.warn(
+          "[feature4] Reminders are off: apply the Feature 4 database migration, then restart the API.",
+        );
       } else {
-        console.error("[feature4] Reminder check failed:", error instanceof Error ? error.name : "unknown");
+        console.error(
+          "[feature4] Reminder check failed:",
+          error instanceof Error ? error.name : "unknown",
+        );
       }
     } finally {
       running = false;

@@ -42,7 +42,13 @@ router.get("/me", async (req: AuthenticatedRequest, res) => {
   try {
     const user = await getMappedUser(res.locals.clerkUserId as string);
     if (!user) {
-      return res.status(404).json({ success: false, error: { code: "USER_NOT_BOOTSTRAPPED", message: "The application user has not been created." } });
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "USER_NOT_BOOTSTRAPPED",
+          message: "The application user has not been created.",
+        },
+      });
     }
     return res.status(200).json({ success: true, data: user });
   } catch (error) {

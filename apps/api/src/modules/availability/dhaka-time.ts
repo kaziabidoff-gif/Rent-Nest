@@ -26,7 +26,13 @@ export function isDateKey(value: unknown): value is DateKey {
 export function isMonthKey(value: unknown): value is MonthKey {
   if (typeof value !== "string") return false;
   const match = MONTH_PATTERN.exec(value);
-  return !!match && Number(match[1]) >= 1970 && Number(match[1]) <= 2200 && Number(match[2]) >= 1 && Number(match[2]) <= 12;
+  return (
+    !!match &&
+    Number(match[1]) >= 1970 &&
+    Number(match[1]) <= 2200 &&
+    Number(match[2]) >= 1 &&
+    Number(match[2]) <= 12
+  );
 }
 
 function parts(key: DateKey) {

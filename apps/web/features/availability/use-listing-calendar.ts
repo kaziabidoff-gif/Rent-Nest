@@ -26,18 +26,35 @@ export function useListingCalendar(listingId: string, month: MonthKey): Calendar
   const lastNonce = useRef(0);
 
   useEffect(() => {
-    if (lastNonce.current !== nonce) { loaded.current = new Set(); lastNonce.current = nonce; }
-    if (loaded.current.has(month) && loaded.current.has(addMonths(month, 1))) { setStatus("ready"); return; }
+    if (lastNonce.current !== nonce) {
+      loaded.current = new Set();
+      lastNonce.current = nonce;
+    }
+    if (loaded.current.has(month) && loaded.current.has(addMonths(month, 1))) {
+      setStatus("ready");
+      return;
+    }
     const controller = new AbortController();
     setStatus("loading");
-    availabilityApi.calendar(listingId, month, 2, controller.signal)
+    availabilityApi
+      .calendar(listingId, month, 2, controller.signal)
       .then(({ days: fresh, ...rest }) => {
-        loaded.current.add(month); loaded.current.add(addMonths(month, 1));
+        loaded.current.add(month);
+        loaded.current.add(addMonths(month, 1));
         setMeta(rest);
-        setDays((current) => ({ ...(nonce === lastNonce.current && loaded.current.size > 2 ? current : {}), ...Object.fromEntries(fresh.map((day) => [day.date, day])) }));
-        setStatus("ready"); setError("");
+        setDays((current) => ({
+          ...(nonce === lastNonce.current && loaded.current.size > 2 ? current : {}),
+          ...Object.fromEntries(fresh.map((day) => [day.date, day])),
+        }));
+        setStatus("ready");
+        setError("");
       })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) { setStatus("error"); setError(cause instanceof Error ? cause.message : ""); } });
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setStatus("error");
+          setError(cause instanceof Error ? cause.message : "");
+        }
+      });
     return () => controller.abort();
   }, [listingId, month, nonce]);
 

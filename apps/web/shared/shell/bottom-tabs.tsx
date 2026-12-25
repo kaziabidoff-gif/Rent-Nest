@@ -11,7 +11,6 @@ import { useAppUser } from "./use-app-user";
 
 type Tab = { href: string; label: DictKey; icon: IconName };
 
-
 const CUSTOMER_TABS: Tab[] = [
   { href: "/dashboard", label: "nav.home", icon: "home" },
   { href: "/listings", label: "nav.explore", icon: "search" },
@@ -35,12 +34,23 @@ export function BottomTabs() {
   const ref = useSlidingIndicator<HTMLElement>([pathname, isSignedIn]);
   if (modeForPath(pathname) === "host") return null;
   const tabs = isSignedIn ? CUSTOMER_TABS : GUEST_TABS;
-  const current = tabs.filter((tab) => (tab.href === "/" || tab.href === "/dashboard" ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`))).sort((a, b) => b.href.length - a.href.length)[0];
+  const current = tabs
+    .filter((tab) =>
+      tab.href === "/" || tab.href === "/dashboard"
+        ? pathname === tab.href
+        : pathname === tab.href || pathname.startsWith(`${tab.href}/`),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0];
   return (
     <nav ref={ref} className="bottom-tabs glass slide-nav" aria-label={t("nav.mobile")}>
       {tabs.map((tab) => (
-        <Link key={tab.href} href={tab.href} aria-current={current?.href === tab.href ? "page" : undefined}>
-          <Icon name={tab.icon} size={22} /><span>{t(tab.label)}</span>
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={current?.href === tab.href ? "page" : undefined}
+        >
+          <Icon name={tab.icon} size={22} />
+          <span>{t(tab.label)}</span>
         </Link>
       ))}
     </nav>

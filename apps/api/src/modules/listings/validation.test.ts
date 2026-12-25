@@ -3,9 +3,23 @@ import assert from "node:assert/strict";
 import { validateLongTermListingInput } from "./validation";
 
 const validInput = {
-  title: "  Sunny apartment ", description: "A comfortable place", propertyType: "APARTMENT", address: "12 Lake Road", city: "Dhaka", area: "Gulshan",
-  latitude: "23.79251234", longitude: "90.40781234", price: "35000", bedrooms: "2", bathrooms: 1, floorAreaSqft: "950.50", furnished: false,
-  availableFrom: "2026-12-15", floorNumber: "0", minimumLeaseMonths: "6", securityDeposit: "0",
+  title: "  Sunny apartment ",
+  description: "A comfortable place",
+  propertyType: "APARTMENT",
+  address: "12 Lake Road",
+  city: "Dhaka",
+  area: "Gulshan",
+  latitude: "23.79251234",
+  longitude: "90.40781234",
+  price: "35000",
+  bedrooms: "2",
+  bathrooms: 1,
+  floorAreaSqft: "950.50",
+  furnished: false,
+  availableFrom: "2026-12-15",
+  floorNumber: "0",
+  minimumLeaseMonths: "6",
+  securityDeposit: "0",
 };
 
 test("validates and normalizes long-term listing fields", () => {
@@ -23,7 +37,12 @@ test("rejects impossible calendar dates", () => {
 });
 
 test("rejects invalid coordinates, decimal precision, and non-boolean furnished values", () => {
-  const result = validateLongTermListingInput({ ...validInput, latitude: 91, price: "10.999", furnished: "false" });
+  const result = validateLongTermListingInput({
+    ...validInput,
+    latitude: 91,
+    price: "10.999",
+    furnished: "false",
+  });
   assert.ok(result.errors.some(({ field }) => field === "latitude"));
   assert.ok(result.errors.some(({ field }) => field === "price"));
   assert.ok(result.errors.some(({ field }) => field === "furnished"));

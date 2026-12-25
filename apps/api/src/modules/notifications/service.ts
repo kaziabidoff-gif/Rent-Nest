@@ -12,7 +12,16 @@ export function createNotificationsService(database: PrismaClient = prisma) {
       const [notifications, unread] = await Promise.all([
         database.notification.findMany({
           where: { userId },
-          select: { id: true, title: true, message: true, notificationType: true, relatedEntityType: true, relatedEntityId: true, isRead: true, createdAt: true },
+          select: {
+            id: true,
+            title: true,
+            message: true,
+            notificationType: true,
+            relatedEntityType: true,
+            relatedEntityId: true,
+            isRead: true,
+            createdAt: true,
+          },
           orderBy: [{ createdAt: "desc" }, { id: "asc" }],
           take: MAX_NOTIFICATIONS_RETURNED,
         }),
@@ -24,14 +33,21 @@ export function createNotificationsService(database: PrismaClient = prisma) {
     async markRead(userId: string, notificationId: string) {
       // updateMany scoped by userId: another user's notification looks exactly like a missing one.
       const { count } = isUuid(notificationId)
-        ? await database.notification.updateMany({ where: { id: notificationId, userId }, data: { isRead: true } })
+        ? await database.notification.updateMany({
+            where: { id: notificationId, userId },
+            data: { isRead: true },
+          })
         : { count: 0 };
-      if (!count) throw new ListingServiceError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");
+      if (!count)
+        throw new ListingServiceError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");
       return { id: notificationId, isRead: true };
     },
 
     async markAllRead(userId: string) {
-      const { count } = await database.notification.updateMany({ where: { userId, isRead: false }, data: { isRead: true } });
+      const { count } = await database.notification.updateMany({
+        where: { userId, isRead: false },
+        data: { isRead: true },
+      });
       return { updated: count };
     },
   };

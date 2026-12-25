@@ -32,27 +32,54 @@ export function parseWeeklyHours(body: unknown): { data?: WeeklyDay[]; errors: F
   const result: WeeklyDay[] = [];
   days.slice(0, 7).forEach((entry, index) => {
     const field = `days[${index}]`;
-    if (!isRecord(entry) || !Number.isInteger(entry.dayOfWeek) || (entry.dayOfWeek as number) < 0 || (entry.dayOfWeek as number) > 6) {
-      errors.push({ field, message: "dayOfWeek must be a whole number from 0 (Sunday) to 6 (Saturday)." });
+    if (
+      !isRecord(entry) ||
+      !Number.isInteger(entry.dayOfWeek) ||
+      (entry.dayOfWeek as number) < 0 ||
+      (entry.dayOfWeek as number) > 6
+    ) {
+      errors.push({
+        field,
+        message: "dayOfWeek must be a whole number from 0 (Sunday) to 6 (Saturday).",
+      });
       return;
     }
     const dayOfWeek = entry.dayOfWeek as number;
     if (seen.has(dayOfWeek)) errors.push({ field, message: "Each day can appear only once." });
     seen.add(dayOfWeek);
     const rawWindows = Array.isArray(entry.windows) ? entry.windows : null;
-    if (!rawWindows) { errors.push({ field: `${field}.windows`, message: "windows must be an array." }); return; }
-    if (rawWindows.length > MAX_WINDOWS_PER_DAY) { errors.push({ field: `${field}.windows`, message: `Use at most ${MAX_WINDOWS_PER_DAY} time ranges per day.` }); return; }
+    if (!rawWindows) {
+      errors.push({ field: `${field}.windows`, message: "windows must be an array." });
+      return;
+    }
+    if (rawWindows.length > MAX_WINDOWS_PER_DAY) {
+      errors.push({
+        field: `${field}.windows`,
+        message: `Use at most ${MAX_WINDOWS_PER_DAY} time ranges per day.`,
+      });
+      return;
+    }
     const windows: Window[] = [];
     rawWindows.forEach((raw, windowIndex) => {
       const windowField = `${field}.windows[${windowIndex}]`;
       const start = isRecord(raw) ? parseClock(raw.start, false) : null;
       const end = isRecord(raw) ? parseClock(raw.end, true) : null;
-      if (start === null || end === null) errors.push({ field: windowField, message: "Use times in HH:mm format." });
-      else if (end <= start) errors.push({ field: windowField, message: "The closing time must be after the opening time." });
+      if (start === null || end === null)
+        errors.push({ field: windowField, message: "Use times in HH:mm format." });
+      else if (end <= start)
+        errors.push({
+          field: windowField,
+          message: "The closing time must be after the opening time.",
+        });
       else windows.push({ start, end });
     });
     const sorted = [...windows].sort((a, b) => a.start - b.start);
-    for (let i = 1; i < sorted.length; i += 1) if (sorted[i].start < sorted[i - 1].end) errors.push({ field: `${field}.windows`, message: "Time ranges on one day must not overlap." });
+    for (let i = 1; i < sorted.length; i += 1)
+      if (sorted[i].start < sorted[i - 1].end)
+        errors.push({
+          field: `${field}.windows`,
+          message: "Time ranges on one day must not overlap.",
+        });
     result.push({ dayOfWeek, windows: sorted });
   });
   return errors.length ? { errors } : { data: result, errors };
@@ -60,24 +87,37 @@ export function parseWeeklyHours(body: unknown): { data?: WeeklyDay[]; errors: F
 
 export type BlockInput = { startAt: Date; endAt: Date; reason: string | null };
 
-export function parseBlockedPeriod(body: unknown, now = new Date()): { data?: BlockInput; errors: FieldIssue[] } {
+export function parseBlockedPeriod(
+  body: unknown,
+  now = new Date(),
+): { data?: BlockInput; errors: FieldIssue[] } {
   const errors: FieldIssue[] = [];
   const input = isRecord(body) ? body : {};
-  const toDate = (value: unknown) => (typeof value === "string" && value.length < 40 && !Number.isNaN(Date.parse(value)) ? new Date(value) : null);
+  const toDate = (value: unknown) =>
+    typeof value === "string" && value.length < 40 && !Number.isNaN(Date.parse(value))
+      ? new Date(value)
+      : null;
   const startAt = toDate(input.startAt);
   const endAt = toDate(input.endAt);
   if (!startAt) errors.push({ field: "startAt", message: "startAt must be an ISO date-time." });
   if (!endAt) errors.push({ field: "endAt", message: "endAt must be an ISO date-time." });
   let reason: string | null = null;
   if (input.reason !== undefined && input.reason !== null && input.reason !== "") {
-    if (typeof input.reason !== "string") errors.push({ field: "reason", message: "reason must be text." });
-    else if (input.reason.trim().length > 255) errors.push({ field: "reason", message: "reason must be 255 characters or fewer." });
+    if (typeof input.reason !== "string")
+      errors.push({ field: "reason", message: "reason must be text." });
+    else if (input.reason.trim().length > 255)
+      errors.push({ field: "reason", message: "reason must be 255 characters or fewer." });
     else reason = input.reason.trim().replace(/\s+/g, " ");
   }
   if (startAt && endAt) {
-    if (endAt <= startAt) errors.push({ field: "endAt", message: "The end must be after the start." });
-    else if (endAt <= now) errors.push({ field: "endAt", message: "Block a period that has not already ended." });
-    else if ((endAt.getTime() - startAt.getTime()) / 86_400_000 > MAX_BLOCK_DAYS) errors.push({ field: "endAt", message: `A block can cover at most ${MAX_BLOCK_DAYS} days.` });
+    if (endAt <= startAt)
+      errors.push({ field: "endAt", message: "The end must be after the start." });
+    else if (endAt <= now)
+      errors.push({ field: "endAt", message: "Block a period that has not already ended." });
+    else if ((endAt.getTime() - startAt.getTime()) / 86_400_000 > MAX_BLOCK_DAYS)
+      errors.push({ field: "endAt", message: `A block can cover at most ${MAX_BLOCK_DAYS} days.` });
   }
-  return errors.length || !startAt || !endAt ? { errors } : { data: { startAt, endAt, reason }, errors };
+  return errors.length || !startAt || !endAt
+    ? { errors }
+    : { data: { startAt, endAt, reason }, errors };
 }

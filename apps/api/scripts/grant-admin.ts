@@ -19,9 +19,14 @@ async function main() {
     return;
   }
 
-  const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, include: { roles: true } });
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    include: { roles: true },
+  });
   if (!user) {
-    console.error(`No Rent & Nest user has the email ${email}. Sign in to the app once with that account, then run this again.`);
+    console.error(
+      `No Rent & Nest user has the email ${email}. Sign in to the app once with that account, then run this again.`,
+    );
     process.exitCode = 1;
     return;
   }

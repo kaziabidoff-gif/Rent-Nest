@@ -21,12 +21,20 @@ export class ApiError extends Error {
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 /** Sends a JSON request to the API (with a Bearer token when given) and unwraps the `{ success, data | error }` envelope. */
-export async function apiRequest<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  token: string | null,
+  init: RequestInit = {},
+): Promise<T> {
   return (await apiEnvelope<T>(path, token, init)).data;
 }
 
 /** Like apiRequest but returns the whole success body, for list endpoints that add `pagination`. */
-export async function apiEnvelope<T, Extra extends object = object>(path: string, token: string | null, init: RequestInit = {}): Promise<{ data: T } & Extra> {
+export async function apiEnvelope<T, Extra extends object = object>(
+  path: string,
+  token: string | null,
+  init: RequestInit = {},
+): Promise<{ data: T } & Extra> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -39,7 +47,11 @@ export async function apiEnvelope<T, Extra extends object = object>(path: string
       },
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "Could not reach the Rent & Nest API. Check that it is running.");
+    throw new ApiError(
+      0,
+      "NETWORK_ERROR",
+      "Could not reach the Rent & Nest API. Check that it is running.",
+    );
   }
   const body = (await response.json().catch(() => null)) as
     | { success: true; data: T }
@@ -47,7 +59,12 @@ export async function apiEnvelope<T, Extra extends object = object>(path: string
     | null;
   if (!response.ok || !body || body.success !== true) {
     const error = body && body.success === false ? body.error : undefined;
-    throw new ApiError(response.status, error?.code ?? "REQUEST_FAILED", error?.message ?? `Request failed (${response.status}).`, error?.details ?? []);
+    throw new ApiError(
+      response.status,
+      error?.code ?? "REQUEST_FAILED",
+      error?.message ?? `Request failed (${response.status}).`,
+      error?.details ?? [],
+    );
   }
   // The success body is `{ success, data, ...extra }`; Extra names the endpoint-specific fields (e.g. pagination).
   return body as unknown as { data: T } & Extra;

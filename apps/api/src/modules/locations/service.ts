@@ -33,13 +33,23 @@ export async function searchLocations(query: string): Promise<LocationResult[]> 
   if (cached) return cached;
 
   await waitForNominatimSlot();
-  const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(query)}`, {
-    headers: { "User-Agent": process.env.GEOCODING_USER_AGENT ?? "RentAndNest/1.0" },
-    signal: AbortSignal.timeout(10_000),
-  }).catch(() => null);
+  const response = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(query)}`,
+    {
+      headers: { "User-Agent": process.env.GEOCODING_USER_AGENT ?? "RentAndNest/1.0" },
+      signal: AbortSignal.timeout(10_000),
+    },
+  ).catch(() => null);
   if (!response?.ok) throw new UpstreamUnavailableError("Nominatim request failed");
 
-  const raw = (await response.json()) as Array<{ place_id: number; display_name: string; type: string; lat: string; lon: string; boundingbox?: string[] }>;
+  const raw = (await response.json()) as Array<{
+    place_id: number;
+    display_name: string;
+    type: string;
+    lat: string;
+    lon: string;
+    boundingbox?: string[];
+  }>;
   const data = raw
     .map((item) => ({
       id: String(item.place_id),

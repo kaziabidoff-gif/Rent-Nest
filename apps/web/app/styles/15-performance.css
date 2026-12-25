@@ -1,20 +1,73 @@
 /* ---------- 15. Performance (spec 12 §24) ---------- */
 /* The backdrop is one isolated paint layer: its repaints never invalidate the page. */
-.ambient{contain:strict}
+.ambient {
+  contain: strict;
+}
 /* Decorative motion rests while the page scrolls. */
-html.is-scrolling .ambient,html.is-scrolling .ambient *{animation-play-state:paused!important}
+html.is-scrolling .ambient,
+html.is-scrolling .ambient * {
+  animation-play-state: paused !important;
+}
 
 /*
  * perf-lite: set by a head script on devices with <= 4 CPU cores or <= 4 GB memory. Backdrop blur is the most
  * expensive effect, so glass becomes a stronger translucent fill instead, and the decorative backdrop stops moving.
  * The look stays (colour, painted cards, hydro corners); only blur and idle animation go.
  */
-html.perf-lite *,html.perf-lite *::before,html.perf-lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.perf-lite :is(.glass,.glass-frost.glass-frost,.site-header,.bottom-tabs,.dashboard-search,.map-toolbar,.map-shell,.facility-controls,.admin-nav,.about,.cl-card){background:var(--glass-bg-strong)!important}
-html.perf-lite :is(.panel,.apply-card,.apply-form,.filter-drawer,.review-card,.admin-panel,.admin-stat,.admin-table-wrap,.notifications-list li,.how-grid li,.landing-easier li){background-color:var(--glass-bg-strong)!important}
-html.perf-lite .ambient *,html.perf-lite .ambient{animation:none!important}
-html.perf-lite .ambient-blob{filter:blur(40px)}
-html.perf-lite .ui-card::before{display:none}
-html.perf-lite .hydro::after{transition:none}
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.perf-lite
+  :is(
+    .glass,
+    .glass-frost.glass-frost,
+    .site-header,
+    .bottom-tabs,
+    .dashboard-search,
+    .map-toolbar,
+    .map-shell,
+    .facility-controls,
+    .admin-nav,
+    .about,
+    .cl-card
+  ) {
+  background: var(--glass-bg-strong) !important;
+}
+html.perf-lite
+  :is(
+    .panel,
+    .apply-card,
+    .apply-form,
+    .filter-drawer,
+    .review-card,
+    .admin-panel,
+    .admin-stat,
+    .admin-table-wrap,
+    .notifications-list li,
+    .how-grid li,
+    .landing-easier li
+  ) {
+  background-color: var(--glass-bg-strong) !important;
+}
+html.perf-lite .ambient *,
+html.perf-lite .ambient {
+  animation: none !important;
+}
+html.perf-lite .ambient-blob {
+  filter: blur(40px);
+}
+html.perf-lite .ui-card::before {
+  display: none;
+}
+html.perf-lite .hydro::after {
+  transition: none;
+}
 
-@media(prefers-reduced-transparency:reduce){.ambient *{animation:none!important}}
+@media (prefers-reduced-transparency: reduce) {
+  .ambient * {
+    animation: none !important;
+  }
+}

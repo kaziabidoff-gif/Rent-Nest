@@ -9,11 +9,30 @@
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 /** Single-value filters forwarded to GET /api/v1/listings. */
-export const SINGLE_FILTERS = ["q", "city", "area", "type", "minPrice", "maxPrice", "minCapacity", "bedrooms", "sort", "propertyType"] as const;
+export const SINGLE_FILTERS = [
+  "q",
+  "city",
+  "area",
+  "type",
+  "minPrice",
+  "maxPrice",
+  "minCapacity",
+  "bedrooms",
+  "sort",
+  "propertyType",
+] as const;
 /** Multi-value filters (repeated or comma-separated). */
 export const MULTI_FILTERS = ["category", "amenities"] as const;
 /** Filters that live in the "More filters" drawer (used for its badge and default open state). */
-export const DRAWER_FILTERS = ["area", "category", "minPrice", "maxPrice", "minCapacity", "bedrooms", "amenities"] as const;
+export const DRAWER_FILTERS = [
+  "area",
+  "category",
+  "minPrice",
+  "maxPrice",
+  "minCapacity",
+  "bedrooms",
+  "amenities",
+] as const;
 
 export const SORT_LABELS: Record<string, string> = {
   newest: "Newest first",
@@ -29,7 +48,14 @@ export type NormalizedSearch = {
 
 function values(value: string | string[] | undefined): string[] {
   const list = Array.isArray(value) ? value : value === undefined ? [] : [value];
-  return [...new Set(list.flatMap((item) => item.split(",")).map((item) => item.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      list
+        .flatMap((item) => item.split(","))
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 export function normalizeSearch(params: RawSearchParams): NormalizedSearch {
@@ -47,16 +73,25 @@ export function normalizeSearch(params: RawSearchParams): NormalizedSearch {
 export function toQueryString(search: NormalizedSearch, page = search.page): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(search.single)) if (value) query.set(key, value);
-  for (const [key, list] of Object.entries(search.multi)) if (list.length) query.set(key, list.join(","));
+  for (const [key, list] of Object.entries(search.multi))
+    if (list.length) query.set(key, list.join(","));
   if (page > 1) query.set("page", String(page));
   const text = query.toString();
   return text ? `?${text}` : "";
 }
 
 export function activeDrawerFilterCount(search: NormalizedSearch): number {
-  return DRAWER_FILTERS.filter((key) => (key === "category" || key === "amenities" ? search.multi[key].length > 0 : Boolean(search.single[key]))).length;
+  return DRAWER_FILTERS.filter((key) =>
+    key === "category" || key === "amenities"
+      ? search.multi[key].length > 0
+      : Boolean(search.single[key]),
+  ).length;
 }
 
 export function hasAnyFilter(search: NormalizedSearch): boolean {
-  return Object.keys(search.single).length > 0 || search.multi.category.length > 0 || search.multi.amenities.length > 0;
+  return (
+    Object.keys(search.single).length > 0 ||
+    search.multi.category.length > 0 ||
+    search.multi.amenities.length > 0
+  );
 }

@@ -7,5 +7,15 @@ import "../experiences.css";
 /** Shown once a booking is confirmed; the public page only names the area. */
 export function MeetingPlace({ place }: { place: { address: string; meetingPoint: string } }) {
   const { t } = useT();
-  return <section className="seat-hold"><h2><Icon name="pin" size={18} /> {t("hold.where")}</h2><p><strong>{place.meetingPoint}</strong></p><p>{place.address}</p></section>;
+  return (
+    <section className="seat-hold">
+      <h2>
+        <Icon name="pin" size={18} /> {t("hold.where")}
+      </h2>
+      <p>
+        <strong>{place.meetingPoint}</strong>
+      </p>
+      <p>{place.address}</p>
+    </section>
+  );
 }

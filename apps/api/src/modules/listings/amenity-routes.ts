@@ -6,10 +6,19 @@ const router = Router();
 
 router.get("/", async (_req, res) => {
   try {
-    const amenities = await prisma.amenity.findMany({ select: { id: true, name: true, icon: true }, orderBy: { name: "asc" } });
+    const amenities = await prisma.amenity.findMany({
+      select: { id: true, name: true, icon: true },
+      orderBy: { name: "asc" },
+    });
     return res.status(200).json({ success: true, data: amenities });
   } catch {
-    return res.status(503).json({ success: false, error: { code: "AMENITIES_UNAVAILABLE", message: "Facilities are temporarily unavailable." } });
+    return res.status(503).json({
+      success: false,
+      error: {
+        code: "AMENITIES_UNAVAILABLE",
+        message: "Facilities are temporarily unavailable.",
+      },
+    });
   }
 });
 

@@ -1,9 +1,32 @@
-import { ApiError, API_BASE_URL, apiRequest, jsonBody, type FieldIssue, type Pagination } from "../../shared/api/client";
+import {
+  ApiError,
+  API_BASE_URL,
+  apiRequest,
+  jsonBody,
+  type FieldIssue,
+  type Pagination,
+} from "../../shared/api/client";
 
 export type ListingType = "LONG_TERM" | "SHORT_TERM" | "EXPERIENCE";
 export type ListingStatus = "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
-export type ShortTermCategory = "RESORT" | "SPORTS_TURF" | "SHORT_STAY_FLAT" | "MOVIE_THEATER" | "GAMING_ZONE" | "PARTY_HALL" | "PRIVATE_DINING";
-export type ExperienceCategory = "FOOD" | "CULTURE" | "NATURE" | "ADVENTURE" | "WATER" | "CRAFT" | "WELLNESS" | "NIGHTLIFE" | "OTHER";
+export type ShortTermCategory =
+  | "RESORT"
+  | "SPORTS_TURF"
+  | "SHORT_STAY_FLAT"
+  | "MOVIE_THEATER"
+  | "GAMING_ZONE"
+  | "PARTY_HALL"
+  | "PRIVATE_DINING";
+export type ExperienceCategory =
+  | "FOOD"
+  | "CULTURE"
+  | "NATURE"
+  | "ADVENTURE"
+  | "WATER"
+  | "CRAFT"
+  | "WELLNESS"
+  | "NIGHTLIFE"
+  | "OTHER";
 export type PricingUnit = "HOUR" | "SESSION" | "DAY";
 export type DurationUnit = "HOUR" | "DAY" | "NIGHT";
 export type ExtraChargeType = "FLAT" | "PER_HOUR" | "PER_PERSON";
@@ -53,7 +76,13 @@ export type LongTermDetails = {
   securityDeposit: number | null;
 };
 
-export type ExtraCharge = { id: string; name: string; amount: number; chargeType: ExtraChargeType; isMandatory: boolean };
+export type ExtraCharge = {
+  id: string;
+  name: string;
+  amount: number;
+  chargeType: ExtraChargeType;
+  isMandatory: boolean;
+};
 
 export type ListingMediaItem = {
   id: string;
@@ -125,13 +154,21 @@ export type ShortTermListingPayload = {
   checkOutTime: string | null;
   rules: string[];
   cancellationPolicy: string | null;
-  extraCharges: Array<{ name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean }>;
+  extraCharges: Array<{
+    name: string;
+    amount: string;
+    chargeType: ExtraChargeType;
+    isMandatory: boolean;
+  }>;
   amenityIds: string[];
   /** Optional https link to a cover photo, stored as the listing's primary ListingMedia image; null removes it. */
   coverPhotoUrl: string | null;
 };
 
-export type ExperiencePayload = Omit<ExperienceDetails, "durationMinutes" | "cutoffMinutes" | "maxGuests" | "itinerary" | "meetingPoint"> & {
+export type ExperiencePayload = Omit<
+  ExperienceDetails,
+  "durationMinutes" | "cutoffMinutes" | "maxGuests" | "itinerary" | "meetingPoint"
+> & {
   title: string;
   description: string;
   address: string;
@@ -217,7 +254,13 @@ export type PriceCoachResult =
 
 export type ListingPage = { data: Listing[]; pagination: Pagination };
 
-export type MediaPresignResult = { uploadUrl: string; storageKey: string; fileUrl: string; mediaType: MediaKind; expiresInSeconds: number };
+export type MediaPresignResult = {
+  uploadUrl: string;
+  storageKey: string;
+  fileUrl: string;
+  mediaType: MediaKind;
+  expiresInSeconds: number;
+};
 
 // One price-unit rule for every screen: "/ month" for long-term, else the short-term pricing unit.
 export { priceSuffix as priceUnit } from "./listing-format";
@@ -225,7 +268,11 @@ export { priceSuffix as priceUnit } from "./listing-format";
 /** Cover image for cards, popups and galleries: the flagged primary image, else the first image. */
 export function coverImageUrl(media: ListingMediaItem[] | undefined): string | null {
   const list = media ?? [];
-  return list.find((m) => m.isPrimary && m.mediaType === "IMAGE")?.fileUrl ?? list.find((m) => m.mediaType === "IMAGE")?.fileUrl ?? null;
+  return (
+    list.find((m) => m.isPrimary && m.mediaType === "IMAGE")?.fileUrl ??
+    list.find((m) => m.mediaType === "IMAGE")?.fileUrl ??
+    null
+  );
 }
 
 export function formatLocation(listing: Pick<Listing, "area" | "city">): string {
@@ -252,13 +299,20 @@ export async function searchListings(query = ""): Promise<ListingPage> {
     | null;
   if (!response.ok || !body || body.success !== true) {
     const error = body && body.success === false ? body.error : undefined;
-    throw new ApiError(response.status, error?.code ?? "LISTINGS_UNAVAILABLE", error?.message ?? "Listings are temporarily unavailable.", error?.details ?? []);
+    throw new ApiError(
+      response.status,
+      error?.code ?? "LISTINGS_UNAVAILABLE",
+      error?.message ?? "Listings are temporarily unavailable.",
+      error?.details ?? [],
+    );
   }
   return { data: body.data, pagination: body.pagination };
 }
 
 export async function getListing(id: string): Promise<Listing | null> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("LISTING_UNAVAILABLE");
   const body = (await response.json()) as { data: Listing };
@@ -279,8 +333,14 @@ export function getAmenities(): Promise<Amenity[]> {
   return apiRequest<Amenity[]>("/api/v1/amenities", null);
 }
 
-export function getPriceCoachAdvice(token: string, input: PriceCoachRequest): Promise<PriceCoachResult> {
-  return apiRequest<PriceCoachResult>("/api/v1/listings/price-coach", token, { method: "POST", body: jsonBody(input) });
+export function getPriceCoachAdvice(
+  token: string,
+  input: PriceCoachRequest,
+): Promise<PriceCoachResult> {
+  return apiRequest<PriceCoachResult>("/api/v1/listings/price-coach", token, {
+    method: "POST",
+    body: jsonBody(input),
+  });
 }
 
 // Short-term venues and stays (Module 1)
@@ -293,8 +353,15 @@ export function getProviderListing(token: string, id: string): Promise<Listing> 
   return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}`, token);
 }
 
-export function createShortTermListing(token: string, payload: ShortTermListingPayload, status: "DRAFT" | "PENDING_REVIEW"): Promise<Listing> {
-  return apiRequest<Listing>("/api/v1/provider/listings/short-term", token, { method: "POST", body: jsonBody({ ...payload, status }) });
+export function createShortTermListing(
+  token: string,
+  payload: ShortTermListingPayload,
+  status: "DRAFT" | "PENDING_REVIEW",
+): Promise<Listing> {
+  return apiRequest<Listing>("/api/v1/provider/listings/short-term", token, {
+    method: "POST",
+    body: jsonBody({ ...payload, status }),
+  });
 }
 
 export function updateShortTermListing(
@@ -302,11 +369,21 @@ export function updateShortTermListing(
   id: string,
   changes: Partial<ShortTermListingPayload> & { status?: "DRAFT" | "PENDING_REVIEW" | "ARCHIVED" },
 ): Promise<Listing> {
-  return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(changes) });
+  return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}`, token, {
+    method: "PATCH",
+    body: jsonBody(changes),
+  });
 }
 
-export function createExperience(token: string, payload: ExperiencePayload, status: "DRAFT" | "PENDING_REVIEW"): Promise<Listing> {
-  return apiRequest<Listing>("/api/v1/provider/listings/experience", token, { method: "POST", body: jsonBody({ ...payload, status }) });
+export function createExperience(
+  token: string,
+  payload: ExperiencePayload,
+  status: "DRAFT" | "PENDING_REVIEW",
+): Promise<Listing> {
+  return apiRequest<Listing>("/api/v1/provider/listings/experience", token, {
+    method: "POST",
+    body: jsonBody({ ...payload, status }),
+  });
 }
 
 export function updateExperience(
@@ -314,7 +391,11 @@ export function updateExperience(
   id: string,
   changes: Partial<ExperiencePayload> & { status?: "DRAFT" | "PENDING_REVIEW" | "ARCHIVED" },
 ): Promise<Listing> {
-  return apiRequest<Listing>(`/api/v1/provider/listings/${encodeURIComponent(id)}/experience`, token, { method: "PATCH", body: jsonBody(changes) });
+  return apiRequest<Listing>(
+    `/api/v1/provider/listings/${encodeURIComponent(id)}/experience`,
+    token,
+    { method: "PATCH", body: jsonBody(changes) },
+  );
 }
 
 // Long-term rentals and media
@@ -323,53 +404,121 @@ export function getMyListings(token: string): Promise<Listing[]> {
   return apiRequest<Listing[]>("/api/v1/listings/me", token);
 }
 
-export function createLongTermListing(token: string, data: LongTermListingPayload): Promise<Listing> {
+export function createLongTermListing(
+  token: string,
+  data: LongTermListingPayload,
+): Promise<Listing> {
   return apiRequest<Listing>("/api/v1/listings", token, { method: "POST", body: jsonBody(data) });
 }
 
-export function updateLongTermListing(token: string, id: string, data: LongTermListingPayload): Promise<Listing> {
-  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}`, token, { method: "PATCH", body: jsonBody(data) });
+export function updateLongTermListing(
+  token: string,
+  id: string,
+  data: LongTermListingPayload,
+): Promise<Listing> {
+  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}`, token, {
+    method: "PATCH",
+    body: jsonBody(data),
+  });
 }
 
 /** Sends a DRAFT or REJECTED long-term listing to admin review (status becomes PENDING_REVIEW). */
 export function submitLongTermListingForReview(token: string, id: string): Promise<Listing> {
-  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}/submit`, token, { method: "POST" });
+  return apiRequest<Listing>(`/api/v1/listings/${encodeURIComponent(id)}/submit`, token, {
+    method: "POST",
+  });
 }
 
 export type DescriptionTone = "professional" | "family" | "student";
 export type DescriptionLanguage = "en" | "bn";
 /** Listing context sent to the AI description generator; blank fields are simply left out of the prompt. */
 export type GenerateDescriptionPayload = {
-  title?: string; propertyType?: string; city?: string; area?: string; streetAddress?: string;
-  monthlyRent?: number; bedrooms?: number; bathrooms?: number; floorAreaSqFt?: number; floorNumber?: number;
-  minimumLeaseMonths?: number; securityDeposit?: number; furnished?: boolean; availableFrom?: string;
-  tone: DescriptionTone; outputLanguage: DescriptionLanguage; highlights?: string;
+  title?: string;
+  propertyType?: string;
+  city?: string;
+  area?: string;
+  streetAddress?: string;
+  monthlyRent?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  floorAreaSqFt?: number;
+  floorNumber?: number;
+  minimumLeaseMonths?: number;
+  securityDeposit?: number;
+  furnished?: boolean;
+  availableFrom?: string;
+  tone: DescriptionTone;
+  outputLanguage: DescriptionLanguage;
+  highlights?: string;
 };
 
-export function generateListingDescription(token: string, data: GenerateDescriptionPayload): Promise<{ description: string }> {
-  return apiRequest<{ description: string }>("/api/v1/listings/generate-description", token, { method: "POST", body: jsonBody(data) });
+export function generateListingDescription(
+  token: string,
+  data: GenerateDescriptionPayload,
+): Promise<{ description: string }> {
+  return apiRequest<{ description: string }>("/api/v1/listings/generate-description", token, {
+    method: "POST",
+    body: jsonBody(data),
+  });
 }
 
 const mediaPath = (id: string) => `/api/v1/listings/${encodeURIComponent(id)}/media`;
 
-export function presignListingMedia(token: string, listingId: string, file: { fileName: string; contentType: string; sizeBytes: number }): Promise<MediaPresignResult> {
-  return apiRequest<MediaPresignResult>(`${mediaPath(listingId)}/presign`, token, { method: "POST", body: jsonBody(file) });
+export function presignListingMedia(
+  token: string,
+  listingId: string,
+  file: { fileName: string; contentType: string; sizeBytes: number },
+): Promise<MediaPresignResult> {
+  return apiRequest<MediaPresignResult>(`${mediaPath(listingId)}/presign`, token, {
+    method: "POST",
+    body: jsonBody(file),
+  });
 }
 
-export function confirmListingMedia(token: string, listingId: string, data: { storageKey: string; fileUrl: string; mediaType: MediaKind; isPrimary?: boolean }): Promise<ListingMediaItem> {
-  return apiRequest<ListingMediaItem>(mediaPath(listingId), token, { method: "POST", body: jsonBody(data) });
+export function confirmListingMedia(
+  token: string,
+  listingId: string,
+  data: { storageKey: string; fileUrl: string; mediaType: MediaKind; isPrimary?: boolean },
+): Promise<ListingMediaItem> {
+  return apiRequest<ListingMediaItem>(mediaPath(listingId), token, {
+    method: "POST",
+    body: jsonBody(data),
+  });
 }
 
-export async function reorderListingMedia(token: string, listingId: string, items: Array<{ id: string; displayOrder: number; isPrimary?: boolean }>): Promise<ListingMediaItem[]> {
-  return (await apiRequest<{ media: ListingMediaItem[] }>(`${mediaPath(listingId)}/reorder`, token, { method: "PATCH", body: jsonBody({ items }) })).media;
+export async function reorderListingMedia(
+  token: string,
+  listingId: string,
+  items: Array<{ id: string; displayOrder: number; isPrimary?: boolean }>,
+): Promise<ListingMediaItem[]> {
+  return (
+    await apiRequest<{ media: ListingMediaItem[] }>(`${mediaPath(listingId)}/reorder`, token, {
+      method: "PATCH",
+      body: jsonBody({ items }),
+    })
+  ).media;
 }
 
-export async function deleteListingMedia(token: string, listingId: string, mediaId: string): Promise<ListingMediaItem[]> {
-  return (await apiRequest<{ media: ListingMediaItem[] }>(`${mediaPath(listingId)}/${encodeURIComponent(mediaId)}`, token, { method: "DELETE" })).media;
+export async function deleteListingMedia(
+  token: string,
+  listingId: string,
+  mediaId: string,
+): Promise<ListingMediaItem[]> {
+  return (
+    await apiRequest<{ media: ListingMediaItem[] }>(
+      `${mediaPath(listingId)}/${encodeURIComponent(mediaId)}`,
+      token,
+      { method: "DELETE" },
+    )
+  ).media;
 }
 
 /** Direct browser-to-storage (Tigris or R2) PUT using the presigned URL; XHR is used because fetch cannot report upload progress. */
-export function uploadFileToStorage(uploadUrl: string, file: File, onProgress: (percent: number) => void): Promise<void> {
+export function uploadFileToStorage(
+  uploadUrl: string,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", uploadUrl);
@@ -380,12 +529,26 @@ export function uploadFileToStorage(uploadUrl: string, file: File, onProgress: (
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) return resolve();
       // S3-compatible stores (R2, Tigris) explain rejections in an XML body: <Code>SignatureDoesNotMatch</Code><Message>…</Message>.
-      const tag = (name: string) => xhr.responseText.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1];
-      const code = tag("Code"), detail = tag("Message");
-      reject(new ApiError(xhr.status, "STORAGE_UPLOAD_FAILED", `Cloud storage rejected the upload (${xhr.status}${code ? ` ${code}` : ""})${detail ? `: ${detail}` : "."}`));
+      const tag = (name: string) =>
+        xhr.responseText.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1];
+      const code = tag("Code"),
+        detail = tag("Message");
+      reject(
+        new ApiError(
+          xhr.status,
+          "STORAGE_UPLOAD_FAILED",
+          `Cloud storage rejected the upload (${xhr.status}${code ? ` ${code}` : ""})${detail ? `: ${detail}` : "."}`,
+        ),
+      );
     };
     xhr.onerror = () =>
-      reject(new ApiError(0, "STORAGE_UPLOAD_FAILED", "The file could not reach cloud storage. Check the storage bucket's CORS policy and your connection."));
+      reject(
+        new ApiError(
+          0,
+          "STORAGE_UPLOAD_FAILED",
+          "The file could not reach cloud storage. Check the storage bucket's CORS policy and your connection.",
+        ),
+      );
     xhr.send(file);
   });
 }

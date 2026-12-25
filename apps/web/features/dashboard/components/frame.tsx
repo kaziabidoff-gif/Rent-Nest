@@ -18,18 +18,39 @@ export type { DashTab } from "./dash-tabs";
  * tabs, overview cards, content and an optional side panel (the map). Only layout lives here; each mode
  * supplies its own cards and sections.
  */
-export function DashboardFrame({ mode, name, tabs, cards, aside, extra, children }: { mode: Mode; name: string; tabs: DashTab[]; cards: React.ReactNode; aside?: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) {
+export function DashboardFrame({
+  mode,
+  name,
+  tabs,
+  cards,
+  aside,
+  extra,
+  children,
+}: {
+  mode: Mode;
+  name: string;
+  tabs: DashTab[];
+  cards: React.ReactNode;
+  aside?: React.ReactNode;
+  extra?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const { t } = useT();
   const pathname = usePathname();
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn) router.replace(`/sign-in?redirect_url=${encodeURIComponent(pathname)}`);
+    if (isLoaded && !isSignedIn)
+      router.replace(`/sign-in?redirect_url=${encodeURIComponent(pathname)}`);
   }, [isLoaded, isSignedIn, router, pathname]);
 
   if (!isLoaded || !isSignedIn) {
-    return <div className="dash"><Skeleton height={36} width={280} /></div>;
+    return (
+      <div className="dash">
+        <Skeleton height={36} width={280} />
+      </div>
+    );
   }
 
   // The map band sits in the middle of the overview page only; the other sections stay focused on their lists.
@@ -39,14 +60,16 @@ export function DashboardFrame({ mode, name, tabs, cards, aside, extra, children
     <div className="dash dash-shell">
       <DashSidebar mode={mode} tabs={tabs} />
       <div className="dash-body">
-      <DashHeader mode={mode} name={name} />
-      <DashTabs tabs={tabs} />
-      <div className="dash-main">
-        <section className="stat-grid" aria-label={t("card.overview")}>{cards}</section>
-        {aside && onOverview && <div className="dash-map-band">{aside}</div>}
-        {children}
-        {extra}
-      </div>
+        <DashHeader mode={mode} name={name} />
+        <DashTabs tabs={tabs} />
+        <div className="dash-main">
+          <section className="stat-grid" aria-label={t("card.overview")}>
+            {cards}
+          </section>
+          {aside && onOverview && <div className="dash-map-band">{aside}</div>}
+          {children}
+          {extra}
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,25 @@
 /* Venue form: state shape, option lists and the mapping between listing, form state and API payload. */
-import { coverImageUrl, type DurationUnit, type ExtraChargeType, type Listing, type PricingUnit, type ShortTermCategory, type ShortTermListingPayload } from "../../listings/api";
-import { CATEGORY_LABELS, CHARGE_TYPE_LABELS, PRICING_UNIT_LABELS } from "../../listings/listing-format";
-export type ChargeRow = { key: number; name: string; amount: string; chargeType: ExtraChargeType; isMandatory: boolean };
+import {
+  coverImageUrl,
+  type DurationUnit,
+  type ExtraChargeType,
+  type Listing,
+  type PricingUnit,
+  type ShortTermCategory,
+  type ShortTermListingPayload,
+} from "../../listings/api";
+import {
+  CATEGORY_LABELS,
+  CHARGE_TYPE_LABELS,
+  PRICING_UNIT_LABELS,
+} from "../../listings/listing-format";
+export type ChargeRow = {
+  key: number;
+  name: string;
+  amount: string;
+  chargeType: ExtraChargeType;
+  isMandatory: boolean;
+};
 
 export type FormState = {
   title: string;
@@ -41,10 +59,28 @@ export const CHARGE_OPTIONS = Object.keys(CHARGE_TYPE_LABELS) as ExtraChargeType
 
 export function emptyState(): FormState {
   return {
-    title: "", description: "", category: "SPORTS_TURF", address: "", city: "", area: "", latitude: "", longitude: "",
-    price: "", pricingUnit: "HOUR", sessionDurationMinutes: "", capacity: "",
-    durationUnit: "HOUR", minimumDuration: "1", maximumDuration: "", checkInTime: "", checkOutTime: "",
-    rulesText: "", cancellationPolicy: "", coverPhotoUrl: "", amenityIds: [], extraCharges: [],
+    title: "",
+    description: "",
+    category: "SPORTS_TURF",
+    address: "",
+    city: "",
+    area: "",
+    latitude: "",
+    longitude: "",
+    price: "",
+    pricingUnit: "HOUR",
+    sessionDurationMinutes: "",
+    capacity: "",
+    durationUnit: "HOUR",
+    minimumDuration: "1",
+    maximumDuration: "",
+    checkInTime: "",
+    checkOutTime: "",
+    rulesText: "",
+    cancellationPolicy: "",
+    coverPhotoUrl: "",
+    amenityIds: [],
+    extraCharges: [],
   };
 }
 
@@ -61,7 +97,9 @@ export function stateFromListing(listing: Listing): FormState {
     longitude: listing.longitude == null ? "" : String(listing.longitude),
     price: String(listing.price),
     pricingUnit: details?.pricingUnit ?? "HOUR",
-    sessionDurationMinutes: details?.sessionDurationMinutes ? String(details.sessionDurationMinutes) : "",
+    sessionDurationMinutes: details?.sessionDurationMinutes
+      ? String(details.sessionDurationMinutes)
+      : "",
     capacity: details ? String(details.capacity) : "",
     durationUnit: details?.durationUnit ?? "HOUR",
     minimumDuration: details?.minimumDuration ? String(details.minimumDuration) : "1",
@@ -100,13 +138,24 @@ export function toPayload(state: FormState): ShortTermListingPayload {
     durationUnit: state.durationUnit,
     // A session is booked by its own length, so its hour limits are only a formality the API still asks for.
     minimumDuration: state.pricingUnit === "SESSION" ? "1" : state.minimumDuration,
-    maximumDuration: state.pricingUnit === "SESSION" ? String(Math.max(1, Math.ceil(Number(state.sessionDurationMinutes) / 60))) : state.maximumDuration,
+    maximumDuration:
+      state.pricingUnit === "SESSION"
+        ? String(Math.max(1, Math.ceil(Number(state.sessionDurationMinutes) / 60)))
+        : state.maximumDuration,
     checkInTime: optional(state.checkInTime),
     checkOutTime: optional(state.checkOutTime),
-    rules: state.rulesText.split("\n").map((rule) => rule.trim()).filter(Boolean),
+    rules: state.rulesText
+      .split("\n")
+      .map((rule) => rule.trim())
+      .filter(Boolean),
     cancellationPolicy: optional(state.cancellationPolicy),
     coverPhotoUrl: optional(state.coverPhotoUrl),
     amenityIds: state.amenityIds,
-    extraCharges: state.extraCharges.map(({ name, amount, chargeType, isMandatory }) => ({ name, amount, chargeType, isMandatory })),
+    extraCharges: state.extraCharges.map(({ name, amount, chargeType, isMandatory }) => ({
+      name,
+      amount,
+      chargeType,
+      isMandatory,
+    })),
   };
 }

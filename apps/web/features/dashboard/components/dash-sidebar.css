@@ -1,66 +1,305 @@
 /* Desktop side panel (spec 12 §20). Hidden below 1024 px, where the section pills and the bottom tab bar take over. */
-.dash-side{display:none}
-@media(min-width:1024px){
-  .dash-shell{display:grid;grid-template-columns:var(--side-w,268px) minmax(0,1fr);gap:24px;align-items:start;max-width:1600px;transition:grid-template-columns 360ms var(--ease-in-out)}
-  .dash-shell:has(.dash-side.is-collapsed){--side-w:84px}
+.dash-side {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .dash-shell {
+    display: grid;
+    grid-template-columns: var(--side-w, 268px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    max-width: 1600px;
+    transition: grid-template-columns 360ms var(--ease-in-out);
+  }
+  .dash-shell:has(.dash-side.is-collapsed) {
+    --side-w: 84px;
+  }
   /* Own stacking context: Leaflet panes (z-index up to 1000) stay inside the page body and never cover the side panel. */
-  .dash-body{min-width:0;position:relative;z-index:0;isolation:isolate}
-  .dash-tabs.glass{display:none}
-  .dash-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:calc(var(--header-h) + 16px);max-height:calc(100dvh - var(--header-h) - 32px);min-width:0}
-  .dash-side-card{padding:14px;border-radius:var(--r-lg)}
-  .side-primary{width:100%;gap:8px}
-  .side-primary svg{margin:0}
-  .side-nav{position:relative;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-radius:var(--r-lg);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0}
-  .side-group{display:grid;gap:2px}
-  .side-group-title{margin:0 12px 4px;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--forest);white-space:nowrap;overflow:hidden;transition:opacity var(--d-base) var(--ease-in-out)}
-  .side-link{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:16px;color:var(--charcoal);text-decoration:none;font-weight:600;font-size:.94rem;white-space:nowrap;transition:background var(--d-base) var(--ease-in-out),color var(--d-base) var(--ease-in-out),padding var(--d-slow) var(--ease-in-out)}
-  .side-link svg{flex:none}
-  .side-link:hover{background:color-mix(in srgb,var(--sage) 30%,transparent)}
-  .side-link[aria-current="page"]{color:var(--white);background:transparent}
-  :root[data-theme="dark"] .side-link[aria-current="page"]{color:var(--charcoal)}
-  .side-label{min-width:0;overflow:hidden;text-overflow:ellipsis;transition:opacity var(--d-base) var(--ease-in-out)}
-  .side-badge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:var(--sand);color:var(--charcoal);font-size:.72rem;font-weight:800;display:inline-grid;place-items:center}
+  .dash-body {
+    min-width: 0;
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
+  }
+  .dash-tabs.glass {
+    display: none;
+  }
+  .dash-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+    max-height: calc(100dvh - var(--header-h) - 32px);
+    min-width: 0;
+  }
+  .dash-side-card {
+    padding: 14px;
+    border-radius: var(--r-lg);
+  }
+  .side-primary {
+    width: 100%;
+    gap: 8px;
+  }
+  .side-primary svg {
+    margin: 0;
+  }
+  .side-nav {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px 10px;
+    border-radius: var(--r-lg);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    min-height: 0;
+  }
+  .side-group {
+    display: grid;
+    gap: 2px;
+  }
+  .side-group-title {
+    margin: 0 12px 4px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--forest);
+    white-space: nowrap;
+    overflow: hidden;
+    transition: opacity var(--d-base) var(--ease-in-out);
+  }
+  .side-link {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 16px;
+    color: var(--charcoal);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.94rem;
+    white-space: nowrap;
+    transition:
+      background var(--d-base) var(--ease-in-out),
+      color var(--d-base) var(--ease-in-out),
+      padding var(--d-slow) var(--ease-in-out);
+  }
+  .side-link svg {
+    flex: none;
+  }
+  .side-link:hover {
+    background: color-mix(in srgb, var(--sage) 30%, transparent);
+  }
+  .side-link[aria-current="page"] {
+    color: var(--white);
+    background: transparent;
+  }
+  :root[data-theme="dark"] .side-link[aria-current="page"] {
+    color: var(--charcoal);
+  }
+  .side-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity var(--d-base) var(--ease-in-out);
+  }
+  .side-badge {
+    margin-left: auto;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 99px;
+    background: var(--sand);
+    color: var(--charcoal);
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-grid;
+    place-items: center;
+  }
   /* Sliding pill behind the active link (vertical twin of .slide-nav). */
-  .slide-nav-y::before{content:"";position:absolute;z-index:0;left:10px;right:10px;top:0;height:var(--ind-h,0);border-radius:16px;background:var(--forest);box-shadow:var(--shadow-sm);transform:translateY(var(--ind-y,0));opacity:var(--ind-on,0);pointer-events:none}
-  .slide-nav-y.is-ready::before{transition:transform 380ms var(--ease-in-out),height 380ms var(--ease-in-out),opacity var(--d-base) var(--ease-in-out)}
-  :root[data-theme="dark"] .slide-nav-y::before{background:var(--sage)}
-  .side-collapse{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);font:inherit;font-size:.86rem;font-weight:700;color:var(--forest);cursor:pointer;transition:transform var(--d-fast) var(--ease-in-out),box-shadow var(--d-base) var(--ease-in-out)}
-  .side-collapse:hover{box-shadow:var(--shadow-md)}
-  .side-collapse:active{transform:scale(.97)}
-  .side-collapse-icon{transform:rotate(90deg);transition:transform var(--d-slow) var(--ease-in-out)}
+  .slide-nav-y::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    left: 10px;
+    right: 10px;
+    top: 0;
+    height: var(--ind-h, 0);
+    border-radius: 16px;
+    background: var(--forest);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(var(--ind-y, 0));
+    opacity: var(--ind-on, 0);
+    pointer-events: none;
+  }
+  .slide-nav-y.is-ready::before {
+    transition:
+      transform 380ms var(--ease-in-out),
+      height 380ms var(--ease-in-out),
+      opacity var(--d-base) var(--ease-in-out);
+  }
+  :root[data-theme="dark"] .slide-nav-y::before {
+    background: var(--sage);
+  }
+  .side-collapse {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--forest);
+    cursor: pointer;
+    transition:
+      transform var(--d-fast) var(--ease-in-out),
+      box-shadow var(--d-base) var(--ease-in-out);
+  }
+  .side-collapse:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .side-collapse:active {
+    transform: scale(0.97);
+  }
+  .side-collapse-icon {
+    transform: rotate(90deg);
+    transition: transform var(--d-slow) var(--ease-in-out);
+  }
   /*
    * Icon rail. The panel keeps its grid column (84 px) and, on hover or keyboard focus, widens over the page to
    * its full width (a smooth width + label fade) without pushing the content. Group titles keep their height
    * in both states so the sliding active pill never shifts.
    */
-  .dash-side{justify-self:start;width:100%;z-index:40;transition:width 360ms var(--ease-in-out)}
-  .dash-side.is-collapsed{width:84px}
-  .dash-side.is-collapsed .side-primary span,.dash-side.is-collapsed .side-collapse span,.dash-side.is-collapsed .side-label,.dash-side.is-collapsed .side-badge{display:none}
-  .dash-side.is-collapsed .side-group-title{position:relative;color:transparent;user-select:none}
-  .dash-side.is-collapsed .side-group-title::after{content:"";position:absolute;left:14px;right:14px;top:50%;height:1px;background:var(--line);transition:opacity var(--d-base) var(--ease-in-out)}
-  .dash-side.is-collapsed .side-link{justify-content:center;padding:0}
-  .dash-side.is-collapsed .side-collapse{justify-content:center;padding:0;width:100%}
-  .dash-side.is-collapsed .side-collapse-icon{transform:rotate(-90deg)}
-  .dash-side.is-collapsed .dash-side-card{padding:10px}
-  .dash-side.is-collapsed .side-nav{padding:12px 6px}
-  .dash-side.is-collapsed .slide-nav-y::before{left:6px;right:6px}
-  .side-group-title{height:18px;line-height:18px}
+  .dash-side {
+    justify-self: start;
+    width: 100%;
+    z-index: 40;
+    transition: width 360ms var(--ease-in-out);
+  }
+  .dash-side.is-collapsed {
+    width: 84px;
+  }
+  .dash-side.is-collapsed .side-primary span,
+  .dash-side.is-collapsed .side-collapse span,
+  .dash-side.is-collapsed .side-label,
+  .dash-side.is-collapsed .side-badge {
+    display: none;
+  }
+  .dash-side.is-collapsed .side-group-title {
+    position: relative;
+    color: transparent;
+    user-select: none;
+  }
+  .dash-side.is-collapsed .side-group-title::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 50%;
+    height: 1px;
+    background: var(--line);
+    transition: opacity var(--d-base) var(--ease-in-out);
+  }
+  .dash-side.is-collapsed .side-link {
+    justify-content: center;
+    padding: 0;
+  }
+  .dash-side.is-collapsed .side-collapse {
+    justify-content: center;
+    padding: 0;
+    width: 100%;
+  }
+  .dash-side.is-collapsed .side-collapse-icon {
+    transform: rotate(-90deg);
+  }
+  .dash-side.is-collapsed .dash-side-card {
+    padding: 10px;
+  }
+  .dash-side.is-collapsed .side-nav {
+    padding: 12px 6px;
+  }
+  .dash-side.is-collapsed .slide-nav-y::before {
+    left: 6px;
+    right: 6px;
+  }
+  .side-group-title {
+    height: 18px;
+    line-height: 18px;
+  }
 }
-@media(min-width:1024px) and (hover:hover){
-  .dash-side.is-collapsed:hover,.dash-side.is-collapsed:focus-within{width:268px}
-  .dash-side.is-collapsed:hover .side-primary span,.dash-side.is-collapsed:focus-within .side-primary span,
-  .dash-side.is-collapsed:hover .side-collapse span,.dash-side.is-collapsed:focus-within .side-collapse span,
-  .dash-side.is-collapsed:hover .side-label,.dash-side.is-collapsed:focus-within .side-label,
-  .dash-side.is-collapsed:hover .side-badge,.dash-side.is-collapsed:focus-within .side-badge{display:inline;animation:side-reveal 320ms 140ms var(--ease-out) backwards}
-  .dash-side.is-collapsed:hover .side-label,.dash-side.is-collapsed:focus-within .side-label{display:block}
-  .dash-side.is-collapsed:hover .side-badge,.dash-side.is-collapsed:focus-within .side-badge{display:inline-grid}
-  .dash-side.is-collapsed:hover .side-group-title,.dash-side.is-collapsed:focus-within .side-group-title{color:var(--forest)}
-  .dash-side.is-collapsed:hover .side-group-title::after,.dash-side.is-collapsed:focus-within .side-group-title::after{opacity:0}
-  .dash-side.is-collapsed:hover .side-link,.dash-side.is-collapsed:focus-within .side-link{justify-content:flex-start;padding:0 14px}
-  .dash-side.is-collapsed:hover .side-collapse,.dash-side.is-collapsed:focus-within .side-collapse{justify-content:flex-start;padding:0 16px}
-  .dash-side.is-collapsed:hover .side-nav,.dash-side.is-collapsed:focus-within .side-nav{padding:12px 10px;box-shadow:var(--shadow-lg)}
-  .dash-side.is-collapsed:hover .slide-nav-y::before,.dash-side.is-collapsed:focus-within .slide-nav-y::before{left:10px;right:10px}
-  .dash-side.is-collapsed:hover .side-collapse-icon,.dash-side.is-collapsed:focus-within .side-collapse-icon{transform:rotate(90deg)}
-  @keyframes side-reveal{from{opacity:0;transform:translateX(-8px)}}
+@media (min-width: 1024px) and (hover: hover) {
+  .dash-side.is-collapsed:hover,
+  .dash-side.is-collapsed:focus-within {
+    width: 268px;
+  }
+  .dash-side.is-collapsed:hover .side-primary span,
+  .dash-side.is-collapsed:focus-within .side-primary span,
+  .dash-side.is-collapsed:hover .side-collapse span,
+  .dash-side.is-collapsed:focus-within .side-collapse span,
+  .dash-side.is-collapsed:hover .side-label,
+  .dash-side.is-collapsed:focus-within .side-label,
+  .dash-side.is-collapsed:hover .side-badge,
+  .dash-side.is-collapsed:focus-within .side-badge {
+    display: inline;
+    animation: side-reveal 320ms 140ms var(--ease-out) backwards;
+  }
+  .dash-side.is-collapsed:hover .side-label,
+  .dash-side.is-collapsed:focus-within .side-label {
+    display: block;
+  }
+  .dash-side.is-collapsed:hover .side-badge,
+  .dash-side.is-collapsed:focus-within .side-badge {
+    display: inline-grid;
+  }
+  .dash-side.is-collapsed:hover .side-group-title,
+  .dash-side.is-collapsed:focus-within .side-group-title {
+    color: var(--forest);
+  }
+  .dash-side.is-collapsed:hover .side-group-title::after,
+  .dash-side.is-collapsed:focus-within .side-group-title::after {
+    opacity: 0;
+  }
+  .dash-side.is-collapsed:hover .side-link,
+  .dash-side.is-collapsed:focus-within .side-link {
+    justify-content: flex-start;
+    padding: 0 14px;
+  }
+  .dash-side.is-collapsed:hover .side-collapse,
+  .dash-side.is-collapsed:focus-within .side-collapse {
+    justify-content: flex-start;
+    padding: 0 16px;
+  }
+  .dash-side.is-collapsed:hover .side-nav,
+  .dash-side.is-collapsed:focus-within .side-nav {
+    padding: 12px 10px;
+    box-shadow: var(--shadow-lg);
+  }
+  .dash-side.is-collapsed:hover .slide-nav-y::before,
+  .dash-side.is-collapsed:focus-within .slide-nav-y::before {
+    left: 10px;
+    right: 10px;
+  }
+  .dash-side.is-collapsed:hover .side-collapse-icon,
+  .dash-side.is-collapsed:focus-within .side-collapse-icon {
+    transform: rotate(90deg);
+  }
+  @keyframes side-reveal {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
 }
-@media(min-width:1024px) and (prefers-reduced-motion:reduce){.dash-side{transition:none}}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .dash-side {
+    transition: none;
+  }
+}

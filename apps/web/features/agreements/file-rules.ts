@@ -3,21 +3,34 @@ export const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 export const MIN_TEXT_CHARS = 200;
 export const MAX_TEXT_CHARS = 60_000;
 export const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
-export const ACCEPT_ATTRIBUTE = ".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp";
+export const ACCEPT_ATTRIBUTE =
+  ".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp";
 
 export type FileProblem = "type" | "size" | "count" | null;
 type Candidate = { name: string; size: number; type: string };
 
 /** Quick client-side screening for friendly messages; the server re-checks the real bytes. */
-export function screenFiles(existing: Candidate[], incoming: Candidate[]): { accepted: Candidate[]; problem: FileProblem } {
+export function screenFiles(
+  existing: Candidate[],
+  incoming: Candidate[],
+): { accepted: Candidate[]; problem: FileProblem } {
   let problem: FileProblem = null;
   const accepted: Candidate[] = [];
   let total = existing.reduce((sum, file) => sum + file.size, 0);
   for (const file of incoming) {
     const okType = ACCEPTED_TYPES.includes(file.type) || /\.(pdf|png|jpe?g|webp)$/i.test(file.name);
-    if (!okType) { problem ??= "type"; continue; }
-    if (file.size === 0 || total + file.size > MAX_TOTAL_BYTES) { problem ??= "size"; continue; }
-    if (existing.length + accepted.length >= MAX_FILES) { problem ??= "count"; continue; }
+    if (!okType) {
+      problem ??= "type";
+      continue;
+    }
+    if (file.size === 0 || total + file.size > MAX_TOTAL_BYTES) {
+      problem ??= "size";
+      continue;
+    }
+    if (existing.length + accepted.length >= MAX_FILES) {
+      problem ??= "count";
+      continue;
+    }
     total += file.size;
     accepted.push(file);
   }

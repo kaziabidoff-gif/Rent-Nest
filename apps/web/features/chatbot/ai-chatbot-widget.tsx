@@ -54,7 +54,11 @@ export function AiChatbotWidget() {
     setSending(true);
     try {
       const reply = await sendChatMessage(question.content, history);
-      setMessages([...history, question, { id: nextId.current++, role: "assistant", content: reply }]);
+      setMessages([
+        ...history,
+        question,
+        { id: nextId.current++, role: "assistant", content: reply },
+      ]);
     } catch (caught) {
       setError(errorKey(caught));
     } finally {
@@ -97,47 +101,102 @@ export function AiChatbotWidget() {
 
   return (
     <>
-      <button ref={launcher} type="button" className="ai-chatbot-launcher" hidden={open} aria-label={strings.open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button
+        ref={launcher}
+        type="button"
+        className="ai-chatbot-launcher"
+        hidden={open}
+        aria-label={strings.open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <Icon name="spark" size={26} />
       </button>
       {open && (
-        <div className="ai-chatbot-panel" role="dialog" aria-labelledby="ai-chatbot-title" onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
+        <div
+          className="ai-chatbot-panel"
+          role="dialog"
+          aria-labelledby="ai-chatbot-title"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") close();
+          }}
+        >
           <div className="ai-chatbot-head">
             <Icon name="spark" size={22} />
             <div>
               <h2 id="ai-chatbot-title">{strings.title}</h2>
               <p>{strings.subtitle}</p>
             </div>
-            <button type="button" aria-label={strings.close} onClick={close}><Icon name="close" /></button>
+            <button type="button" aria-label={strings.close} onClick={close}>
+              <Icon name="close" />
+            </button>
           </div>
 
-          <div ref={log} className="ai-chatbot-log" role="log" aria-label={strings.title} aria-busy={sending} tabIndex={0}>
-            <AiChatbotMessage role="assistant" content={strings.greeting} author={strings.title} listingLabel={strings.viewListing} />
+          <div
+            ref={log}
+            className="ai-chatbot-log"
+            role="log"
+            aria-label={strings.title}
+            aria-busy={sending}
+            tabIndex={0}
+          >
+            <AiChatbotMessage
+              role="assistant"
+              content={strings.greeting}
+              author={strings.title}
+              listingLabel={strings.viewListing}
+            />
             {messages.map((message) => (
-              <AiChatbotMessage key={message.id} role={message.role} content={message.content} author={message.role === "user" ? strings.you : strings.title} listingLabel={strings.viewListing} onNavigate={onNavigate} />
+              <AiChatbotMessage
+                key={message.id}
+                role={message.role}
+                content={message.content}
+                author={message.role === "user" ? strings.you : strings.title}
+                listingLabel={strings.viewListing}
+                onNavigate={onNavigate}
+              />
             ))}
             {messages.length === 0 && (
               <div className="ai-chatbot-chips" role="group" aria-label={strings.suggestions}>
-                {strings.starters.map((starter) => <button key={starter} type="button" onClick={() => send(starter)}>{starter}</button>)}
+                {strings.starters.map((starter) => (
+                  <button key={starter} type="button" onClick={() => send(starter)}>
+                    {starter}
+                  </button>
+                ))}
               </div>
             )}
             {sending && (
               <div className="ai-chatbot-message is-assistant ai-chatbot-typing">
                 <span className="ai-chatbot-sr">{strings.typing}</span>
-                <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
+                <i aria-hidden="true" />
+                <i aria-hidden="true" />
+                <i aria-hidden="true" />
               </div>
             )}
             {error && (
               <div className="ai-chatbot-error" role="alert">
                 <p>{strings[error]}</p>
-                <button type="button" onClick={retry}>{strings.retry}</button>
+                <button type="button" onClick={retry}>
+                  {strings.retry}
+                </button>
               </div>
             )}
           </div>
 
           <form className="ai-chatbot-form" onSubmit={onSubmit}>
-            <textarea ref={input} rows={1} value={draft} maxLength={MAX_MESSAGE_LENGTH} placeholder={strings.placeholder} aria-label={strings.inputLabel} onChange={(event) => setDraft(event.target.value)} onKeyDown={onInputKeyDown} />
-            <button type="submit" aria-label={strings.send} disabled={sending || !draft.trim()}><Icon name="arrow" /></button>
+            <textarea
+              ref={input}
+              rows={1}
+              value={draft}
+              maxLength={MAX_MESSAGE_LENGTH}
+              placeholder={strings.placeholder}
+              aria-label={strings.inputLabel}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={onInputKeyDown}
+            />
+            <button type="submit" aria-label={strings.send} disabled={sending || !draft.trim()}>
+              <Icon name="arrow" />
+            </button>
           </form>
           <p className="ai-chatbot-note">{strings.note}</p>
         </div>

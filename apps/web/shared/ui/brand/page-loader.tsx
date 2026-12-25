@@ -26,10 +26,15 @@ export function PageLoader() {
     const root = document.documentElement;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scale = reduce ? 0.3 : 1;
-    const clear = () => { timers.current.forEach((id) => window.clearTimeout(id)); timers.current = []; };
+    const clear = () => {
+      timers.current.forEach((id) => window.clearTimeout(id));
+      timers.current = [];
+    };
     const finish = (minMs: number) => {
       const wait = Math.max(0, minMs * scale - (performance.now() - startedAt.current));
-      timers.current.push(window.setTimeout(() => requestAnimationFrame(() => root.classList.remove(CLASS)), wait));
+      timers.current.push(
+        window.setTimeout(() => requestAnimationFrame(() => root.classList.remove(CLASS)), wait),
+      );
     };
     const start = () => {
       clear();
@@ -44,7 +49,11 @@ export function PageLoader() {
       // Fonts and a settled document are enough: waiting for every image (window "load") made first load feel slow.
       const ready = Promise.race([
         Promise.all([
-          document.readyState !== "loading" ? Promise.resolve() : new Promise<void>((resolve) => document.addEventListener("DOMContentLoaded", () => resolve(), { once: true })),
+          document.readyState !== "loading"
+            ? Promise.resolve()
+            : new Promise<void>((resolve) =>
+                document.addEventListener("DOMContentLoaded", () => resolve(), { once: true }),
+              ),
           document.fonts?.ready ?? Promise.resolve(),
         ]),
         new Promise<void>((resolve) => window.setTimeout(resolve, FIRST_WAIT_MS)),
@@ -54,9 +63,17 @@ export function PageLoader() {
     firstRender.current = false;
 
     const onClick = (event: MouseEvent) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!anchor || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      const anchor = (event.target as Element | null)?.closest?.(
+        "a[href]",
+      ) as HTMLAnchorElement | null;
+      if (
+        !anchor ||
+        (anchor.target && anchor.target !== "_self") ||
+        anchor.hasAttribute("download")
+      )
+        return;
       const url = new URL(anchor.href, location.href);
       if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname) return; // same page, query or hash change: no scene
@@ -65,7 +82,11 @@ export function PageLoader() {
     const onPop = () => start();
     document.addEventListener("click", onClick, true);
     window.addEventListener("popstate", onPop);
-    return () => { document.removeEventListener("click", onClick, true); window.removeEventListener("popstate", onPop); clear(); };
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPop);
+      clear();
+    };
   }, []);
 
   // The route changed: lift the scene after the minimum time (only if a navigation scene is running).
@@ -73,8 +94,14 @@ export function PageLoader() {
     const root = document.documentElement;
     if (!root.classList.contains(CLASS) || startedAt.current === 0) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wait = Math.max(0, NAV_MIN_MS * (reduce ? 0.3 : 1) - (performance.now() - startedAt.current));
-    const id = window.setTimeout(() => requestAnimationFrame(() => root.classList.remove(CLASS)), wait);
+    const wait = Math.max(
+      0,
+      NAV_MIN_MS * (reduce ? 0.3 : 1) - (performance.now() - startedAt.current),
+    );
+    const id = window.setTimeout(
+      () => requestAnimationFrame(() => root.classList.remove(CLASS)),
+      wait,
+    );
     return () => window.clearTimeout(id);
   }, [pathname]);
 

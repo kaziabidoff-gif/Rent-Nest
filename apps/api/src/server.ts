@@ -7,11 +7,15 @@ import { recheckOpenCheckouts } from "./modules/payments/service";
 const PORT = Number(process.env.PORT) || 4000;
 
 const bookingLifecycle = setInterval(() => {
-  void runBookingLifecycle().catch((error) => console.error("Booking lifecycle update failed", error));
+  void runBookingLifecycle().catch((error) =>
+    console.error("Booking lifecycle update failed", error),
+  );
   void recheckOpenCheckouts().catch((error) => console.error("Payment check failed", error));
 }, 60_000);
 bookingLifecycle.unref();
-void runBookingLifecycle().catch((error) => console.error("Booking lifecycle update failed", error));
+void runBookingLifecycle().catch((error) =>
+  console.error("Booking lifecycle update failed", error),
+);
 
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Rent & Nest API running on port ${PORT}`);

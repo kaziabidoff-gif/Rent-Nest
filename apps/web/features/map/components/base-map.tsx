@@ -8,10 +8,21 @@ import { DHAKA } from "./geo";
 import "./map-pins.css";
 
 /** Map container with OpenStreetMap tiles and attribution. Everything else is passed as children. */
-export function BaseMap({ children, className = "leaflet-map", scrollWheelZoom = true }: { children?: React.ReactNode; className?: string; scrollWheelZoom?: boolean }) {
+export function BaseMap({
+  children,
+  className = "leaflet-map",
+  scrollWheelZoom = true,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+  scrollWheelZoom?: boolean;
+}) {
   return (
     <MapContainer center={DHAKA} zoom={12} scrollWheelZoom={scrollWheelZoom} className={className}>
-      <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <TileLayer
+        attribution="&copy; OpenStreetMap contributors"
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
       <InvalidateOnResize />
       {children}
     </MapContainer>
@@ -20,12 +31,30 @@ export function BaseMap({ children, className = "leaflet-map", scrollWheelZoom =
 
 /** The 1 km circle: Forest stroke, Sage fill at 15%. */
 export function RadiusCircle({ center, radius }: { center: [number, number]; radius: number }) {
-  return <Circle center={center} radius={radius} pathOptions={{ color: "#234B40", weight: 2, fillColor: "#A8B9A0", fillOpacity: 0.15 }} />;
+  return (
+    <Circle
+      center={center}
+      radius={radius}
+      pathOptions={{ color: "#234B40", weight: 2, fillColor: "#A8B9A0", fillOpacity: 0.15 }}
+    />
+  );
 }
 
 /** Small Forest dot at the user's own position. */
 export function UserDot({ position }: { position: [number, number] }) {
-  return <Marker position={position} interactive={false} keyboard={false} icon={L.divIcon({ className: "pin-wrap", html: '<span class="user-dot"></span>', iconSize: [14, 14], iconAnchor: [7, 7] })} />;
+  return (
+    <Marker
+      position={position}
+      interactive={false}
+      keyboard={false}
+      icon={L.divIcon({
+        className: "pin-wrap",
+        html: '<span class="user-dot"></span>',
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      })}
+    />
+  );
 }
 
 /** Re-measures the map when its box changes size (the dashboard map can be expanded), so tiles never stay cropped. */
@@ -44,6 +73,8 @@ export function InvalidateOnResize() {
 /** Fits the map to the circle whenever its centre changes. */
 export function FitCircle({ center, radius }: { center: [number, number]; radius: number }) {
   const map = useMap();
-  useEffect(() => { map.fitBounds(L.latLng(center).toBounds(radius * 2), { animate: false }); }, [map, center, radius]);
+  useEffect(() => {
+    map.fitBounds(L.latLng(center).toBounds(radius * 2), { animate: false });
+  }, [map, center, radius]);
   return null;
 }

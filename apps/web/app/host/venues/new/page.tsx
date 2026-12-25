@@ -8,7 +8,10 @@ export default function NewVenuePage() {
         <div>
           <Link href="/host/venues">← Back to your venues</Link>
           <h1>List a venue or stay</h1>
-          <p className="muted">Save a draft any time. When you submit for review, an admin checks the listing before it appears in search.</p>
+          <p className="muted">
+            Save a draft any time. When you submit for review, an admin checks the listing before it
+            appears in search.
+          </p>
         </div>
       </div>
       <NewVenue />

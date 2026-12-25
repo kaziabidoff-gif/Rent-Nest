@@ -37,20 +37,80 @@ function HostCards() {
   const { t } = useT();
   const { listings, status, retry } = useHostListings();
   const bookingStats = useCardValue(loadHostBookingStats);
-  const count = (...states: string[]) => listings.filter((listing) => states.includes(listing.status)).length;
+  const count = (...states: string[]) =>
+    listings.filter((listing) => states.includes(listing.status)).length;
   // One tip per day, so it does not flicker on every render.
-  const [tip] = useState<DictKey>(() => TIPS[Math.floor(Date.now() / 86_400_000) % TIPS.length] as DictKey);
+  const [tip] = useState<DictKey>(
+    () => TIPS[Math.floor(Date.now() / 86_400_000) % TIPS.length] as DictKey,
+  );
   return (
     <>
-      <StatCard icon="alert" tone="sand" label={t("card.attention")} state={status} value={count("DRAFT", "REJECTED")} href="/host" onRetry={retry} />
-      <StatCard icon="eye" tone="sage" label={t("card.live")} state={status} value={count("PUBLISHED")} href="/host/listings" onRetry={retry} />
-      <StatCard icon="clock" tone="soft" label={t("card.review")} state={status} value={count("PENDING_REVIEW")} onRetry={retry} />
-      <StatCard icon="inbox" tone="sand" label={t("card.requests")} state={bookingStats.state} value={bookingStats.value?.pending} href="/host/bookings" onRetry={bookingStats.retry} />
-      <StatCard icon="calendar" tone="soft" label={t("card.today")} state={bookingStats.state} value={bookingStats.value?.today} href="/host/bookings" onRetry={bookingStats.retry} />
-      <StatCard icon="wallet" tone="soft" label={t("card.earnings")} state={bookingStats.state} value={bookingStats.value ? `${bookingStats.value.currency} ${bookingStats.value.earningsThisMonth.toLocaleString("en-US")}` : undefined} href="/host/bookings" onRetry={bookingStats.retry} />
+      <StatCard
+        icon="alert"
+        tone="sand"
+        label={t("card.attention")}
+        state={status}
+        value={count("DRAFT", "REJECTED")}
+        href="/host"
+        onRetry={retry}
+      />
+      <StatCard
+        icon="eye"
+        tone="sage"
+        label={t("card.live")}
+        state={status}
+        value={count("PUBLISHED")}
+        href="/host/listings"
+        onRetry={retry}
+      />
+      <StatCard
+        icon="clock"
+        tone="soft"
+        label={t("card.review")}
+        state={status}
+        value={count("PENDING_REVIEW")}
+        onRetry={retry}
+      />
+      <StatCard
+        icon="inbox"
+        tone="sand"
+        label={t("card.requests")}
+        state={bookingStats.state}
+        value={bookingStats.value?.pending}
+        href="/host/bookings"
+        onRetry={bookingStats.retry}
+      />
+      <StatCard
+        icon="calendar"
+        tone="soft"
+        label={t("card.today")}
+        state={bookingStats.state}
+        value={bookingStats.value?.today}
+        href="/host/bookings"
+        onRetry={bookingStats.retry}
+      />
+      <StatCard
+        icon="wallet"
+        tone="soft"
+        label={t("card.earnings")}
+        state={bookingStats.state}
+        value={
+          bookingStats.value
+            ? `${bookingStats.value.currency} ${bookingStats.value.earningsThisMonth.toLocaleString("en-US")}`
+            : undefined
+        }
+        href="/host/bookings"
+        onRetry={bookingStats.retry}
+      />
       <StatCard icon="chart" tone="soft" label={t("card.views")} state="soon" />
       <StatCard icon="star" tone="soft" label={t("card.rating")} state="soon" />
-      <div className="tip-card tip-tile glass-clear hydro hydro-sheer"><IconBadge name="bulb" tone="sand" size={36} /><div><span className="stat-label">{t("card.tip")}</span><p>{t(tip)}</p></div></div>
+      <div className="tip-card tip-tile glass-clear hydro hydro-sheer">
+        <IconBadge name="bulb" tone="sand" size={36} />
+        <div>
+          <span className="stat-label">{t("card.tip")}</span>
+          <p>{t(tip)}</p>
+        </div>
+      </div>
     </>
   );
 }
@@ -75,24 +135,45 @@ export function HostFrame({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!authLoaded) return;
-    if (!isSignedIn) { router.replace(`/sign-in?redirect_url=${encodeURIComponent(pathname)}`); return; }
-    if (status === "ready" && !verified) { storeMode("customer"); router.replace(HOST_APPLY); }
+    if (!isSignedIn) {
+      router.replace(`/sign-in?redirect_url=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    if (status === "ready" && !verified) {
+      storeMode("customer");
+      router.replace(HOST_APPLY);
+    }
     if (status === "ready" && verified) storeMode("host");
   }, [authLoaded, isSignedIn, status, verified, router, pathname]);
 
-  if (status === "error") return <div className="dash"><ErrorState onRetry={refresh} /></div>;
+  if (status === "error")
+    return (
+      <div className="dash">
+        <ErrorState onRetry={refresh} />
+      </div>
+    );
   if (!authLoaded || !isSignedIn || status !== "ready" || !verified) {
-    return <div className="dash" role="status" aria-label={t("host.loading")}><Skeleton height={36} width={280} /></div>;
+    return (
+      <div className="dash" role="status" aria-label={t("host.loading")}>
+        <Skeleton height={36} width={280} />
+      </div>
+    );
   }
 
   return (
     <NearbyProvider>
       <HostListingsProvider>
-        <DashboardFrame mode="host" name={user?.firstName ?? t("account.account")} tabs={TABS} cards={<HostCards />} extra={<FunFactCard />} aside={<HostPanel />}>
+        <DashboardFrame
+          mode="host"
+          name={user?.firstName ?? t("account.account")}
+          tabs={TABS}
+          cards={<HostCards />}
+          extra={<FunFactCard />}
+          aside={<HostPanel />}
+        >
           {children}
         </DashboardFrame>
       </HostListingsProvider>
     </NearbyProvider>
   );
 }
-

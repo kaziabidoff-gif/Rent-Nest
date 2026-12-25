@@ -5,7 +5,11 @@ import { validateAmenityName, validateListingDecision, validateReportDecision } 
 
 test("amenity names are trimmed and length-limited", () => {
   assert.equal(validateAmenityName("  Balcony  "), "Balcony");
-  for (const invalid of [null, "x", " ", "x".repeat(101)]) assert.throws(() => validateAmenityName(invalid), (error) => error instanceof AdminError && error.status === 400);
+  for (const invalid of [null, "x", " ", "x".repeat(101)])
+    assert.throws(
+      () => validateAmenityName(invalid),
+      (error) => error instanceof AdminError && error.status === 400,
+    );
 });
 
 test("admin report and listing decisions only accept explicit supported values", () => {

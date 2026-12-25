@@ -31,9 +31,12 @@ export const SYSTEM_PROMPT = [
 /** The listing block that accompanies the user's message. `undefined` = no search was needed, `null` = it failed. */
 export function buildListingBlock(result: ListingSearchResult | null | undefined): string {
   if (result === undefined) return "LISTING DATA: none was looked up for this message.";
-  if (result === null) return "LISTING DATA: the listing search is temporarily unavailable. If the user wants listings, say so and point to [all listings](/listings).";
+  if (result === null)
+    return "LISTING DATA: the listing search is temporarily unavailable. If the user wants listings, say so and point to [all listings](/listings).";
   if (!result.listings.length) return "LISTING DATA: the search found no published listings.";
   // The id is already in the url.
-  const rows = result.listings.map((listing) => JSON.stringify({ ...listing, id: undefined })).join("\n");
+  const rows = result.listings
+    .map((listing) => JSON.stringify({ ...listing, id: undefined }))
+    .join("\n");
   return `LISTING DATA (live from the database, ${result.exact ? "MATCHES THE SEARCH" : "CLOSE ALTERNATIVES, NOT AN EXACT MATCH"}). Use it only if the user is asking about places:\n${rows}`;
 }

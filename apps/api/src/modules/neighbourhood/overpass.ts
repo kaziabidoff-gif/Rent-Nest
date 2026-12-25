@@ -1,4 +1,9 @@
-import { classify, overpassFilterLines, type InsightCategoryConfig, type InsightCategoryId } from "./categories";
+import {
+  classify,
+  overpassFilterLines,
+  type InsightCategoryConfig,
+  type InsightCategoryId,
+} from "./categories";
 import { INSIGHT_ELEMENT_CAP, MAP_FACILITY_CAP } from "./config";
 
 export class UpstreamUnavailableError extends Error {}
@@ -21,8 +26,15 @@ export type RawPlace = {
 
 /** Swap this to use a self-hosted Overpass, a paid POI API or a database snapshot. */
 export interface InsightsProvider {
-  fetchAround(point: Point, radiusM: number, categories: readonly InsightCategoryConfig[]): Promise<RawPlace[]>;
-  fetchBounds(bounds: Bounds, categories: readonly InsightCategoryConfig[]): Promise<{ places: RawPlace[]; truncated: boolean }>;
+  fetchAround(
+    point: Point,
+    radiusM: number,
+    categories: readonly InsightCategoryConfig[],
+  ): Promise<RawPlace[]>;
+  fetchBounds(
+    bounds: Bounds,
+    categories: readonly InsightCategoryConfig[],
+  ): Promise<{ places: RawPlace[]; truncated: boolean }>;
 }
 
 const num = (value: number) => {
@@ -30,13 +42,20 @@ const num = (value: number) => {
   return value.toFixed(7);
 };
 
-export function buildAroundQuery(point: Point, radiusM: number, categories: readonly InsightCategoryConfig[]): string {
+export function buildAroundQuery(
+  point: Point,
+  radiusM: number,
+  categories: readonly InsightCategoryConfig[],
+): string {
   if (!Number.isInteger(radiusM) || radiusM <= 0) throw new Error("Invalid radius");
   const area = `(around:${radiusM},${num(point.latitude)},${num(point.longitude)})`;
   return `[out:json][timeout:20][maxsize:33554432];\n(\n  ${overpassFilterLines(categories, area).join("\n  ")}\n);\nout center tags ${INSIGHT_ELEMENT_CAP};`;
 }
 
-export function buildBoundsQuery(bounds: Bounds, categories: readonly InsightCategoryConfig[]): string {
+export function buildBoundsQuery(
+  bounds: Bounds,
+  categories: readonly InsightCategoryConfig[],
+): string {
   const area = `(${num(bounds.south)},${num(bounds.west)},${num(bounds.north)},${num(bounds.east)})`;
   return `[out:json][timeout:20][maxsize:33554432];\n(\n  ${overpassFilterLines(categories, area).join("\n  ")}\n);\nout center tags ${MAP_FACILITY_CAP};`;
 }
@@ -46,17 +65,38 @@ const clean = (value: string | undefined, max: number): string | null => {
   return text ? text.slice(0, max) : null;
 };
 
-type OverpassElement = { type?: string; id?: number; lat?: number; lon?: number; center?: { lat?: number; lon?: number }; tags?: Record<string, string> };
+type OverpassElement = {
+  type?: string;
+  id?: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat?: number; lon?: number };
+  tags?: Record<string, string>;
+};
 
 /** Turns raw Overpass elements into places. All tag text is untrusted and length-capped. */
-export function parseElements(elements: OverpassElement[], categories: readonly InsightCategoryConfig[]): RawPlace[] {
+export function parseElements(
+  elements: OverpassElement[],
+  categories: readonly InsightCategoryConfig[],
+): RawPlace[] {
   const seen = new Set<string>();
   const places: RawPlace[] = [];
   for (const element of elements) {
-    if (!element || !["node", "way", "relation"].includes(element.type ?? "") || typeof element.id !== "number") continue;
+    if (
+      !element ||
+      !["node", "way", "relation"].includes(element.type ?? "") ||
+      typeof element.id !== "number"
+    )
+      continue;
     const latitude = element.lat ?? element.center?.lat;
     const longitude = element.lon ?? element.center?.lon;
-    if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+    if (
+      typeof latitude !== "number" ||
+      typeof longitude !== "number" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    )
+      continue;
     const id = `${element.type}/${element.id}`;
     if (seen.has(id)) continue;
     const tags = element.tags ?? {};
@@ -85,10 +125,14 @@ export function parseElements(elements: OverpassElement[], categories: readonly 
 class Gate {
   private running = 0;
   private readonly queue: Array<() => void> = [];
-  constructor(private readonly limit: number, private readonly maxQueue: number) {}
+  constructor(
+    private readonly limit: number,
+    private readonly maxQueue: number,
+  ) {}
   async run<T>(task: () => Promise<T>): Promise<T> {
     if (this.running >= this.limit) {
-      if (this.queue.length >= this.maxQueue) throw new UpstreamUnavailableError("Overpass queue is full");
+      if (this.queue.length >= this.maxQueue)
+        throw new UpstreamUnavailableError("Overpass queue is full");
       await new Promise<void>((resolve) => this.queue.push(resolve));
     }
     this.running += 1;
@@ -105,12 +149,22 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class OverpassProvider implements InsightsProvider {
   private readonly gate = new Gate(2, 10);
-  constructor(private readonly options: { urls?: string[]; userAgent?: string; retryDelayMs?: number; timeoutMs?: number } = {}) {}
+  constructor(
+    private readonly options: {
+      urls?: string[];
+      userAgent?: string;
+      retryDelayMs?: number;
+      timeoutMs?: number;
+    } = {},
+  ) {}
 
   private urls() {
     if (this.options.urls) return this.options.urls;
     const primary = process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter";
-    const fallbacks = (process.env.OVERPASS_FALLBACK_URLS ?? "").split(",").map((url) => url.trim()).filter(Boolean);
+    const fallbacks = (process.env.OVERPASS_FALLBACK_URLS ?? "")
+      .split(",")
+      .map((url) => url.trim())
+      .filter(Boolean);
     return [primary, ...fallbacks];
   }
 
@@ -121,7 +175,11 @@ export class OverpassProvider implements InsightsProvider {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
-          "User-Agent": this.options.userAgent ?? process.env.OVERPASS_USER_AGENT ?? process.env.GEOCODING_USER_AGENT ?? "RentAndNest/1.0",
+          "User-Agent":
+            this.options.userAgent ??
+            process.env.OVERPASS_USER_AGENT ??
+            process.env.GEOCODING_USER_AGENT ??
+            "RentAndNest/1.0",
         },
         body: `data=${encodeURIComponent(query)}`,
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 20_000),
@@ -130,14 +188,17 @@ export class OverpassProvider implements InsightsProvider {
         try {
           const body = (await response.json()) as { elements?: OverpassElement[] };
           // Some servers answer 200 with an error body (bans, runtime errors). That is a failure, not "no places".
-          if (!Array.isArray(body?.elements)) throw new UpstreamUnavailableError("Overpass returned no elements");
+          if (!Array.isArray(body?.elements))
+            throw new UpstreamUnavailableError("Overpass returned no elements");
           return body;
         } catch {
           throw new UpstreamUnavailableError("Overpass returned an unusable response");
         }
       }
       const status = response?.status ?? 0;
-      console.warn(`[neighbourhood] overpass status=${status} attempt=${attempt + 1} durationMs=${Date.now() - started}`);
+      console.warn(
+        `[neighbourhood] overpass status=${status} attempt=${attempt + 1} durationMs=${Date.now() - started}`,
+      );
       if (attempt === 0 && (status === 429 || status === 504)) {
         await sleep(this.options.retryDelayMs ?? 1_500);
         continue;
@@ -169,6 +230,9 @@ export class OverpassProvider implements InsightsProvider {
   async fetchBounds(bounds: Bounds, categories: readonly InsightCategoryConfig[]) {
     const raw = await this.query(buildBoundsQuery(bounds, categories));
     const elements = raw.elements ?? [];
-    return { places: parseElements(elements, categories), truncated: elements.length >= MAP_FACILITY_CAP };
+    return {
+      places: parseElements(elements, categories),
+      truncated: elements.length >= MAP_FACILITY_CAP,
+    };
   }
 }

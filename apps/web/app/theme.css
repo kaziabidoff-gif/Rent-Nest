@@ -4,34 +4,76 @@
  * lines are mixed from those same colours. Components keep using the same variables, so nothing else
  * needs to know which theme is on. --ink and --paper stay fixed for surfaces that are dark or light in both.
  */
-:root[data-theme="dark"]{
-  color-scheme:dark;
+:root[data-theme="dark"] {
+  color-scheme: dark;
   /* Dark = ink, not green: the page is Charcoal deepened toward black, surfaces are Charcoal lifted with a whisper of Sage. Green appears only in accents. */
-  --dark-page:color-mix(in srgb,#252A27 74%,#000000);
-  --dark-surface:color-mix(in srgb,#A8B9A0 7%,#252A27);
-  --ivory:var(--dark-page);
-  --white:var(--dark-surface);
-  --soft:color-mix(in srgb,#A8B9A0 11%,#252A27);
-  --charcoal:#F6F4ED;
-  --muted:#A8B9A0;
-  --forest:#A8B9A0;
-  --sage:color-mix(in srgb,#A8B9A0 20%,#252A27);
-  --line:color-mix(in srgb,#A8B9A0 16%,transparent);
-  --danger:#D9A66F;
-  --tint-bad:color-mix(in srgb,#D9A66F 24%,#252A27);
-  --tint-good:color-mix(in srgb,#A8B9A0 24%,#252A27);
+  --dark-page: color-mix(in srgb, #252a27 74%, #000000);
+  --dark-surface: color-mix(in srgb, #a8b9a0 7%, #252a27);
+  --ivory: var(--dark-page);
+  --white: var(--dark-surface);
+  --soft: color-mix(in srgb, #a8b9a0 11%, #252a27);
+  --charcoal: #f6f4ed;
+  --muted: #a8b9a0;
+  --forest: #a8b9a0;
+  --sage: color-mix(in srgb, #a8b9a0 20%, #252a27);
+  --line: color-mix(in srgb, #a8b9a0 16%, transparent);
+  --danger: #d9a66f;
+  --tint-bad: color-mix(in srgb, #d9a66f 24%, #252a27);
+  --tint-good: color-mix(in srgb, #a8b9a0 24%, #252a27);
 }
 /* Map tiles follow the theme; markers and popups are left alone. */
-:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
-:root[data-theme="dark"] .leaflet-popup-content-wrapper,:root[data-theme="dark"] .leaflet-popup-tip{background:var(--dark-surface);color:#F6F4ED}
-:root[data-theme="dark"] .leaflet-popup-content a{color:#A8B9A0}
-:root[data-theme="dark"] .listing-cover img,:root[data-theme="dark"] .map-popup-cover{filter:brightness(.92)}
-:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:var(--muted);opacity:.8}
-:root[data-theme="dark"] .site-header{box-shadow:none}
+:root[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip {
+  background: var(--dark-surface);
+  color: #f6f4ed;
+}
+:root[data-theme="dark"] .leaflet-popup-content a {
+  color: #a8b9a0;
+}
+:root[data-theme="dark"] .listing-cover img,
+:root[data-theme="dark"] .map-popup-cover {
+  filter: brightness(0.92);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+:root[data-theme="dark"] .site-header {
+  box-shadow: none;
+}
 
-.theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--charcoal);cursor:pointer}
-.theme-toggle:hover{background:var(--soft)}
-.mobile-sheet .theme-toggle{width:auto;border-radius:10px;padding:0 12px;gap:8px;font:inherit;font-size:.9rem}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--charcoal);
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  background: var(--soft);
+}
+.mobile-sheet .theme-toggle {
+  width: auto;
+  border-radius: 10px;
+  padding: 0 12px;
+  gap: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+}
 
-:root[data-theme="dark"] .landing-num{background:var(--forest);color:var(--white)}
-:root[data-theme="dark"] .listing-cover{background:linear-gradient(135deg,#234B40,#2c3a34)}
+:root[data-theme="dark"] .landing-num {
+  background: var(--forest);
+  color: var(--white);
+}
+:root[data-theme="dark"] .listing-cover {
+  background: linear-gradient(135deg, #234b40, #2c3a34);
+}

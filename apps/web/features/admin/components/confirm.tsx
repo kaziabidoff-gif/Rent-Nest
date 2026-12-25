@@ -2,7 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-export type ConfirmOptions = { title: string; message?: string; /** A reason or note the admin wrote, shown inside the dialog before they confirm. */ detail?: string; confirmLabel?: string; danger?: boolean };
+export type ConfirmOptions = {
+  title: string;
+  message?: string;
+  /** A reason or note the admin wrote, shown inside the dialog before they confirm. */ detail?: string;
+  confirmLabel?: string;
+  danger?: boolean;
+};
 type Pending = ConfirmOptions & { resolve: (ok: boolean) => void };
 
 const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boolean>) | null>(null);
@@ -12,7 +18,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const confirm = useCallback((options: ConfirmOptions) => new Promise<boolean>((resolve) => setPending({ ...options, resolve })), []);
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => setPending({ ...options, resolve })),
+    [],
+  );
 
   useEffect(() => {
     const element = dialog.current;
@@ -29,13 +39,34 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       {pending && (
-        <dialog ref={dialog} className="admin-dialog" aria-labelledby="confirm-title" onCancel={(event) => { event.preventDefault(); close(false); }}>
+        <dialog
+          ref={dialog}
+          className="admin-dialog"
+          aria-labelledby="confirm-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            close(false);
+          }}
+        >
           <h2 id="confirm-title">{pending.title}</h2>
           {pending.message && <p>{pending.message}</p>}
           {pending.detail && <blockquote>{pending.detail}</blockquote>}
           <div className="admin-actions">
-            <button type="button" className={`button${pending.danger ? " admin-danger" : ""}`} onClick={() => close(true)}>{pending.confirmLabel ?? "Confirm"}</button>
-            <button type="button" className="button secondary" onClick={() => close(false)} autoFocus>Cancel</button>
+            <button
+              type="button"
+              className={`button${pending.danger ? " admin-danger" : ""}`}
+              onClick={() => close(true)}
+            >
+              {pending.confirmLabel ?? "Confirm"}
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => close(false)}
+              autoFocus
+            >
+              Cancel
+            </button>
           </div>
         </dialog>
       )}

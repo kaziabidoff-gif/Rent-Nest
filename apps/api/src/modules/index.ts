@@ -1,14 +1,22 @@
 import type { Router } from "express";
 import adminRoutes from "./admin/routes";
 import adminOperationsRoutes from "./admin-operations/routes";
-import { createProviderAvailabilityRouter, createPublicAvailabilityRouter } from "./availability/routes";
+import {
+  createProviderAvailabilityRouter,
+  createPublicAvailabilityRouter,
+} from "./availability/routes";
 import agreementRoutes from "./agreements/routes";
 import analyticsRoutes from "./analytics/routes";
 import authRoutes from "./auth/routes";
 import aiChatbotRoutes from "./chatbot/ai-chatbot.routes";
 import bookingRoutes, { availabilityRouter } from "./bookings/routes";
 import earningsRoutes from "./earnings/routes";
-import { checkInRouter, hostSessionRouter, seatBookingRouter, seatCheckRouter } from "./sessions/routes";
+import {
+  checkInRouter,
+  hostSessionRouter,
+  seatBookingRouter,
+  seatCheckRouter,
+} from "./sessions/routes";
 import favouriteRoutes from "./favourites/routes";
 import hostRoutes from "./host/routes";
 import inquiryRoutes from "./inquiries/routes";

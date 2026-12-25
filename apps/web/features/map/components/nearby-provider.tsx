@@ -51,15 +51,27 @@ export function NearbyProvider({ children }: { children: React.ReactNode }) {
   const center = useMemo<Coords>(() => position ?? { lat: DHAKA[0], lng: DHAKA[1] }, [position]);
 
   const locate = useCallback(() => {
-    if (!navigator.geolocation) { setLocationOff(true); return; }
+    if (!navigator.geolocation) {
+      setLocationOff(true);
+      return;
+    }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (result) => {
         const next = { lat: result.coords.latitude, lng: result.coords.longitude };
-        try { window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(next)); } catch { /* optional */ }
-        setPosition(next); setLocationOff(false); setLocating(false);
+        try {
+          window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
+        } catch {
+          /* optional */
+        }
+        setPosition(next);
+        setLocationOff(false);
+        setLocating(false);
       },
-      () => { setLocationOff(true); setLocating(false); },
+      () => {
+        setLocationOff(true);
+        setLocating(false);
+      },
       { timeout: LOCATE_TIMEOUT_MS },
     );
   }, []);
@@ -67,21 +79,44 @@ export function NearbyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const kept = readSession();
     // Restoring this tab's last position happens after mount (sessionStorage is browser-only).
-    if (kept) { void Promise.resolve().then(() => setPosition(kept)); return; }
-    navigator.permissions?.query({ name: "geolocation" }).then((result) => { if (result.state === "granted") locate(); }).catch(() => undefined);
+    if (kept) {
+      void Promise.resolve().then(() => setPosition(kept));
+      return;
+    }
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((result) => {
+        if (result.state === "granted") locate();
+      })
+      .catch(() => undefined);
   }, [locate]);
 
   useEffect(() => {
     let cancelled = false;
     const box = boundsAround(center, NEARBY_RADIUS_M);
     getMapListings(`?north=${box.north}&south=${box.south}&east=${box.east}&west=${box.west}`)
-      .then((items) => { if (!cancelled) { setListings(withinRadius(items, center, NEARBY_RADIUS_M)); setStatus("ready"); } })
-      .catch(() => { if (!cancelled) setStatus("error"); });
-    return () => { cancelled = true; };
+      .then((items) => {
+        if (!cancelled) {
+          setListings(withinRadius(items, center, NEARBY_RADIUS_M));
+          setStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [center, attempt]);
 
-  const retry = useCallback(() => { setStatus("loading"); setAttempt((value) => value + 1); }, []);
-  const value = useMemo(() => ({ position, center, listings, status, locationOff, locating, locate, retry }), [position, center, listings, status, locationOff, locating, locate, retry]);
+  const retry = useCallback(() => {
+    setStatus("loading");
+    setAttempt((value) => value + 1);
+  }, []);
+  const value = useMemo(
+    () => ({ position, center, listings, status, locationOff, locating, locate, retry }),
+    [position, center, listings, status, locationOff, locating, locate, retry],
+  );
   return <NearbyContext.Provider value={value}>{children}</NearbyContext.Provider>;
 }
 

@@ -26,7 +26,8 @@ export function createFavouritesRouter(
     return (await resolveUser(res.locals.clerkUserId as string)).id;
   }
 
-  const listingIdOf = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+  const listingIdOf = (value: string | string[] | undefined) =>
+    (Array.isArray(value) ? value[0] : value) ?? "";
 
   router.get("/", async (_req, res) => {
     try {
@@ -38,7 +39,10 @@ export function createFavouritesRouter(
 
   router.post("/:listingId", async (req, res) => {
     try {
-      const { created, favourite } = await service.add(await userId(res), listingIdOf(req.params.listingId));
+      const { created, favourite } = await service.add(
+        await userId(res),
+        listingIdOf(req.params.listingId),
+      );
       return res.status(created ? 201 : 200).json({ success: true, data: favourite });
     } catch (error) {
       return sendListingError(res, error);
@@ -47,7 +51,10 @@ export function createFavouritesRouter(
 
   router.delete("/:listingId", async (req, res) => {
     try {
-      return res.json({ success: true, data: await service.remove(await userId(res), listingIdOf(req.params.listingId)) });
+      return res.json({
+        success: true,
+        data: await service.remove(await userId(res), listingIdOf(req.params.listingId)),
+      });
     } catch (error) {
       return sendListingError(res, error);
     }

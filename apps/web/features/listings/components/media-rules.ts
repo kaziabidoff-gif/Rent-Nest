@@ -16,9 +16,20 @@ export const MAX_ITEMS = 15;
 export const MAX_VIDEOS = 2;
 
 export type UploadStage = "queued" | "presigning" | "uploading" | "confirming" | "done" | "error";
-export type Upload = { key: string; name: string; stage: UploadStage; progress: number; error?: string };
+export type Upload = {
+  key: string;
+  name: string;
+  stage: UploadStage;
+  progress: number;
+  error?: string;
+};
 export const stageLabel: Record<UploadStage, string> = {
-  queued: "Waiting…", presigning: "Preparing upload…", uploading: "Uploading", confirming: "Saving…", done: "Uploaded", error: "Failed",
+  queued: "Waiting…",
+  presigning: "Preparing upload…",
+  uploading: "Uploading",
+  confirming: "Saving…",
+  done: "Uploaded",
+  error: "Failed",
 };
 
 export function describeError(error: unknown, fallback: string) {

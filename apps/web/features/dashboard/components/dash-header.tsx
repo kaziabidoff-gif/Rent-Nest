@@ -10,7 +10,10 @@ export function DashHeader({ mode, name }: { mode: Mode; name: string }) {
   return (
     <header className="dash-head">
       <h1>{t(mode === "host" ? "dash.host.greet" : "dash.greet", { name })}</h1>
-      <span className={`mode-chip ${mode}`}><Icon name={mode === "host" ? "key" : "compass"} size={16} />{t(mode === "host" ? "mode.host" : "mode.customer")}</span>
+      <span className={`mode-chip ${mode}`}>
+        <Icon name={mode === "host" ? "key" : "compass"} size={16} />
+        {t(mode === "host" ? "mode.host" : "mode.customer")}
+      </span>
     </header>
   );
 }

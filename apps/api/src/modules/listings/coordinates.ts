@@ -10,7 +10,10 @@ export function approximateCoordinates(latitude: number, longitude: number) {
     if (value + offset < min || value + offset > max) offset *= -1;
     return Math.max(min, Math.min(max, value + offset));
   }
-  return { publicLatitude: shifted(latitude, -90, 90), publicLongitude: shifted(longitude, -180, 180) };
+  return {
+    publicLatitude: shifted(latitude, -90, 90),
+    publicLongitude: shifted(longitude, -180, 180),
+  };
 }
 
 type Coordinates = { latitude: number | null; longitude: number | null };
@@ -27,13 +30,21 @@ type StoredCoordinates = {
  * the exact location is removed.
  */
 export function publicCoordinatesFor(next: Coordinates, existing?: StoredCoordinates) {
-  if (next.latitude === null || next.longitude === null) return { publicLatitude: null, publicLongitude: null };
-  const unchanged = existing
-    && existing.latitude !== null && existing.longitude !== null
-    && Number(existing.latitude.toString()) === next.latitude && Number(existing.longitude.toString()) === next.longitude
-    && existing.publicLatitude !== null && existing.publicLongitude !== null;
+  if (next.latitude === null || next.longitude === null)
+    return { publicLatitude: null, publicLongitude: null };
+  const unchanged =
+    existing &&
+    existing.latitude !== null &&
+    existing.longitude !== null &&
+    Number(existing.latitude.toString()) === next.latitude &&
+    Number(existing.longitude.toString()) === next.longitude &&
+    existing.publicLatitude !== null &&
+    existing.publicLongitude !== null;
   if (unchanged) {
-    return { publicLatitude: Number(existing.publicLatitude!.toString()), publicLongitude: Number(existing.publicLongitude!.toString()) };
+    return {
+      publicLatitude: Number(existing.publicLatitude!.toString()),
+      publicLongitude: Number(existing.publicLongitude!.toString()),
+    };
   }
   return approximateCoordinates(next.latitude, next.longitude);
 }

@@ -16,7 +16,8 @@ test("the submitted message is exact in both languages", () => {
 test("placeholders are filled, and every placeholder in English exists in Bangla", () => {
   assert.equal(translate(en, "dash.greet", { name: "Nadia" }), "Hi, Nadia! Where to next?");
   for (const key of Object.keys(en) as Array<keyof typeof en>) {
-    const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+    const names = (text: string) =>
+      [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
     assert.deepEqual(names(bn[key]), names(en[key]), key);
   }
 });

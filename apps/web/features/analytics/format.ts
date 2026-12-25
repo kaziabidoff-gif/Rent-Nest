@@ -3,14 +3,29 @@ import type { ListingType } from "../listings/api";
 /** Pure helpers for the analytics report: query strings, formatting and chart scaling. No React, no fetch. */
 
 export type AnalyticsPeriod = "7d" | "30d" | "90d" | "12m" | "custom";
-export type AnalyticsFilters = { period: AnalyticsPeriod; from?: string; to?: string; listingType?: ListingType; providerId?: string };
+export type AnalyticsFilters = {
+  period: AnalyticsPeriod;
+  from?: string;
+  to?: string;
+  listingType?: ListingType;
+  providerId?: string;
+};
 
-export const PERIOD_OPTIONS: Array<[AnalyticsPeriod, string]> = [["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["12m", "12 months"], ["custom", "Custom"]];
+export const PERIOD_OPTIONS: Array<[AnalyticsPeriod, string]> = [
+  ["7d", "7 days"],
+  ["30d", "30 days"],
+  ["90d", "90 days"],
+  ["12m", "12 months"],
+  ["custom", "Custom"],
+];
 export const MAX_RANGE_DAYS = 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Builds the query string the analytics API expects. from/to are only sent for a custom range. */
-export function analyticsQuery(filters: AnalyticsFilters, extra: Record<string, number> = {}): string {
+export function analyticsQuery(
+  filters: AnalyticsFilters,
+  extra: Record<string, number> = {},
+): string {
   const params = new URLSearchParams({ period: filters.period });
   if (filters.period === "custom") {
     if (filters.from) params.set("from", filters.from);
@@ -29,7 +44,8 @@ export function customRangeError(from: string, to: string): string | null {
   const end = Date.parse(`${to}T00:00:00Z`);
   if (Number.isNaN(start) || Number.isNaN(end)) return "Enter valid dates.";
   if (end < start) return "The end date must be on or after the start date.";
-  if ((end - start) / DAY_MS + 1 > MAX_RANGE_DAYS) return `A custom range can be at most ${MAX_RANGE_DAYS} days.`;
+  if ((end - start) / DAY_MS + 1 > MAX_RANGE_DAYS)
+    return `A custom range can be at most ${MAX_RANGE_DAYS} days.`;
   return null;
 }
 
@@ -57,7 +73,9 @@ export function formatCount(value: number): string {
 
 /** 0.6667 → "66.7%"; null (no bookings) → "—". */
 export function formatPercent(rate: number | null): string {
-  return rate === null ? "—" : `${(rate * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+  return rate === null
+    ? "—"
+    : `${(rate * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
 }
 
 export function formatRating(rating: number | null): string {
@@ -68,18 +86,32 @@ const UTC = { timeZone: "UTC" } as const;
 const day = (date: string) => new Date(`${date}T00:00:00Z`);
 
 /** Short label for one trend bucket: "14 Dec", "1–7 Nov" / "29 Nov–5 Dec", or "Jan 2026". */
-export function bucketLabel(start: string, end: string, granularity: "day" | "week" | "month"): string {
+export function bucketLabel(
+  start: string,
+  end: string,
+  granularity: "day" | "week" | "month",
+): string {
   const s = day(start);
   const e = day(end);
-  if (granularity === "month") return s.toLocaleDateString("en-GB", { ...UTC, month: "short", year: "numeric" });
-  const dayMonth = (date: Date) => date.toLocaleDateString("en-GB", { ...UTC, day: "numeric", month: "short" });
+  if (granularity === "month")
+    return s.toLocaleDateString("en-GB", { ...UTC, month: "short", year: "numeric" });
+  const dayMonth = (date: Date) =>
+    date.toLocaleDateString("en-GB", { ...UTC, day: "numeric", month: "short" });
   if (granularity === "day" || start === end) return dayMonth(s);
-  return s.getUTCMonth() === e.getUTCMonth() ? `${s.getUTCDate()}–${dayMonth(e)}` : `${dayMonth(s)}–${dayMonth(e)}`;
+  return s.getUTCMonth() === e.getUTCMonth()
+    ? `${s.getUTCDate()}–${dayMonth(e)}`
+    : `${dayMonth(s)}–${dayMonth(e)}`;
 }
 
 /** Full date range for headings: "14 Dec 2026 – 20 Dec 2026". */
 export function rangeLabel(from: string, to: string): string {
-  const format = (date: string) => day(date).toLocaleDateString("en-GB", { ...UTC, day: "numeric", month: "short", year: "numeric" });
+  const format = (date: string) =>
+    day(date).toLocaleDateString("en-GB", {
+      ...UTC,
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   return `${format(from)} – ${format(to)}`;
 }
 

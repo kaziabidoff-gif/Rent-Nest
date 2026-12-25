@@ -4,10 +4,22 @@
  */
 export type DateKey = string;
 export type MonthKey = string;
-export type DayStatus = "AVAILABLE" | "LIMITED" | "FULL" | "BOOKED" | "BLOCKED" | "CLOSED" | "PAST" | "OUT_OF_RANGE";
-export type CalendarDay = { date: DateKey; status: DayStatus; openSlots?: number; totalSlots?: number };
+export type DayStatus =
+  "AVAILABLE" | "LIMITED" | "FULL" | "BOOKED" | "BLOCKED" | "CLOSED" | "PAST" | "OUT_OF_RANGE";
+export type CalendarDay = {
+  date: DateKey;
+  status: DayStatus;
+  openSlots?: number;
+  totalSlots?: number;
+};
 export type SlotStatus = "AVAILABLE" | "BOOKED" | "BLOCKED" | "PAST" | "OUT_OF_RANGE";
-export type Slot = { startAt: string; endAt: string; startMinutes: number; status: SlotStatus; /** Experiences only: free seats at this time. */ seatsLeft?: number };
+export type Slot = {
+  startAt: string;
+  endAt: string;
+  startMinutes: number;
+  status: SlotStatus;
+  /** Experiences only: free seats at this time. */ seatsLeft?: number;
+};
 
 /** Bangladesh's week starts on Saturday: Sat Sun Mon Tue Wed Thu Fri. Values are JS weekdays (0 = Sunday). */
 export const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5] as const;
@@ -68,7 +80,8 @@ export function buildMonthGrid(month: MonthKey): Array<Array<DateKey | null>> {
   const first = `${month}-01`;
   const lead = WEEK_ORDER.indexOf(weekdayOf(first) as (typeof WEEK_ORDER)[number]);
   const cells: Array<DateKey | null> = Array.from({ length: lead }, () => null);
-  for (let day = 1; day <= daysInMonth(month); day += 1) cells.push(`${month}-${String(day).padStart(2, "0")}`);
+  for (let day = 1; day <= daysInMonth(month); day += 1)
+    cells.push(`${month}-${String(day).padStart(2, "0")}`);
   while (cells.length % 7 !== 0) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, row) => cells.slice(row * 7, row * 7 + 7));
 }
@@ -77,18 +90,25 @@ export function buildMonthGrid(month: MonthKey): Array<Array<DateKey | null>> {
 export function moveFocus(date: DateKey, key: string): DateKey | null {
   const offsetInWeek = WEEK_ORDER.indexOf(weekdayOf(date) as (typeof WEEK_ORDER)[number]);
   switch (key) {
-    case "ArrowLeft": return addDays(date, -1);
-    case "ArrowRight": return addDays(date, 1);
-    case "ArrowUp": return addDays(date, -7);
-    case "ArrowDown": return addDays(date, 7);
-    case "Home": return addDays(date, -offsetInWeek);
-    case "End": return addDays(date, 6 - offsetInWeek);
+    case "ArrowLeft":
+      return addDays(date, -1);
+    case "ArrowRight":
+      return addDays(date, 1);
+    case "ArrowUp":
+      return addDays(date, -7);
+    case "ArrowDown":
+      return addDays(date, 7);
+    case "Home":
+      return addDays(date, -offsetInWeek);
+    case "End":
+      return addDays(date, 6 - offsetInWeek);
     case "PageUp":
     case "PageDown": {
       const target = addMonths(monthOf(date), key === "PageUp" ? -1 : 1);
       return `${target}-${String(Math.min(Number(date.slice(8)), daysInMonth(target))).padStart(2, "0")}`;
     }
-    default: return null;
+    default:
+      return null;
   }
 }
 
@@ -96,7 +116,12 @@ export function moveFocus(date: DateKey, key: string): DateKey | null {
  * Valid check-out dates for a stay starting on `start`: every occupied night from `start` up to the day before
  * check-out must be AVAILABLE. The check-out date's own status does not matter (turn-over days work).
  */
-export function validCheckOuts(start: DateKey, days: Record<DateKey, { status: DayStatus }>, minUnits: number | null, maxUnits: number | null): Set<DateKey> {
+export function validCheckOuts(
+  start: DateKey,
+  days: Record<DateKey, { status: DayStatus }>,
+  minUnits: number | null,
+  maxUnits: number | null,
+): Set<DateKey> {
   const result = new Set<DateKey>();
   const min = Math.max(minUnits ?? 1, 1);
   for (let nights = 1; nights <= 120; nights += 1) {
@@ -130,7 +155,14 @@ export function groupSlots(slots: Slot[]): Array<{ part: DayPart; slots: Slot[] 
  * How many consecutive slots can be booked starting at `index` (1 for fixed-session listings). Slots must be
  * back to back and AVAILABLE; the duration must respect the listing's min/max hours.
  */
-export function allowedSlotCounts(slots: Slot[], index: number, slotMinutes: number, fixedSession: boolean, minHours: number | null, maxHours: number | null): number[] {
+export function allowedSlotCounts(
+  slots: Slot[],
+  index: number,
+  slotMinutes: number,
+  fixedSession: boolean,
+  minHours: number | null,
+  maxHours: number | null,
+): number[] {
   if (slots[index]?.status !== "AVAILABLE") return [];
   if (fixedSession) return [1];
   const counts: number[] = [];
@@ -146,12 +178,26 @@ export function allowedSlotCounts(slots: Slot[], index: number, slotMinutes: num
 }
 
 function googleStamp(date: Date) {
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
 }
 
 /** Link that opens Google Calendar's "add event" screen. Needs no sign-in or API access from us. */
-export function googleCalendarUrl(event: { title: string; startAt: string; endAt: string; details?: string; location?: string }): string {
-  const query = new URLSearchParams({ action: "TEMPLATE", text: event.title, dates: `${googleStamp(new Date(event.startAt))}/${googleStamp(new Date(event.endAt))}`, ctz: "Asia/Dhaka" });
+export function googleCalendarUrl(event: {
+  title: string;
+  startAt: string;
+  endAt: string;
+  details?: string;
+  location?: string;
+}): string {
+  const query = new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    dates: `${googleStamp(new Date(event.startAt))}/${googleStamp(new Date(event.endAt))}`,
+    ctz: "Asia/Dhaka",
+  });
   if (event.details) query.set("details", event.details);
   if (event.location) query.set("location", event.location);
   return `https://calendar.google.com/calendar/render?${query.toString()}`;
@@ -162,7 +208,8 @@ export function datesTouched(startAt: string, endAt: string): DateKey[] {
   const first = dateKeyOf(new Date(startAt));
   const last = dateKeyOf(new Date(new Date(endAt).getTime() - 1));
   const dates: DateKey[] = [];
-  for (let date = first; date <= last && dates.length < 400; date = addDays(date, 1)) dates.push(date);
+  for (let date = first; date <= last && dates.length < 400; date = addDays(date, 1))
+    dates.push(date);
   return dates;
 }
 

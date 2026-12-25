@@ -18,14 +18,23 @@ export function useDaySlots(listingId: string, date: DateKey | null) {
   useEffect(() => {
     if (!date || !key) return;
     const controller = new AbortController();
-    availabilityApi.slots(listingId, date, controller.signal)
+    availabilityApi
+      .slots(listingId, date, controller.signal)
       .then((data) => setResult({ key, data, failed: false }))
-      .catch(() => { if (!controller.signal.aborted) setResult({ key, data: null, failed: true }); });
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ key, data: null, failed: true });
+      });
     return () => controller.abort();
   }, [listingId, date, key]);
 
   const current = result && result.key === key ? result : null;
-  const status: "idle" | "loading" | "ready" | "error" = !key ? "idle" : !current ? "loading" : current.failed ? "error" : "ready";
+  const status: "idle" | "loading" | "ready" | "error" = !key
+    ? "idle"
+    : !current
+      ? "loading"
+      : current.failed
+        ? "error"
+        : "ready";
   const reload = useCallback(() => setNonce((value) => value + 1), []);
   return { data: current?.data ?? null, status, reload };
 }

@@ -19,8 +19,12 @@ export default async function AboutPage() {
         <p>{t("about.p2")}</p>
         <p>{t("about.p3")}</p>
         <div className="about-cta">
-          <Link className="button" href="/listings">{t("cta.stay")}</Link>
-          <Link className="button secondary" href={HOST_APPLY}>{t("cta.host")}</Link>
+          <Link className="button" href="/listings">
+            {t("cta.stay")}
+          </Link>
+          <Link className="button secondary" href={HOST_APPLY}>
+            {t("cta.host")}
+          </Link>
         </div>
       </article>
       <section className="about-how" id="how" aria-labelledby="how-title">

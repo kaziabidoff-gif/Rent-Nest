@@ -13,7 +13,10 @@ export function Dashboard() {
   return (
     <main className="dashboard-explore">
       <Card as="section" tone="sage" className="search-card hydro">
-        <div className="search-card-head"><IconBadge name="search" tone="forest" /><h2>{t("dash.search.title")}</h2></div>
+        <div className="search-card-head">
+          <IconBadge name="search" tone="forest" />
+          <h2>{t("dash.search.title")}</h2>
+        </div>
         <DashboardSearch />
       </Card>
       <CategoryTiles />

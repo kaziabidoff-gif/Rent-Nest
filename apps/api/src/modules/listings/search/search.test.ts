@@ -25,14 +25,26 @@ test("an empty search returns only published listings, newest first, on page 1",
 });
 
 test("empty form fields are treated as no filter", () => {
-  const search = parseListingSearch({ q: "", city: " ", type: "", category: "", minPrice: "", maxPrice: "", minCapacity: "", sort: "", page: "" });
+  const search = parseListingSearch({
+    q: "",
+    city: " ",
+    type: "",
+    category: "",
+    minPrice: "",
+    maxPrice: "",
+    minCapacity: "",
+    sort: "",
+    page: "",
+  });
   assert.deepEqual(search.where, { status: "PUBLISHED" });
 });
 
 test("keyword searches title, description, area and city case-insensitively", () => {
   const { where } = parseListingSearch({ q: "  gulshan " });
   const keyword = { contains: "gulshan", mode: "insensitive" };
-  assert.deepEqual(where.AND, [{ OR: [{ title: keyword }, { description: keyword }, { area: keyword }, { city: keyword }] }]);
+  assert.deepEqual(where.AND, [
+    { OR: [{ title: keyword }, { description: keyword }, { area: keyword }, { city: keyword }] },
+  ]);
 });
 
 test("city and area are separate partial, case-insensitive filters", () => {
@@ -42,14 +54,22 @@ test("city and area are separate partial, case-insensitive filters", () => {
 });
 
 test("type, category list and minimum capacity combine; category is case-insensitive and de-duplicated", () => {
-  const { where } = parseListingSearch({ type: "SHORT_TERM", category: "party_hall,PARTY_HALL, resort", minCapacity: "25" });
+  const { where } = parseListingSearch({
+    type: "SHORT_TERM",
+    category: "party_hall,PARTY_HALL, resort",
+    minCapacity: "25",
+  });
   assert.equal(where.listingType, "SHORT_TERM");
-  assert.deepEqual(where.shortTermDetails, { is: { category: { in: ["PARTY_HALL", "RESORT"] }, capacity: { gte: 25 } } });
+  assert.deepEqual(where.shortTermDetails, {
+    is: { category: { in: ["PARTY_HALL", "RESORT"] }, capacity: { gte: 25 } },
+  });
 });
 
 test("a repeated category parameter is accepted like a comma list", () => {
   const { where } = parseListingSearch({ category: ["SPORTS_TURF", "GAMING_ZONE"] });
-  assert.deepEqual(where.shortTermDetails, { is: { category: { in: ["SPORTS_TURF", "GAMING_ZONE"] } } });
+  assert.deepEqual(where.shortTermDetails, {
+    is: { category: { in: ["SPORTS_TURF", "GAMING_ZONE"] } },
+  });
 });
 
 test("price range filters on the stored price and allows equal bounds", () => {
@@ -59,7 +79,10 @@ test("price range filters on the stored price and allows equal bounds", () => {
 
 test("every selected facility must be present (AND)", () => {
   const { where } = parseListingSearch({ amenities: `${AMENITY_A},${AMENITY_B},${AMENITY_A}` });
-  assert.deepEqual(where.AND, [{ amenities: { some: { amenityId: AMENITY_A } } }, { amenities: { some: { amenityId: AMENITY_B } } }]);
+  assert.deepEqual(where.AND, [
+    { amenities: { some: { amenityId: AMENITY_A } } },
+    { amenities: { some: { amenityId: AMENITY_B } } },
+  ]);
 });
 
 test("bedrooms keeps the long-term filter from the map branch", () => {
@@ -68,8 +91,16 @@ test("bedrooms keeps the long-term filter from the map branch", () => {
 });
 
 test("sort options map to an allow-listed order with a stable tie-breaker", () => {
-  assert.deepEqual(parseListingSearch({ sort: "price_asc" }).orderBy, [{ price: "asc" }, { publishedAt: "desc" }, { id: "asc" }]);
-  assert.deepEqual(parseListingSearch({ sort: "price_desc" }).orderBy, [{ price: "desc" }, { publishedAt: "desc" }, { id: "asc" }]);
+  assert.deepEqual(parseListingSearch({ sort: "price_asc" }).orderBy, [
+    { price: "asc" },
+    { publishedAt: "desc" },
+    { id: "asc" },
+  ]);
+  assert.deepEqual(parseListingSearch({ sort: "price_desc" }).orderBy, [
+    { price: "desc" },
+    { publishedAt: "desc" },
+    { id: "asc" },
+  ]);
 });
 
 test("page and limit compute the offset; the limit is capped", () => {
@@ -83,8 +114,26 @@ test("page and limit compute the offset; the limit is capped", () => {
 
 test("invalid values are reported together, one issue per field", () => {
   assert.deepEqual(
-    issuesFor({ type: "WEEKLY", category: "CASINO", minCapacity: "-1", minPrice: "abc", sort: "rating", amenities: "not-a-uuid", propertyType: "CASTLE", bedrooms: "two" }),
-    ["amenities", "bedrooms", "category", "minCapacity", "minPrice", "propertyType", "sort", "type"],
+    issuesFor({
+      type: "WEEKLY",
+      category: "CASINO",
+      minCapacity: "-1",
+      minPrice: "abc",
+      sort: "rating",
+      amenities: "not-a-uuid",
+      propertyType: "CASTLE",
+      bedrooms: "two",
+    }),
+    [
+      "amenities",
+      "bedrooms",
+      "category",
+      "minCapacity",
+      "minPrice",
+      "propertyType",
+      "sort",
+      "type",
+    ],
   );
 });
 
@@ -93,7 +142,10 @@ test("an inverted price range is rejected on maxPrice", () => {
 });
 
 test("too many facilities or an over-long keyword are rejected", () => {
-  const many = Array.from({ length: 11 }, (_, index) => `a2000000-0000-4000-8000-${String(index).padStart(12, "0")}`).join(",");
+  const many = Array.from(
+    { length: 11 },
+    (_, index) => `a2000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  ).join(",");
   assert.deepEqual(issuesFor({ amenities: many }), ["amenities"]);
   assert.deepEqual(issuesFor({ q: "x".repeat(101) }), ["q"]);
 });
@@ -102,12 +154,20 @@ test("map bounds still filter public coordinates and reject incomplete or invert
   const { where } = parseListingSearch({ north: "24", south: "23", east: "91", west: "90" });
   assert.deepEqual(where.publicLatitude, { gte: 23, lte: 24 });
   assert.deepEqual(where.publicLongitude, { gte: 90, lte: 91 });
-  assert.throws(() => parseListingSearch({ north: "24", south: "23" }), (error) => error instanceof ListingSearchError && error.code === "INVALID_BOUNDS");
-  assert.throws(() => parseListingSearch({ north: "23", south: "24", east: "91", west: "90" }), (error) => error instanceof ListingSearchError && error.code === "INVALID_BOUNDS");
+  assert.throws(
+    () => parseListingSearch({ north: "24", south: "23" }),
+    (error) => error instanceof ListingSearchError && error.code === "INVALID_BOUNDS",
+  );
+  assert.throws(
+    () => parseListingSearch({ north: "23", south: "24", east: "91", west: "90" }),
+    (error) => error instanceof ListingSearchError && error.code === "INVALID_BOUNDS",
+  );
 });
 
 test("type accepts a comma list and rejects the whole list when one value is unknown", () => {
-  assert.deepEqual(parseListingSearch({ type: "EXPERIENCE,SHORT_TERM" }).where.listingType, { in: ["EXPERIENCE", "SHORT_TERM"] });
+  assert.deepEqual(parseListingSearch({ type: "EXPERIENCE,SHORT_TERM" }).where.listingType, {
+    in: ["EXPERIENCE", "SHORT_TERM"],
+  });
   assert.equal(parseListingSearch({ type: "EXPERIENCE" }).where.listingType, "EXPERIENCE");
   assert.deepEqual(issuesFor({ type: "EXPERIENCE,WEEKLY" }), ["type"]);
 });

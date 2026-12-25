@@ -30,7 +30,10 @@ export function createAnalyticsRouter(
 
   router.get("/overview", async (req: Request, res: Response) => {
     try {
-      res.json({ success: true, data: await service.overview(parseAnalyticsQuery(query(req), now())) });
+      res.json({
+        success: true,
+        data: await service.overview(parseAnalyticsQuery(query(req), now())),
+      });
     } catch (error) {
       sendListingError(res, error);
     }

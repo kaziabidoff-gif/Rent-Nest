@@ -23,7 +23,9 @@ export function useAdminData<T>(key: string, load: (token: string) => Promise<T>
   const [result, setResult] = useState<Result<T> | null>(null);
   const [version, setVersion] = useState(0);
   const loadRef = useRef(load);
-  useEffect(() => { loadRef.current = load; });
+  useEffect(() => {
+    loadRef.current = load;
+  });
 
   const requestKey = `${key}#${version}`;
 
@@ -40,7 +42,9 @@ export function useAdminData<T>(key: string, load: (token: string) => Promise<T>
         if (!cancelled) setResult({ key: requestKey, error: errorMessage(error) });
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [requestKey, isLoaded, isSignedIn, getToken]);
 
   const reload = useCallback(() => setVersion((value) => value + 1), []);
@@ -55,23 +59,26 @@ export function useAdminAction() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const run = useCallback(async <T,>(action: (token: string) => Promise<T>, success?: string): Promise<T | undefined> => {
-    setPending(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const token = await getToken();
-      if (!token) throw new Error("Your session has expired. Sign in again.");
-      const result = await action(token);
-      if (success) setNotice(success);
-      return result;
-    } catch (caught) {
-      setError(errorMessage(caught));
-      return undefined;
-    } finally {
-      setPending(false);
-    }
-  }, [getToken]);
+  const run = useCallback(
+    async <T>(action: (token: string) => Promise<T>, success?: string): Promise<T | undefined> => {
+      setPending(true);
+      setError(null);
+      setNotice(null);
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Your session has expired. Sign in again.");
+        const result = await action(token);
+        if (success) setNotice(success);
+        return result;
+      } catch (caught) {
+        setError(errorMessage(caught));
+        return undefined;
+      } finally {
+        setPending(false);
+      }
+    },
+    [getToken],
+  );
 
   return { run, pending, error, notice, setError, setNotice };
 }

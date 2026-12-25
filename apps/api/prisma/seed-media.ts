@@ -10,11 +10,24 @@ import { ListingType, MediaType, type PrismaClient } from "@prisma/client";
  * images.unsplash.com, as Unsplash asks. Each URL was checked to return an image (HTTP 200,
  * image/jpeg) and viewed to confirm it matches its listing, on 2026-12-13.
  */
-const unsplash = (photoId: string) => `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1600&q=80`;
+const unsplash = (photoId: string) =>
+  `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1600&q=80`;
 
-export const SEED_LISTING_PHOTOS: ReadonlyArray<{ listingId: string; label: string; fileUrl: string }> = [
-  { listingId: "b1000000-0000-4000-8000-000000000007", label: "Event Space (banquet hall set for an event)", fileUrl: unsplash("1519167758481-83f550bb49b3") },
-  { listingId: "b1000000-0000-4000-8000-000000000008", label: "Furnished Short Stay (hotel-style bedroom)", fileUrl: unsplash("1631049307264-da0ec9d70304") },
+export const SEED_LISTING_PHOTOS: ReadonlyArray<{
+  listingId: string;
+  label: string;
+  fileUrl: string;
+}> = [
+  {
+    listingId: "b1000000-0000-4000-8000-000000000007",
+    label: "Event Space (banquet hall set for an event)",
+    fileUrl: unsplash("1519167758481-83f550bb49b3"),
+  },
+  {
+    listingId: "b1000000-0000-4000-8000-000000000008",
+    label: "Furnished Short Stay (hotel-style bedroom)",
+    fileUrl: unsplash("1631049307264-da0ec9d70304"),
+  },
 ];
 
 export function seedStorageKey(listingId: string): string {
@@ -27,11 +40,16 @@ export function seedStorageKey(listingId: string): string {
  * a different cover (for example an R2 upload), that cover is kept and the demo photo is added
  * after it instead of taking over.
  */
-export async function seedListingMedia(prisma: PrismaClient): Promise<{ seeded: number; skipped: number }> {
+export async function seedListingMedia(
+  prisma: PrismaClient,
+): Promise<{ seeded: number; skipped: number }> {
   let seeded = 0;
   let skipped = 0;
   for (const photo of SEED_LISTING_PHOTOS) {
-    const listing = await prisma.listing.findUnique({ where: { id: photo.listingId }, select: { listingType: true } });
+    const listing = await prisma.listing.findUnique({
+      where: { id: photo.listingId },
+      select: { listingType: true },
+    });
     if (!listing) {
       console.log(`Skipped photo (listing not found): ${photo.label}`);
       skipped += 1;
@@ -45,13 +63,28 @@ export async function seedListingMedia(prisma: PrismaClient): Promise<{ seeded: 
     }
     const storageKey = seedStorageKey(photo.listingId);
     await prisma.$transaction(async (tx) => {
-      const others = await tx.listingMedia.findMany({ where: { listingId: photo.listingId, storageKey: { not: storageKey } }, select: { isPrimary: true, displayOrder: true } });
+      const others = await tx.listingMedia.findMany({
+        where: { listingId: photo.listingId, storageKey: { not: storageKey } },
+        select: { isPrimary: true, displayOrder: true },
+      });
       const otherCover = others.some((row) => row.isPrimary);
       const position = otherCover ? Math.max(...others.map((row) => row.displayOrder)) + 1 : 0;
       await tx.listingMedia.upsert({
         where: { storageKey },
-        create: { listingId: photo.listingId, storageKey, fileUrl: photo.fileUrl, mediaType: MediaType.IMAGE, isPrimary: !otherCover, displayOrder: position },
-        update: { fileUrl: photo.fileUrl, mediaType: MediaType.IMAGE, isPrimary: !otherCover, displayOrder: position },
+        create: {
+          listingId: photo.listingId,
+          storageKey,
+          fileUrl: photo.fileUrl,
+          mediaType: MediaType.IMAGE,
+          isPrimary: !otherCover,
+          displayOrder: position,
+        },
+        update: {
+          fileUrl: photo.fileUrl,
+          mediaType: MediaType.IMAGE,
+          isPrimary: !otherCover,
+          displayOrder: position,
+        },
       });
     });
     console.log(`Seeded photo: ${photo.label}`);

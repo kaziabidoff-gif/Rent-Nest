@@ -26,7 +26,9 @@ export default function HostProfilePage() {
         if (alive) setFailed(true);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [isLoaded, isSignedIn, getToken]);
 
   if (failed) return <ErrorState onRetry={() => window.location.reload()} />;
@@ -38,9 +40,14 @@ export default function HostProfilePage() {
       <p>{t("host.profile.verified")}</p>
       {application && (
         <dl className="apply-summary-list">
-          <dt>{t("host.profile.types")}</dt><dd>{application.hostingTypes.map((type) => t(`apply.type.${type}`)).join(", ") || "—"}</dd>
-          <dt>{t("host.profile.where")}</dt><dd>{[application.area, application.city].filter(Boolean).join(", ") || "—"}</dd>
-          <dt>{t("host.profile.bio")}</dt><dd>{application.bio ?? "—"}</dd>
+          <dt>{t("host.profile.types")}</dt>
+          <dd>
+            {application.hostingTypes.map((type) => t(`apply.type.${type}`)).join(", ") || "—"}
+          </dd>
+          <dt>{t("host.profile.where")}</dt>
+          <dd>{[application.area, application.city].filter(Boolean).join(", ") || "—"}</dd>
+          <dt>{t("host.profile.bio")}</dt>
+          <dd>{application.bio ?? "—"}</dd>
         </dl>
       )}
     </main>

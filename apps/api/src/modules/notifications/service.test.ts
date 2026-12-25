@@ -12,13 +12,24 @@ function database() {
     { id: MINE, userId: "user-1", isRead: false },
     { id: THEIRS, userId: "user-2", isRead: false },
   ];
-  const matches = (row: (typeof rows)[number], where: { id?: string; userId: string; isRead?: boolean }) =>
-    row.userId === where.userId && (where.id === undefined || row.id === where.id) && (where.isRead === undefined || row.isRead === where.isRead);
+  const matches = (
+    row: (typeof rows)[number],
+    where: { id?: string; userId: string; isRead?: boolean },
+  ) =>
+    row.userId === where.userId &&
+    (where.id === undefined || row.id === where.id) &&
+    (where.isRead === undefined || row.isRead === where.isRead);
   const db = {
     notification: {
-      findMany: async ({ where }: { where: { userId: string } }) => rows.filter((row) => matches(row, where)),
-      count: async ({ where }: { where: { userId: string; isRead?: boolean } }) => rows.filter((row) => matches(row, where)).length,
-      updateMany: async ({ where }: { where: { id?: string; userId: string; isRead?: boolean } }) => {
+      findMany: async ({ where }: { where: { userId: string } }) =>
+        rows.filter((row) => matches(row, where)),
+      count: async ({ where }: { where: { userId: string; isRead?: boolean } }) =>
+        rows.filter((row) => matches(row, where)).length,
+      updateMany: async ({
+        where,
+      }: {
+        where: { id?: string; userId: string; isRead?: boolean };
+      }) => {
         const hit = rows.filter((row) => matches(row, where));
         for (const row of hit) row.isRead = true;
         return { count: hit.length };
@@ -34,11 +45,16 @@ test("users only see and mark their own notifications", async () => {
   const service = createNotificationsService(db);
 
   const list = await service.list("user-1");
-  assert.deepEqual(list.notifications.map(({ id }) => id), [MINE]);
+  assert.deepEqual(
+    list.notifications.map(({ id }) => id),
+    [MINE],
+  );
   assert.equal(list.unread, 1);
 
   await assert.rejects(service.markRead("user-1", THEIRS), { code: "NOTIFICATION_NOT_FOUND" });
-  await assert.rejects(service.markRead("user-1", "not-a-uuid"), { code: "NOTIFICATION_NOT_FOUND" });
+  await assert.rejects(service.markRead("user-1", "not-a-uuid"), {
+    code: "NOTIFICATION_NOT_FOUND",
+  });
   assert.equal(rows[1]!.isRead, false);
 
   assert.deepEqual(await service.markRead("user-1", MINE), { id: MINE, isRead: true });

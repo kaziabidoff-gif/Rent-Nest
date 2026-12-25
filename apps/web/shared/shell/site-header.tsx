@@ -7,7 +7,15 @@ import { useEffect, useState } from "react";
 import { Feature4NotificationsBell } from "../../features/reminders/feature4-notifications-bell";
 import { useT } from "../i18n/provider";
 import type { DictKey } from "../i18n";
-import { CUSTOMER_HOME, HOST_APPLY, HOST_HOME, modeForPath, storeMode, useStoredMode, type Mode } from "../mode";
+import {
+  CUSTOMER_HOME,
+  HOST_APPLY,
+  HOST_HOME,
+  modeForPath,
+  storeMode,
+  useStoredMode,
+  type Mode,
+} from "../mode";
 import { Icon } from "../ui/icons/icon";
 import { Logo } from "../ui/brand/logo";
 import { LanguageSwitch } from "./language-switch";
@@ -51,7 +59,8 @@ export function SiteHeader() {
   const stored = useStoredMode();
   const pathMode = modeForPath(pathname);
   // Host Mode only exists for approved hosts; a stale remembered "host" falls back to customer once the API says otherwise.
-  const mode: Mode = status === "ready" && hostStatus !== "VERIFIED" ? "customer" : pathMode ?? stored;
+  const mode: Mode =
+    status === "ready" && hostStatus !== "VERIFIED" ? "customer" : (pathMode ?? stored);
   // Menus belong to the page they were opened on, so navigating closes them without an effect.
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [avatarFor, setAvatarFor] = useState<string | null>(null);
@@ -59,11 +68,18 @@ export function SiteHeader() {
   const avatarOpen = avatarFor === pathname;
 
   // Being on a mode's pages remembers that mode (§10).
-  useEffect(() => { if (pathMode && pathMode !== stored) storeMode(pathMode); }, [pathMode, stored]);
+  useEffect(() => {
+    if (pathMode && pathMode !== stored) storeMode(pathMode);
+  }, [pathMode, stored]);
 
   useEffect(() => {
     if (!sheetOpen && !avatarOpen) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setSheetFor(null); setAvatarFor(null); } };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSheetFor(null);
+        setAvatarFor(null);
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [sheetOpen, avatarOpen]);
@@ -73,20 +89,35 @@ export function SiteHeader() {
 
   function switchMode() {
     setSheetFor(null);
-    if (mode === "host") { storeMode("customer"); router.push(CUSTOMER_HOME); return; }
+    if (mode === "host") {
+      storeMode("customer");
+      router.push(CUSTOMER_HOME);
+      return;
+    }
     // Only an approved host enters Host Mode; everyone else sees the application or its status (spec 11 §10).
     // This is navigation only: the API still checks the PROVIDER role and VERIFIED profile on every request.
-    if (hostStatus === "VERIFIED") { storeMode("host"); router.push(HOST_HOME); return; }
+    if (hostStatus === "VERIFIED") {
+      storeMode("host");
+      router.push(HOST_HOME);
+      return;
+    }
     router.push(HOST_APPLY);
   }
 
   const modeLabel = mode === "host" ? t("mode.toCustomer") : t("mode.toHost");
-  const displayName = user?.firstName || user?.primaryEmailAddress?.emailAddress || t("account.account");
+  const displayName =
+    user?.firstName || user?.primaryEmailAddress?.emailAddress || t("account.account");
 
   const links = (
     <>
       {navItems.map((item) => (
-        <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined}>{t(item.label)}</Link>
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={isActive(pathname, item.href) ? "page" : undefined}
+        >
+          {t(item.label)}
+        </Link>
       ))}
     </>
   );
@@ -95,38 +126,74 @@ export function SiteHeader() {
     <header className="site-header">
       <Logo />
 
-      <nav className="site-nav" aria-label={t("nav.primary")}>{links}</nav>
+      <nav className="site-nav" aria-label={t("nav.primary")}>
+        {links}
+      </nav>
 
       <div className="site-actions">
         {!authLoaded && <span className="avatar-skeleton" aria-hidden="true" />}
 
         {authLoaded && !isSignedIn && (
           <>
-            <Link className="nav-host-link" href={HOST_APPLY}>{t("cta.host")}</Link>
+            <Link className="nav-host-link" href={HOST_APPLY}>
+              {t("cta.host")}
+            </Link>
             <LanguageSwitch />
             <ThemeToggle />
-            <Link className="nav-signin" href="/sign-in">{t("nav.signIn")}</Link>
-            <Link className="nav-cta" href="/sign-up">{t("nav.getStarted")}</Link>
+            <Link className="nav-signin" href="/sign-in">
+              {t("nav.signIn")}
+            </Link>
+            <Link className="nav-cta" href="/sign-up">
+              {t("nav.getStarted")}
+            </Link>
           </>
         )}
 
         {authLoaded && isSignedIn && (
           <>
             <Feature4NotificationsBell unread={unread} />
-            <button type="button" className="mode-toggle" onClick={switchMode}>{modeLabel}</button>
+            <button type="button" className="mode-toggle" onClick={switchMode}>
+              {modeLabel}
+            </button>
             <LanguageSwitch />
             <ThemeToggle />
-            {isAdmin && <Link className="admin-button" href="/admin">{t("admin.enter")}</Link>}
+            {isAdmin && (
+              <Link className="admin-button" href="/admin">
+                {t("admin.enter")}
+              </Link>
+            )}
             <div className="avatar-menu">
-              <button type="button" className="avatar-button" aria-haspopup="menu" aria-expanded={avatarOpen} aria-label={t("account.menu")} onClick={() => setAvatarFor(avatarOpen ? null : pathname)}>
-                {user?.imageUrl ? <img src={user.imageUrl} alt="" width={36} height={36} /> : <span aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</span>}
+              <button
+                type="button"
+                className="avatar-button"
+                aria-haspopup="menu"
+                aria-expanded={avatarOpen}
+                aria-label={t("account.menu")}
+                onClick={() => setAvatarFor(avatarOpen ? null : pathname)}
+              >
+                {user?.imageUrl ? (
+                  <img src={user.imageUrl} alt="" width={36} height={36} />
+                ) : (
+                  <span aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</span>
+                )}
               </button>
               {avatarOpen && (
                 <div className="avatar-popover" role="menu">
                   <p className="avatar-name">{displayName}</p>
-                  <Link role="menuitem" href={CUSTOMER_HOME}>{t("account.dashboard")}</Link>
-                  <Link role="menuitem" href="/profile">{t("account.account")}</Link>
-                  {hostStatus !== "NONE" && <Link role="menuitem" href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}>{t("account.hostStatus")}</Link>}
+                  <Link role="menuitem" href={CUSTOMER_HOME}>
+                    {t("account.dashboard")}
+                  </Link>
+                  <Link role="menuitem" href="/profile">
+                    {t("account.account")}
+                  </Link>
+                  {hostStatus !== "NONE" && (
+                    <Link
+                      role="menuitem"
+                      href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}
+                    >
+                      {t("account.hostStatus")}
+                    </Link>
+                  )}
                   <SignOutAction role="menuitem">{t("account.signOut")}</SignOutAction>
                 </div>
               )}
@@ -134,31 +201,65 @@ export function SiteHeader() {
           </>
         )}
 
-        <button type="button" className="menu-button" aria-expanded={sheetOpen} aria-controls="mobile-sheet" onClick={() => setSheetFor(sheetOpen ? null : pathname)}>
+        <button
+          type="button"
+          className="menu-button"
+          aria-expanded={sheetOpen}
+          aria-controls="mobile-sheet"
+          onClick={() => setSheetFor(sheetOpen ? null : pathname)}
+        >
           <span className="sr-only">{sheetOpen ? t("nav.closeMenu") : t("nav.menu")}</span>
           <Icon name={sheetOpen ? "close" : "menu"} size={22} />
         </button>
       </div>
 
-      {status === "error" && error && <p className="header-error" role="alert">{t("account.setupError")}</p>}
+      {status === "error" && error && (
+        <p className="header-error" role="alert">
+          {t("account.setupError")}
+        </p>
+      )}
 
       {sheetOpen && (
         <div className="mobile-sheet" id="mobile-sheet" role="dialog" aria-label={t("nav.mobile")}>
           <div className="mobile-sheet-top">
-            {isSignedIn && <button type="button" className="mode-toggle" onClick={switchMode}>{modeLabel}</button>}
+            {isSignedIn && (
+              <button type="button" className="mode-toggle" onClick={switchMode}>
+                {modeLabel}
+              </button>
+            )}
             <LanguageSwitch />
             <ThemeToggle withLabel />
           </div>
           <nav aria-label={t("nav.mobile")}>
             {links}
-            {isSignedIn && <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined}>{t("nav.notifications")}{unread > 0 ? ` (${unread})` : ""}</Link>}
+            {isSignedIn && (
+              <Link
+                href="/notifications"
+                aria-current={pathname === "/notifications" ? "page" : undefined}
+              >
+                {t("nav.notifications")}
+                {unread > 0 ? ` (${unread})` : ""}
+              </Link>
+            )}
             {isSignedIn && <Link href={CUSTOMER_HOME}>{t("account.dashboard")}</Link>}
             {isSignedIn && <Link href="/profile">{t("account.account")}</Link>}
-            {isSignedIn && hostStatus !== "NONE" && <Link href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}>{t("account.hostStatus")}</Link>}
-            {isAdmin && <Link className="admin-button" href="/admin">{t("admin.enter")}</Link>}
+            {isSignedIn && hostStatus !== "NONE" && (
+              <Link href={hostStatus === "VERIFIED" ? "/host/profile" : HOST_APPLY}>
+                {t("account.hostStatus")}
+              </Link>
+            )}
+            {isAdmin && (
+              <Link className="admin-button" href="/admin">
+                {t("admin.enter")}
+              </Link>
+            )}
             {!isSignedIn && <Link href={HOST_APPLY}>{t("cta.host")}</Link>}
             {!isSignedIn && <Link href="/sign-in">{t("nav.signIn")}</Link>}
-            {!isSignedIn && <Link className="nav-cta" href="/sign-up">{t("nav.getStarted")}</Link>}
+            {!isSignedIn && (
+              <Link className="nav-cta" href="/sign-up">
+                {t("nav.getStarted")}
+              </Link>
+            )}
             {isSignedIn && <SignOutAction>{t("account.signOut")}</SignOutAction>}
           </nav>
         </div>

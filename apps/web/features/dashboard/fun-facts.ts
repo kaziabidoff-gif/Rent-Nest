@@ -13,12 +13,42 @@ export const AREAS: Array<{ key: string; lat: number; lng: number }> = [
 export const AREA_RADIUS_M = 8000;
 
 export const FACTS: FunFact[] = [
-  { id: "dhaka-mosques", areaKeys: ["dhaka"], en: "Dhaka is often called the City of Mosques.", bn: "ঢাকাকে প্রায়ই মসজিদের শহর বলা হয়।" },
-  { id: "dhaka-rickshaw", areaKeys: ["dhaka"], en: "Dhaka is known worldwide for its colourful rickshaws.", bn: "রঙিন রিকশার জন্য ঢাকা সারা বিশ্বে পরিচিত।" },
-  { id: "coxsbazar-beach", areaKeys: ["coxsbazar"], en: "Cox's Bazar has one of the longest natural sea beaches in the world.", bn: "কক্সবাজারে রয়েছে বিশ্বের দীর্ঘতম প্রাকৃতিক সমুদ্রসৈকতগুলোর একটি।" },
-  { id: "sylhet-tea", areaKeys: ["sylhet"], en: "Sylhet is famous for its rolling tea gardens.", bn: "চা-বাগানের জন্য সিলেট বিখ্যাত।" },
-  { id: "khulna-sundarbans", areaKeys: ["khulna"], en: "The Sundarbans, home of the Royal Bengal Tiger, is the world's largest mangrove forest.", bn: "রয়েল বেঙ্গল টাইগারের আবাস সুন্দরবন বিশ্বের বৃহত্তম ম্যানগ্রোভ বন।" },
-  { id: "generic-rivers", areaKeys: [], en: "Bangladesh has around 700 rivers.", bn: "বাংলাদেশে প্রায় ৭০০ নদী আছে।" },
+  {
+    id: "dhaka-mosques",
+    areaKeys: ["dhaka"],
+    en: "Dhaka is often called the City of Mosques.",
+    bn: "ঢাকাকে প্রায়ই মসজিদের শহর বলা হয়।",
+  },
+  {
+    id: "dhaka-rickshaw",
+    areaKeys: ["dhaka"],
+    en: "Dhaka is known worldwide for its colourful rickshaws.",
+    bn: "রঙিন রিকশার জন্য ঢাকা সারা বিশ্বে পরিচিত।",
+  },
+  {
+    id: "coxsbazar-beach",
+    areaKeys: ["coxsbazar"],
+    en: "Cox's Bazar has one of the longest natural sea beaches in the world.",
+    bn: "কক্সবাজারে রয়েছে বিশ্বের দীর্ঘতম প্রাকৃতিক সমুদ্রসৈকতগুলোর একটি।",
+  },
+  {
+    id: "sylhet-tea",
+    areaKeys: ["sylhet"],
+    en: "Sylhet is famous for its rolling tea gardens.",
+    bn: "চা-বাগানের জন্য সিলেট বিখ্যাত।",
+  },
+  {
+    id: "khulna-sundarbans",
+    areaKeys: ["khulna"],
+    en: "The Sundarbans, home of the Royal Bengal Tiger, is the world's largest mangrove forest.",
+    bn: "রয়েল বেঙ্গল টাইগারের আবাস সুন্দরবন বিশ্বের বৃহত্তম ম্যানগ্রোভ বন।",
+  },
+  {
+    id: "generic-rivers",
+    areaKeys: [],
+    en: "Bangladesh has around 700 rivers.",
+    bn: "বাংলাদেশে প্রায় ৭০০ নদী আছে।",
+  },
 ];
 
 /** Key of the nearest area within 8 km of the position, or null (then the generic facts apply). */
@@ -26,14 +56,17 @@ export function nearestArea(position: { lat: number; lng: number }): string | nu
   let best: { key: string; distance: number } | null = null;
   for (const area of AREAS) {
     const distance = haversineMeters(position, area);
-    if (distance <= AREA_RADIUS_M && (!best || distance < best.distance)) best = { key: area.key, distance };
+    if (distance <= AREA_RADIUS_M && (!best || distance < best.distance))
+      best = { key: area.key, distance };
   }
   return best?.key ?? null;
 }
 
 export function dayOfYear(date: Date): number {
   const start = Date.UTC(date.getUTCFullYear(), 0, 0);
-  return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000);
+  return Math.floor(
+    (Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000,
+  );
 }
 
 /**

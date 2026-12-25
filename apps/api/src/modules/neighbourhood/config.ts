@@ -11,9 +11,13 @@ export const MAP_FACILITY_CAP = 500;
 export const INSIGHT_ELEMENT_CAP = 600;
 
 export const config = {
-  get cacheFreshMs() { return positiveNumber(process.env.INSIGHTS_CACHE_TTL_MS, 7 * 86_400_000); },
+  get cacheFreshMs() {
+    return positiveNumber(process.env.INSIGHTS_CACHE_TTL_MS, 7 * 86_400_000);
+  },
   staleMs: 30 * 86_400_000,
-  get mapMaxSpanDeg() { return positiveNumber(process.env.MAP_FACILITY_MAX_SPAN_DEG, 0.1); },
+  get mapMaxSpanDeg() {
+    return positiveNumber(process.env.MAP_FACILITY_MAX_SPAN_DEG, 0.1);
+  },
   insightsCacheEntries: 2_000,
   boundsCacheEntries: 500,
   rateLimits: {

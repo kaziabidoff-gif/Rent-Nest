@@ -5,7 +5,11 @@ import { shortPrice } from "../../listings/listing-format";
 import { pinGlyph } from "./pin-glyph";
 import "./map-pins.css";
 
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char);
+const escapeHtml = (text: string) =>
+  text.replace(
+    /[&<>"]/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char,
+  );
 
 /** Pill pin: type icon + short price. White/Forest normally, Forest/White when selected. */
 export function pricePinIcon(listing: Listing, selected: boolean) {

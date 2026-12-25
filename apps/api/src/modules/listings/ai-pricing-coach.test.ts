@@ -31,7 +31,10 @@ const longTermRequest = {
   floorAreaSqft: 1000,
 } as const;
 
-function comparable(price: number, overrides: Partial<PriceCoachComparable> = {}): PriceCoachComparable {
+function comparable(
+  price: number,
+  overrides: Partial<PriceCoachComparable> = {},
+): PriceCoachComparable {
   return {
     price,
     area: "Gulshan",
@@ -42,7 +45,9 @@ function comparable(price: number, overrides: Partial<PriceCoachComparable> = {}
 }
 
 function cloudflareResponse(text: string, success = true): globalThis.Response {
-  return new Response(JSON.stringify({ success, result: { response: text }, errors: [] }), { status: 200 });
+  return new Response(JSON.stringify({ success, result: { response: text }, errors: [] }), {
+    status: 200,
+  });
 }
 
 function appDatabase(comparables: PriceCoachComparable[], roles = ["PROVIDER"]) {
@@ -53,7 +58,9 @@ function appDatabase(comparables: PriceCoachComparable[], roles = ["PROVIDER"]) 
         id: "user-1",
         isActive: true,
         roles: roles.map((role) => ({ role })),
-        providerProfile: roles.includes("PROVIDER") ? { id: "provider-1", verificationStatus: "VERIFIED" } : null,
+        providerProfile: roles.includes("PROVIDER")
+          ? { id: "provider-1", verificationStatus: "VERIFIED" }
+          : null,
       }),
     },
     listing: {
@@ -68,18 +75,43 @@ function appDatabase(comparables: PriceCoachComparable[], roles = ["PROVIDER"]) 
 
 async function postPriceCoach(database: PrismaClient, body: unknown) {
   const { createListingsRouter } = await import("./routes");
-  const authenticate: RequestHandler = (_req, res, next) => { res.locals.clerkUserId = "clerk-user-1"; next(); };
+  const authenticate: RequestHandler = (_req, res, next) => {
+    res.locals.clerkUserId = "clerk-user-1";
+    next();
+  };
   const router = createListingsRouter(database, authenticate);
-  return new Promise<{ status: number; body: { success: boolean; data?: Record<string, unknown>; error?: { code: string } } }>((resolve, reject) => {
+  return new Promise<{
+    status: number;
+    body: { success: boolean; data?: Record<string, unknown>; error?: { code: string } };
+  }>((resolve, reject) => {
     const url = "/price-coach";
-    const req = { method: "POST", url, originalUrl: url, baseUrl: "", headers: {}, body, query: {}, params: {}, app: {} } as unknown as Request;
+    const req = {
+      method: "POST",
+      url,
+      originalUrl: url,
+      baseUrl: "",
+      headers: {},
+      body,
+      query: {},
+      params: {},
+      app: {},
+    } as unknown as Request;
     let status = 200;
     const res = {
       locals: {},
-      status(code: number) { status = code; return this; },
-      json(responseBody: never) { resolve({ status, body: responseBody }); return this; },
+      status(code: number) {
+        status = code;
+        return this;
+      },
+      json(responseBody: never) {
+        resolve({ status, body: responseBody });
+        return this;
+      },
     } as unknown as ExpressResponse;
-    (router as unknown as (request: Request, response: ExpressResponse, next: NextFunction) => void)(req, res, ((error?: unknown) => error ? reject(error) : resolve({ status, body: { success: false } })) as NextFunction);
+    (
+      router as unknown as (request: Request, response: ExpressResponse, next: NextFunction) => void
+    )(req, res, ((error?: unknown) =>
+      error ? reject(error) : resolve({ status, body: { success: false } })) as NextFunction);
   });
 }
 
@@ -95,7 +127,10 @@ test("validates listing scope and requires session length for per-session pricin
     pricingUnit: "SESSION",
     durationUnit: "HOUR",
   });
-  assert.deepEqual(missingSessionLength.errors.map((error) => error.field), ["sessionDurationMinutes"]);
+  assert.deepEqual(
+    missingSessionLength.errors.map((error) => error.field),
+    ["sessionDurationMinutes"],
+  );
 });
 
 test("calculates quartiles from area and size-matched long-term asking prices", () => {
@@ -105,7 +140,10 @@ test("calculates quartiles from area and size-matched long-term asking prices", 
   if (!result.sufficientData) return;
   assert.equal(result.comparableCount, 5);
   assert.equal(result.locationScope, "AREA");
-  assert.deepEqual([result.lowerTypicalPrice, result.medianPrice, result.upperTypicalPrice], [20000, 30000, 40000]);
+  assert.deepEqual(
+    [result.lowerTypicalPrice, result.medianPrice, result.upperTypicalPrice],
+    [20000, 30000, 40000],
+  );
   assert.equal(result.currentPriceDeltaPercent, 20);
   assert.ok(result.basis.includes("same bedroom count"));
   assert.ok(result.basis.includes("similar floor area"));
@@ -119,7 +157,10 @@ test("falls back to city-level comparisons when too few area listings exist", ()
     comparable(26000, { area: "Banani" }),
     comparable(28000, { area: "Dhanmondi" }),
   ];
-  const result = calculatePriceCoachAnalysis({ ...longTermRequest, currentPrice: undefined }, comps);
+  const result = calculatePriceCoachAnalysis(
+    { ...longTermRequest, currentPrice: undefined },
+    comps,
+  );
   assert.equal(result.sufficientData, true);
   assert.equal(result.locationScope, "CITY");
   assert.equal(result.comparableCount, 5);
@@ -127,7 +168,10 @@ test("falls back to city-level comparisons when too few area listings exist", ()
 });
 
 test("returns an explicit insufficient-data result instead of inventing a range", () => {
-  const result = calculatePriceCoachAnalysis(longTermRequest, [comparable(20000), comparable(30000)]);
+  const result = calculatePriceCoachAnalysis(longTermRequest, [
+    comparable(20000),
+    comparable(30000),
+  ]);
   assert.equal(result.sufficientData, false);
   assert.equal(result.comparableCount, 2);
   assert.equal(result.medianPrice, null);
@@ -143,11 +187,13 @@ test("short-term comparisons use matching capacity when enough listings exist", 
     durationUnit: "HOUR",
     capacity: 100,
   } as const;
-  const comps = [1000, 2000, 3000, 4000].map((price) => comparable(price, {
-    area: "Dhanmondi",
-    longTermDetails: null,
-    shortTermDetails: { capacity: 110 },
-  }));
+  const comps = [1000, 2000, 3000, 4000].map((price) =>
+    comparable(price, {
+      area: "Dhanmondi",
+      longTermDetails: null,
+      shortTermDetails: { capacity: 110 },
+    }),
+  );
   const result = calculatePriceCoachAnalysis(input, comps);
   assert.equal(result.sufficientData, true);
   if (!result.sufficientData) return;
@@ -162,21 +208,35 @@ test("price coach route uses only other providers' published BDT comps and retur
   let modelCalls = 0;
   globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
     modelCalls += 1;
-    assert.equal(String(url), "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/meta/llama-3.1-8b-instruct");
+    assert.equal(
+      String(url),
+      "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/meta/llama-3.1-8b-instruct",
+    );
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer test-cloudflare-token");
-    const body = JSON.parse(String(init?.body)) as { prompt: string; max_tokens: number; temperature: number };
+    const body = JSON.parse(String(init?.body)) as {
+      prompt: string;
+      max_tokens: number;
+      temperature: number;
+    };
     assert.equal(body.max_tokens, 256);
     assert.equal(body.temperature, 0.2);
     assert.match(body.prompt, /published asking prices, not completed transactions/);
     assert.match(body.prompt, /"medianPrice":30000/);
-    return cloudflareResponse("Your range reflects similar published rentals, not completed deals.");
+    return cloudflareResponse(
+      "Your range reflects similar published rentals, not completed deals.",
+    );
   }) as typeof fetch;
-  const { database, getFindManyArgs } = appDatabase([10000, 20000, 30000, 40000, 50000].map((price) => comparable(price)));
+  const { database, getFindManyArgs } = appDatabase(
+    [10000, 20000, 30000, 40000, 50000].map((price) => comparable(price)),
+  );
   const result = await postPriceCoach(database, longTermRequest);
   assert.equal(result.status, 200);
   assert.equal(modelCalls, 1);
   assert.equal(result.body.data?.medianPrice, 30000);
-  assert.equal(result.body.data?.insight, "Your range reflects similar published rentals, not completed deals.");
+  assert.equal(
+    result.body.data?.insight,
+    "Your range reflects similar published rentals, not completed deals.",
+  );
   const args = getFindManyArgs() as { where: Record<string, unknown>; take: number };
   assert.equal(args.take, 500);
   assert.equal(args.where.status, "PUBLISHED");
@@ -187,11 +247,18 @@ test("price coach route uses only other providers' published BDT comps and retur
 test("short-term route queries matching category, pricing unit, duration unit, and session length", async () => {
   process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
   process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-token";
-  globalThis.fetch = (async () => cloudflareResponse("These are similar hourly asking prices; compare inclusions as well.")) as typeof fetch;
-  const { database, getFindManyArgs } = appDatabase([1000, 2000, 3000].map((price) => comparable(price, {
-    longTermDetails: null,
-    shortTermDetails: { capacity: 50 },
-  })));
+  globalThis.fetch = (async () =>
+    cloudflareResponse(
+      "These are similar hourly asking prices; compare inclusions as well.",
+    )) as typeof fetch;
+  const { database, getFindManyArgs } = appDatabase(
+    [1000, 2000, 3000].map((price) =>
+      comparable(price, {
+        longTermDetails: null,
+        shortTermDetails: { capacity: 50 },
+      }),
+    ),
+  );
   const input = {
     listingType: "SHORT_TERM",
     city: "Dhaka",
@@ -205,13 +272,23 @@ test("short-term route queries matching category, pricing unit, duration unit, a
   const result = await postPriceCoach(database, input);
   assert.equal(result.status, 200);
   assert.equal(result.body.data?.unit, "session");
-  const where = (getFindManyArgs() as { where: { shortTermDetails: { is: Record<string, unknown> } } }).where;
-  assert.deepEqual(where.shortTermDetails.is, { category: "SPORTS_TURF", pricingUnit: "SESSION", durationUnit: "HOUR", sessionDurationMinutes: 60 });
+  const where = (
+    getFindManyArgs() as { where: { shortTermDetails: { is: Record<string, unknown> } } }
+  ).where;
+  assert.deepEqual(where.shortTermDetails.is, {
+    category: "SPORTS_TURF",
+    pricingUnit: "SESSION",
+    durationUnit: "HOUR",
+    sessionDurationMinutes: 60,
+  });
 });
 
 test("does not call Workers AI or return a price range for insufficient market data", async () => {
   let modelCalls = 0;
-  globalThis.fetch = (async () => { modelCalls += 1; return cloudflareResponse("Unused."); }) as typeof fetch;
+  globalThis.fetch = (async () => {
+    modelCalls += 1;
+    return cloudflareResponse("Unused.");
+  }) as typeof fetch;
   const { database } = appDatabase([comparable(20000), comparable(30000)]);
   const result = await postPriceCoach(database, longTermRequest);
   assert.equal(result.status, 200);

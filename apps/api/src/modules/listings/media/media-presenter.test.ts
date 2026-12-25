@@ -17,17 +17,58 @@ function storage(privateBucket: boolean): MediaStorage {
 
 function listingRow() {
   return {
-    id: LISTING_ID, providerId: "provider-1", title: "Flat", description: "Demo", listingType: "LONG_TERM", propertyType: "APARTMENT", status: "PUBLISHED",
-    address: "Road 1", city: "Dhaka", area: "Gulshan", latitude: null, longitude: null, publicLatitude: null, publicLongitude: null,
-    price: { toString: () => "18000.00" }, currency: "BDT", publishedAt: new Date(), archivedAt: null, createdAt: new Date(), updatedAt: new Date(),
-    longTermDetails: null, shortTermDetails: null, extraCharges: [], amenities: [],
-    media: [{ id: "m1", listingId: LISTING_ID, storageKey: "listings/x/a.jpg", fileUrl: null, mediaType: "IMAGE", isPrimary: true, displayOrder: 0, createdAt: new Date() }],
+    id: LISTING_ID,
+    providerId: "provider-1",
+    title: "Flat",
+    description: "Demo",
+    listingType: "LONG_TERM",
+    propertyType: "APARTMENT",
+    status: "PUBLISHED",
+    address: "Road 1",
+    city: "Dhaka",
+    area: "Gulshan",
+    latitude: null,
+    longitude: null,
+    publicLatitude: null,
+    publicLongitude: null,
+    price: { toString: () => "18000.00" },
+    currency: "BDT",
+    publishedAt: new Date(),
+    archivedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    longTermDetails: null,
+    shortTermDetails: null,
+    extraCharges: [],
+    amenities: [],
+    media: [
+      {
+        id: "m1",
+        listingId: LISTING_ID,
+        storageKey: "listings/x/a.jpg",
+        fileUrl: null,
+        mediaType: "IMAGE",
+        isPrimary: true,
+        displayOrder: 0,
+        createdAt: new Date(),
+      },
+    ],
   };
 }
 
 function database() {
   return {
-    favorite: { findMany: async () => [{ id: "f1", userId: "u1", listingId: LISTING_ID, createdAt: new Date(), listing: listingRow() }] },
+    favorite: {
+      findMany: async () => [
+        {
+          id: "f1",
+          userId: "u1",
+          listingId: LISTING_ID,
+          createdAt: new Date(),
+          listing: listingRow(),
+        },
+      ],
+    },
   } as unknown as PrismaClient;
 }
 
@@ -49,7 +90,10 @@ test("public buckets keep the stored media URL", async () => {
 test("externally hosted covers keep their stored URL even with a private bucket", async () => {
   const { createMediaPresenter } = await import("./media-presenter");
   const row = listingRow();
-  Object.assign(row.media[0]!, { storageKey: "seed/x/cover.jpg", fileUrl: "https://images.example.com/cover.jpg" });
+  Object.assign(row.media[0]!, {
+    storageKey: "seed/x/cover.jpg",
+    fileUrl: "https://images.example.com/cover.jpg",
+  });
   const presented = await createMediaPresenter(storage(true)).presentListing(row as never);
   assert.equal(presented.media[0]?.fileUrl, "https://images.example.com/cover.jpg");
 });

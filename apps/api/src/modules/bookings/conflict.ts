@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 export function isBookingConflict(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   if (error.code === "P2004" || error.code === "P2034") return true;
-  const cause = (error.meta as { driverAdapterError?: { cause?: { code?: string } } } | undefined)?.driverAdapterError?.cause?.code;
+  const cause = (error.meta as { driverAdapterError?: { cause?: { code?: string } } } | undefined)
+    ?.driverAdapterError?.cause?.code;
   return cause === "23P01" || cause === "40001" || cause === "40P01";
 }

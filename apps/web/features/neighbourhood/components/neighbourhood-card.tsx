@@ -6,7 +6,9 @@ import "./neighbourhood.css";
 export function NeighbourhoodSkeleton() {
   return (
     <div className="panel neighbourhood" id="neighbourhood" aria-busy="true">
-      <h2>{COPY.title} <span className="muted">· within 1 km</span></h2>
+      <h2>
+        {COPY.title} <span className="muted">· within 1 km</span>
+      </h2>
       <div className="neighbourhood-skeleton" />
     </div>
   );
@@ -24,10 +26,21 @@ export async function NeighbourhoodCard({ listingId }: { listingId: string }) {
   return (
     <div className="panel neighbourhood" id="neighbourhood" style={{ marginTop: 20 }}>
       <div className="neighbourhood-head">
-        <h2>{COPY.title} <span className="muted">· within 1 km</span></h2>
-        {insights?.status === "ok" && <Link className="button" href={`/map?listing=${encodeURIComponent(listingId)}`}>View on map</Link>}
+        <h2>
+          {COPY.title} <span className="muted">· within 1 km</span>
+        </h2>
+        {insights?.status === "ok" && (
+          <Link className="button" href={`/map?listing=${encodeURIComponent(listingId)}`}>
+            View on map
+          </Link>
+        )}
       </div>
-      {!insights && <p className="muted">{COPY.error} <Link href={`/listings/${listingId}#neighbourhood`}>Reload the page</Link> to try again.</p>}
+      {!insights && (
+        <p className="muted">
+          {COPY.error} <Link href={`/listings/${listingId}#neighbourhood`}>Reload the page</Link> to
+          try again.
+        </p>
+      )}
       {insights?.status === "no_location" && <p className="muted">{COPY.noLocation}</p>}
       {insights?.status === "ok" && (
         <>
@@ -37,7 +50,9 @@ export async function NeighbourhoodCard({ listingId }: { listingId: string }) {
       )}
       <p className="muted neighbourhood-footer">
         {COPY.footer}{" "}
-        <a href={COPY.copyrightUrl} target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+        <a href={COPY.copyrightUrl} target="_blank" rel="noopener noreferrer">
+          © OpenStreetMap contributors
+        </a>
       </p>
     </div>
   );

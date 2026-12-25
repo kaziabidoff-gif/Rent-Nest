@@ -1,16 +1,78 @@
-.earnings{display:grid;gap:14px}
-.earnings p{margin:0}
-.earnings-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;justify-items:start}
-.earnings-totals strong{font-size:1.6rem;color:var(--forest);font-variant-numeric:tabular-nums}
-.earnings-totals>p{grid-column:1/-1}
-.earnings-totals>.button{grid-column:1/-1}
-.earnings-note,.earnings small{color:var(--charcoal);font-size:.9rem}
-.earnings-table{overflow-x:auto}
-.earnings-table table{width:100%;border-collapse:collapse}
-.earnings-table th,.earnings-table td{padding:10px 8px;text-align:right;border-top:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
-.earnings-table thead th{border-top:0}
-.earnings-table th:first-child{text-align:left;padding-left:0}
-.earnings small{display:block;font-weight:400}
-.earnings-payouts{list-style:none;margin:0;padding:0}
-.earnings-payouts li{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
-@media(max-width:560px){.earnings-totals{grid-template-columns:1fr 1fr}.earnings-totals>div:first-child{grid-column:1/-1}.earnings-table th:nth-child(3),.earnings-table td:nth-child(3){display:none}}
+.earnings {
+  display: grid;
+  gap: 14px;
+}
+.earnings p {
+  margin: 0;
+}
+.earnings-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+  justify-items: start;
+}
+.earnings-totals strong {
+  font-size: 1.6rem;
+  color: var(--forest);
+  font-variant-numeric: tabular-nums;
+}
+.earnings-totals > p {
+  grid-column: 1/-1;
+}
+.earnings-totals > .button {
+  grid-column: 1/-1;
+}
+.earnings-note,
+.earnings small {
+  color: var(--charcoal);
+  font-size: 0.9rem;
+}
+.earnings-table {
+  overflow-x: auto;
+}
+.earnings-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.earnings-table th,
+.earnings-table td {
+  padding: 10px 8px;
+  text-align: right;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.earnings-table thead th {
+  border-top: 0;
+}
+.earnings-table th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.earnings small {
+  display: block;
+  font-weight: 400;
+}
+.earnings-payouts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.earnings-payouts li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 560px) {
+  .earnings-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .earnings-totals > div:first-child {
+    grid-column: 1/-1;
+  }
+  .earnings-table th:nth-child(3),
+  .earnings-table td:nth-child(3) {
+    display: none;
+  }
+}

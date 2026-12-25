@@ -10,5 +10,15 @@ import type { ReactNode } from "react";
  */
 export function SignOutAction({ role, children }: { role?: "menuitem"; children: ReactNode }) {
   const { signOut } = useClerk();
-  return <button type="button" role={role} onClick={() => { void signOut(() => window.location.assign("/")); }}>{children}</button>;
+  return (
+    <button
+      type="button"
+      role={role}
+      onClick={() => {
+        void signOut(() => window.location.assign("/"));
+      }}
+    >
+      {children}
+    </button>
+  );
 }

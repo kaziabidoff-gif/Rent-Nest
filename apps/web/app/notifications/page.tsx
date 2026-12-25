@@ -31,7 +31,9 @@ export default function NotificationsPage() {
         if (!cancelled) setLoaded({ ownerId: userId, items: [], error: errorMessage(error) });
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [isLoaded, isSignedIn, userId, getToken, version]);
 
   async function mark(id?: string) {
@@ -50,8 +52,22 @@ export default function NotificationsPage() {
     }
   }
 
-  if (!isLoaded) return <main className="notifications-page"><p role="status">Loading…</p></main>;
-  if (!isSignedIn) return <main className="notifications-page"><h1>Notifications</h1><p>Sign in to see your notifications.</p><Link className="button" href="/sign-in">Sign in</Link></main>;
+  if (!isLoaded)
+    return (
+      <main className="notifications-page">
+        <p role="status">Loading…</p>
+      </main>
+    );
+  if (!isSignedIn)
+    return (
+      <main className="notifications-page">
+        <h1>Notifications</h1>
+        <p>Sign in to see your notifications.</p>
+        <Link className="button" href="/sign-in">
+          Sign in
+        </Link>
+      </main>
+    );
 
   const mine = loaded?.ownerId === userId ? loaded : null;
   const unread = mine?.items.filter((item) => !item.isRead).length ?? 0;
@@ -59,12 +75,25 @@ export default function NotificationsPage() {
   return (
     <main className="notifications-page">
       <header className="notifications-head">
-        <div><div className="eyebrow">Your account</div><h1>Notifications</h1></div>
-        {unread > 0 && <button type="button" className="button secondary" disabled={busy} onClick={() => mark()}>Mark all as read</button>}
+        <div>
+          <div className="eyebrow">Your account</div>
+          <h1>Notifications</h1>
+        </div>
+        {unread > 0 && (
+          <button type="button" className="button secondary" disabled={busy} onClick={() => mark()}>
+            Mark all as read
+          </button>
+        )}
       </header>
       {!mine && <p role="status">Loading…</p>}
-      {mine?.error && <p className="notifications-error" role="alert">{mine.error}</p>}
-      {mine && !mine.error && mine.items.length === 0 && <p className="muted">You have no notifications yet.</p>}
+      {mine?.error && (
+        <p className="notifications-error" role="alert">
+          {mine.error}
+        </p>
+      )}
+      {mine && !mine.error && mine.items.length === 0 && (
+        <p className="muted">You have no notifications yet.</p>
+      )}
       <ul className="notifications-list">
         {mine?.items.map((item) => (
           <li key={item.id} className={item.isRead ? "" : "is-unread"}>
@@ -73,7 +102,16 @@ export default function NotificationsPage() {
               <p>{item.message}</p>
               <time className="muted">{formatDate(item.createdAt)}</time>
             </div>
-            {!item.isRead && <button type="button" className="notifications-mark" disabled={busy} onClick={() => mark(item.id)}>Mark as read</button>}
+            {!item.isRead && (
+              <button
+                type="button"
+                className="notifications-mark"
+                disabled={busy}
+                onClick={() => mark(item.id)}
+              >
+                Mark as read
+              </button>
+            )}
           </li>
         ))}
       </ul>

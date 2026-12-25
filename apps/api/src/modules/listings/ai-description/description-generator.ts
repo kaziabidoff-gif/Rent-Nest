@@ -21,7 +21,10 @@ export function geminiEndpoint(model: string) {
 
 /** Trims whitespace and one pair of surrounding quotes, e.g. from Docker or a hand-written .env. */
 function unquote(value: string | undefined) {
-  return (value ?? "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+  return (value ?? "")
+    .trim()
+    .replace(/^(["'])(.*)\1$/, "$2")
+    .trim();
 }
 
 export function readGeminiApiKey(env: NodeJS.ProcessEnv = process.env) {
@@ -37,25 +40,46 @@ export type DescriptionTone = (typeof DESCRIPTION_TONES)[number];
 export type DescriptionLanguage = (typeof DESCRIPTION_LANGUAGES)[number];
 
 export type DescriptionRequest = {
-  title?: string; propertyType?: PropertyType; city?: string; area?: string; streetAddress?: string;
-  monthlyRent?: number; bedrooms?: number; bathrooms?: number; floorAreaSqFt?: number; floorNumber?: number;
-  minimumLeaseMonths?: number; securityDeposit?: number; furnished?: boolean; availableFrom?: string;
-  tone: DescriptionTone; outputLanguage: DescriptionLanguage; highlights?: string;
+  title?: string;
+  propertyType?: PropertyType;
+  city?: string;
+  area?: string;
+  streetAddress?: string;
+  monthlyRent?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  floorAreaSqFt?: number;
+  floorNumber?: number;
+  minimumLeaseMonths?: number;
+  securityDeposit?: number;
+  furnished?: boolean;
+  availableFrom?: string;
+  tone: DescriptionTone;
+  outputLanguage: DescriptionLanguage;
+  highlights?: string;
 };
 
 type FieldIssue = { field: string; message: string };
 
 /** Blank strings and null count as "not provided", so a half-filled form can still be sent as-is. */
 function isAbsent(value: unknown) {
-  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+  return (
+    value === undefined || value === null || (typeof value === "string" && value.trim() === "")
+  );
 }
 
 /**
  * Validates the description request. Every listing field is optional, but at least a title, city or area is
  * required so the model has something real to describe. Numbers may arrive as numeric strings from form inputs.
  */
-export function validateDescriptionRequest(value: unknown): { data?: DescriptionRequest; errors: FieldIssue[] } {
-  const input = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+export function validateDescriptionRequest(value: unknown): {
+  data?: DescriptionRequest;
+  errors: FieldIssue[];
+} {
+  const input =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
   const errors: FieldIssue[] = [];
   const data: Partial<DescriptionRequest> = {};
 
@@ -64,17 +88,41 @@ export function validateDescriptionRequest(value: unknown): { data?: Description
     if (isAbsent(raw)) return;
     if (typeof raw !== "string") return errors.push({ field, message: `${field} must be text.` });
     const trimmed = raw.trim().replace(/\s+/g, " ");
-    if (trimmed.length > max) return errors.push({ field, message: `${field} must be ${max} characters or fewer.` });
+    if (trimmed.length > max)
+      return errors.push({ field, message: `${field} must be ${max} characters or fewer.` });
     data[field] = trimmed;
   };
-  text("title", 200); text("city", 100); text("area", 100); text("streetAddress", 255); text("highlights", MAX_HIGHLIGHTS_LENGTH);
+  text("title", 200);
+  text("city", 100);
+  text("area", 100);
+  text("streetAddress", 255);
+  text("highlights", MAX_HIGHLIGHTS_LENGTH);
 
-  const number = (field: "monthlyRent" | "bedrooms" | "bathrooms" | "floorAreaSqFt" | "floorNumber" | "minimumLeaseMonths" | "securityDeposit", options: { integer?: boolean; min: number; max: number }) => {
+  const number = (
+    field:
+      | "monthlyRent"
+      | "bedrooms"
+      | "bathrooms"
+      | "floorAreaSqFt"
+      | "floorNumber"
+      | "minimumLeaseMonths"
+      | "securityDeposit",
+    options: { integer?: boolean; min: number; max: number },
+  ) => {
     const raw = input[field];
     if (isAbsent(raw)) return;
-    const parsed = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.trim()) : Number.NaN;
-    if (!Number.isFinite(parsed) || parsed < options.min || parsed > options.max || (options.integer && !Number.isInteger(parsed))) {
-      return errors.push({ field, message: `${field} must be ${options.integer ? "a whole number" : "a number"} between ${options.min} and ${options.max}.` });
+    const parsed =
+      typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.trim()) : Number.NaN;
+    if (
+      !Number.isFinite(parsed) ||
+      parsed < options.min ||
+      parsed > options.max ||
+      (options.integer && !Number.isInteger(parsed))
+    ) {
+      return errors.push({
+        field,
+        message: `${field} must be ${options.integer ? "a whole number" : "a number"} between ${options.min} and ${options.max}.`,
+      });
     }
     data[field] = parsed;
   };
@@ -87,7 +135,11 @@ export function validateDescriptionRequest(value: unknown): { data?: Description
   number("minimumLeaseMonths", { integer: true, min: 0, max: 600 });
 
   if (!isAbsent(input.propertyType)) {
-    if (typeof input.propertyType === "string" && Object.values(PropertyType).includes(input.propertyType as PropertyType)) data.propertyType = input.propertyType as PropertyType;
+    if (
+      typeof input.propertyType === "string" &&
+      Object.values(PropertyType).includes(input.propertyType as PropertyType)
+    )
+      data.propertyType = input.propertyType as PropertyType;
     else errors.push({ field: "propertyType", message: "Property type is invalid." });
   }
   if (!isAbsent(input.furnished)) {
@@ -96,20 +148,36 @@ export function validateDescriptionRequest(value: unknown): { data?: Description
   }
   if (!isAbsent(input.availableFrom)) {
     const raw = input.availableFrom;
-    const valid = typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) && new Date(`${raw}T00:00:00Z`).toISOString().startsWith(raw);
+    const valid =
+      typeof raw === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(raw) &&
+      new Date(`${raw}T00:00:00Z`).toISOString().startsWith(raw);
     if (valid) data.availableFrom = raw;
-    else errors.push({ field: "availableFrom", message: "availableFrom must be a date in YYYY-MM-DD format." });
+    else
+      errors.push({
+        field: "availableFrom",
+        message: "availableFrom must be a date in YYYY-MM-DD format.",
+      });
   }
 
   const tone = isAbsent(input.tone) ? "professional" : input.tone;
   if (DESCRIPTION_TONES.includes(tone as DescriptionTone)) data.tone = tone as DescriptionTone;
   else errors.push({ field: "tone", message: "Tone must be professional, family or student." });
   const language = isAbsent(input.outputLanguage) ? "en" : input.outputLanguage;
-  if (DESCRIPTION_LANGUAGES.includes(language as DescriptionLanguage)) data.outputLanguage = language as DescriptionLanguage;
+  if (DESCRIPTION_LANGUAGES.includes(language as DescriptionLanguage))
+    data.outputLanguage = language as DescriptionLanguage;
   else errors.push({ field: "outputLanguage", message: "Output language must be en or bn." });
 
-  if (!data.title && !data.city && !data.area && !errors.some((issue) => ["title", "city", "area"].includes(issue.field))) {
-    errors.push({ field: "title", message: "Add at least a title, city or area before generating a description." });
+  if (
+    !data.title &&
+    !data.city &&
+    !data.area &&
+    !errors.some((issue) => ["title", "city", "area"].includes(issue.field))
+  ) {
+    errors.push({
+      field: "title",
+      message: "Add at least a title, city or area before generating a description.",
+    });
   }
   if (errors.length) return { errors };
   return { errors, data: data as DescriptionRequest };
@@ -117,8 +185,10 @@ export function validateDescriptionRequest(value: unknown): { data?: Description
 
 const toneGuidance: Record<DescriptionTone, string> = {
   professional: "Professional: balanced, clear and factual, suitable for any tenant.",
-  family: "Family-friendly: emphasise comfort, space and how the home suits a family, using only the facts given.",
-  student: "Student / bachelor: emphasise practicality, affordability and convenience, using only the facts given.",
+  family:
+    "Family-friendly: emphasise comfort, space and how the home suits a family, using only the facts given.",
+  student:
+    "Student / bachelor: emphasise practicality, affordability and convenience, using only the facts given.",
 };
 
 const languageName: Record<DescriptionLanguage, string> = {
@@ -126,7 +196,8 @@ const languageName: Record<DescriptionLanguage, string> = {
   bn: "Bangla (বাংলা), written in Bengali script",
 };
 
-const amount = (value: number) => `BDT ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const amount = (value: number) =>
+  `BDT ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 /** Lists only the facts the provider actually supplied; anything absent is simply not mentioned. */
 export function listingFacts(input: DescriptionRequest): string[] {
@@ -139,14 +210,30 @@ export function listingFacts(input: DescriptionRequest): string[] {
     ["Monthly rent", input.monthlyRent === undefined ? undefined : amount(input.monthlyRent)],
     ["Bedrooms", input.bedrooms?.toString()],
     ["Bathrooms", input.bathrooms?.toString()],
-    ["Floor area", input.floorAreaSqFt === undefined ? undefined : `${input.floorAreaSqFt.toLocaleString("en-US")} sq ft`],
+    [
+      "Floor area",
+      input.floorAreaSqFt === undefined
+        ? undefined
+        : `${input.floorAreaSqFt.toLocaleString("en-US")} sq ft`,
+    ],
     ["Floor number", input.floorNumber?.toString()],
-    ["Furnishing", input.furnished === undefined ? undefined : input.furnished ? "Furnished" : "Unfurnished"],
+    [
+      "Furnishing",
+      input.furnished === undefined ? undefined : input.furnished ? "Furnished" : "Unfurnished",
+    ],
     ["Available from", input.availableFrom],
-    ["Minimum lease", input.minimumLeaseMonths === undefined ? undefined : `${input.minimumLeaseMonths} months`],
-    ["Security deposit", input.securityDeposit === undefined ? undefined : amount(input.securityDeposit)],
+    [
+      "Minimum lease",
+      input.minimumLeaseMonths === undefined ? undefined : `${input.minimumLeaseMonths} months`,
+    ],
+    [
+      "Security deposit",
+      input.securityDeposit === undefined ? undefined : amount(input.securityDeposit),
+    ],
   ];
-  return facts.filter((fact): fact is [string, string] => fact[1] !== undefined).map(([label, value]) => `- ${label}: ${value}`);
+  return facts
+    .filter((fact): fact is [string, string] => fact[1] !== undefined)
+    .map(([label, value]) => `- ${label}: ${value}`);
 }
 
 /** The strict grounding rules; kept separate from the facts so they cannot be overridden by provider text. */
@@ -191,11 +278,18 @@ export function buildGeminiRequestBody(input: DescriptionRequest, model = DEFAUL
   return {
     systemInstruction: { parts: [{ text: buildSystemInstruction(input) }] },
     contents: [{ role: "user", parts: [{ text: buildUserPrompt(input) }] }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: 1024, thinkingConfig: thinkingConfigFor(model) },
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 1024,
+      thinkingConfig: thinkingConfigFor(model),
+    },
   };
 }
 
-type GeminiResponse = { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>; promptFeedback?: { blockReason?: string } };
+type GeminiResponse = {
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+  promptFeedback?: { blockReason?: string };
+};
 type GeminiErrorBody = { error?: { code?: number; message?: string; status?: string } };
 
 /** Pulls Gemini's own error message out of an error body; falls back to the raw text. Never includes the key. */
@@ -204,19 +298,28 @@ export function geminiErrorReason(rawBody: string, apiKey: string) {
   try {
     const parsed = JSON.parse(rawBody) as GeminiErrorBody;
     reason = parsed.error?.message?.trim() || parsed.error?.status || reason;
-  } catch { /* not JSON: keep the raw text */ }
+  } catch {
+    /* not JSON: keep the raw text */
+  }
   if (apiKey) reason = reason.split(apiKey).join("<redacted>");
   reason = reason.replace(/\s+/g, " ");
   return reason.length > 300 ? `${reason.slice(0, 297)}...` : reason;
 }
 
-function upstreamFailure(message = "The AI description service is unavailable right now. Please try again in a moment."): never {
+function upstreamFailure(
+  message = "The AI description service is unavailable right now. Please try again in a moment.",
+): never {
   throw new ListingServiceError(502, "AI_GENERATION_FAILED", message);
 }
 
 /** Removes markdown the model may add despite instructions and caps the length at the listing description limit. */
 export function cleanDescription(text: string) {
-  return text.replace(/^```[a-z]*\s*|\s*```$/gi, "").replace(/\*\*?|__/g, "").replace(/^#+\s*/gm, "").trim().slice(0, MAX_DESCRIPTION_LENGTH);
+  return text
+    .replace(/^```[a-z]*\s*|\s*```$/gi, "")
+    .replace(/\*\*?|__/g, "")
+    .replace(/^#+\s*/gm, "")
+    .trim()
+    .slice(0, MAX_DESCRIPTION_LENGTH);
 }
 
 /**
@@ -224,9 +327,17 @@ export function cleanDescription(text: string) {
  * appears in URLs or logs. Upstream errors, timeouts and empty, blocked or truncated responses all become
  * 502 AI_GENERATION_FAILED; the message carries Gemini's own reason so configuration problems are visible.
  */
-export async function generateListingDescription(input: DescriptionRequest, env: NodeJS.ProcessEnv = process.env): Promise<string> {
+export async function generateListingDescription(
+  input: DescriptionRequest,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
   const apiKey = readGeminiApiKey(env);
-  if (!apiKey) throw new ListingServiceError(503, "AI_SERVICE_NOT_CONFIGURED", "AI description generation is unavailable because GEMINI_API_KEY is not configured on the API server.");
+  if (!apiKey)
+    throw new ListingServiceError(
+      503,
+      "AI_SERVICE_NOT_CONFIGURED",
+      "AI description generation is unavailable because GEMINI_API_KEY is not configured on the API server.",
+    );
   const model = geminiModel(env);
 
   let response: Response;
@@ -238,30 +349,54 @@ export async function generateListingDescription(input: DescriptionRequest, env:
       signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
     });
   } catch (error) {
-    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-    const reason = error instanceof Error ? (error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message) : String(error);
-    console.error(`[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} ${timedOut ? `timed out after ${GEMINI_TIMEOUT_MS} ms` : "network error"}:`, reason);
-    upstreamFailure(timedOut ? "The AI description service took too long to respond. Please try again." : `AI description service error (network): ${reason}`);
+    const timedOut =
+      error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    const reason =
+      error instanceof Error
+        ? error.cause instanceof Error
+          ? `${error.message}: ${error.cause.message}`
+          : error.message
+        : String(error);
+    console.error(
+      `[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} ${timedOut ? `timed out after ${GEMINI_TIMEOUT_MS} ms` : "network error"}:`,
+      reason,
+    );
+    upstreamFailure(
+      timedOut
+        ? "The AI description service took too long to respond. Please try again."
+        : `AI description service error (network): ${reason}`,
+    );
   }
 
   if (!response.ok) {
     const rawBody = await response.text().catch(() => "");
-    console.error(`[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} returned HTTP ${response.status}:`, rawBody.split(apiKey).join("<redacted>").slice(0, 2000));
-    upstreamFailure(`AI description service error (${response.status}): ${geminiErrorReason(rawBody, apiKey) || response.statusText || "no details"}`);
+    console.error(
+      `[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} returned HTTP ${response.status}:`,
+      rawBody.split(apiKey).join("<redacted>").slice(0, 2000),
+    );
+    upstreamFailure(
+      `AI description service error (${response.status}): ${geminiErrorReason(rawBody, apiKey) || response.statusText || "no details"}`,
+    );
   }
 
-  const body = await response.json().catch(() => null) as GeminiResponse | null;
+  const body = (await response.json().catch(() => null)) as GeminiResponse | null;
   const candidate = body?.candidates?.[0];
   if (candidate?.finishReason === "MAX_TOKENS") {
     // A cut-off answer is not a usable description.
-    console.error(`[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} stopped at the output token limit.`);
+    console.error(
+      `[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} stopped at the output token limit.`,
+    );
     upstreamFailure("The AI description was cut off before it finished. Please try again.");
   }
-  const description = cleanDescription(candidate?.content?.parts?.map((part) => part.text ?? "").join("") ?? "");
+  const description = cleanDescription(
+    candidate?.content?.parts?.map((part) => part.text ?? "").join("") ?? "",
+  );
   if (!description) {
     const reason = body?.promptFeedback?.blockReason ?? candidate?.finishReason ?? "empty response";
     console.error(`[LISTINGS] AI_GENERATION_FAILED: Gemini ${model} returned no text:`, reason);
-    upstreamFailure(`The AI could not write a description for these details (${reason}). Adjust the details and try again.`);
+    upstreamFailure(
+      `The AI could not write a description for these details (${reason}). Adjust the details and try again.`,
+    );
   }
   return description;
 }

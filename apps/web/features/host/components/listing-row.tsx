@@ -11,11 +11,21 @@ const HELP: Record<ListingStatus, string> = {
 
 /** One status badge set for every host listing list (audit P4/P8). */
 export function StatusBadge({ status }: { status: ListingStatus }) {
-  return <span className={`status-badge status-${status.toLowerCase()}`}>{STATUS_LABELS[status]}</span>;
+  return (
+    <span className={`status-badge status-${status.toLowerCase()}`}>{STATUS_LABELS[status]}</span>
+  );
 }
 
 /** The shared row used by both host lists: badge with helper text, title, details and row actions. */
-export function ListingRow({ listing, children, actions }: { listing: Listing; children: React.ReactNode; actions: React.ReactNode }) {
+export function ListingRow({
+  listing,
+  children,
+  actions,
+}: {
+  listing: Listing;
+  children: React.ReactNode;
+  actions: React.ReactNode;
+}) {
   return (
     <li className="venue-row panel">
       <div>

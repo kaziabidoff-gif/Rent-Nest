@@ -10,5 +10,8 @@ export async function getLang(): Promise<Lang> {
 export async function getT() {
   const lang = await getLang();
   const dict = getDictionary(lang);
-  return { lang, t: (key: DictKey, values?: Record<string, string | number>) => translate(dict, key, values) };
+  return {
+    lang,
+    t: (key: DictKey, values?: Record<string, string | number>) => translate(dict, key, values),
+  };
 }

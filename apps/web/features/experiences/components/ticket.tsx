@@ -6,7 +6,13 @@ import { useT } from "../../../shared/i18n/provider";
 import { seatsApi } from "../seats-api";
 import "../experiences.css";
 
-type Props = { bookingId: string; code: string; checkedInAt: string | null; endAt: string; onChange: () => void };
+type Props = {
+  bookingId: string;
+  code: string;
+  checkedInAt: string | null;
+  endAt: string;
+  onChange: () => void;
+};
 
 /** The guest's ticket before and during an experience, and the "all good" tick after it. */
 export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props) {
@@ -19,18 +25,25 @@ export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props)
     const check = () => setOver(new Date(endAt).getTime() <= Date.now());
     const first = setTimeout(check, 0);
     const timer = setInterval(check, 30_000);
-    return () => { clearTimeout(first); clearInterval(timer); };
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [endAt]);
 
   async function confirm() {
-    setBusy(true); setError("");
+    setBusy(true);
+    setError("");
     try {
       const token = await getToken();
       if (!token) throw new Error(t("avail.sessionExpired"));
       await seatsApi.complete(token, bookingId);
       onChange();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t("hold.failed")); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("hold.failed"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (over) {
@@ -38,15 +51,28 @@ export function Ticket({ bookingId, code, checkedInAt, endAt, onChange }: Props)
       <section className="seat-hold">
         <h2>{t("ticket.after")}</h2>
         <p className="seat-hold-note">{t("ticket.afterText")}</p>
-        <button type="button" className="button" disabled={busy} onClick={() => void confirm()}>{t(busy ? "ticket.saving" : "ticket.good")}</button>
-        {error && <p role="alert" className="avail-error">{error}</p>}
+        <button type="button" className="button" disabled={busy} onClick={() => void confirm()}>
+          {t(busy ? "ticket.saving" : "ticket.good")}
+        </button>
+        {error && (
+          <p role="alert" className="avail-error">
+            {error}
+          </p>
+        )}
       </section>
     );
   }
   return (
     <section className="seat-hold">
       <h2>{t(checkedInAt ? "ticket.in" : "ticket.title")}</h2>
-      {!checkedInAt && <><p className="ticket-code">{code.slice(0, 4)}-{code.slice(4)}</p><p className="seat-hold-note">{t("ticket.show")}</p></>}
+      {!checkedInAt && (
+        <>
+          <p className="ticket-code">
+            {code.slice(0, 4)}-{code.slice(4)}
+          </p>
+          <p className="seat-hold-note">{t("ticket.show")}</p>
+        </>
+      )}
     </section>
   );
 }

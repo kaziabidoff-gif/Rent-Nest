@@ -2,15 +2,19 @@ import type { ListingFacts } from "./compare";
 import { RISK_CATEGORIES, TERM_KEYS } from "./result";
 import type { AgreementSource, OutputLanguage, Perspective } from "./validation";
 
-const languageName: Record<OutputLanguage, string> = { en: "English", bn: "Bangla (বাংলা), written in Bengali script" };
+const languageName: Record<OutputLanguage, string> = {
+  en: "English",
+  bn: "Bangla (বাংলা), written in Bengali script",
+};
 
 export const DOCUMENT_START = "<<<AGREEMENT_DOCUMENT_START>>>";
 export const DOCUMENT_END = "<<<AGREEMENT_DOCUMENT_END>>>";
 
 export function buildSystemInstruction(perspective: Perspective, outputLanguage: OutputLanguage) {
-  const focus = perspective === "TENANT"
-    ? "The reader is the TENANT. Pay most attention to deposit return, eviction and termination, one-sided rent rises, landlord entry rights, repairs and who pays for what."
-    : "The reader is the LANDLORD. Pay most attention to damage and unpaid-rent protection, late payment, subletting, early exit and clarity of obligations.";
+  const focus =
+    perspective === "TENANT"
+      ? "The reader is the TENANT. Pay most attention to deposit return, eviction and termination, one-sided rent rises, landlord entry rights, repairs and who pays for what."
+      : "The reader is the LANDLORD. Pay most attention to damage and unpaid-rent protection, late payment, subletting, early exit and clarity of obligations.";
   return [
     "You are a careful reader who explains rental agreements in Bangladesh to people who are not lawyers.",
     focus,
@@ -35,8 +39,12 @@ export function listingContext(listing: ListingFacts) {
   return [
     `Advertised listing "${listing.title.replaceAll(DOCUMENT_START, "").replaceAll(DOCUMENT_END, "")}" (for context only; comparison is done separately):`,
     `- Monthly rent: BDT ${listing.monthlyRent}`,
-    ...(listing.securityDeposit !== null ? [`- Security deposit: BDT ${listing.securityDeposit}`] : []),
-    ...(listing.minimumLeaseMonths !== null ? [`- Minimum lease: ${listing.minimumLeaseMonths} months`] : []),
+    ...(listing.securityDeposit !== null
+      ? [`- Security deposit: BDT ${listing.securityDeposit}`]
+      : []),
+    ...(listing.minimumLeaseMonths !== null
+      ? [`- Minimum lease: ${listing.minimumLeaseMonths} months`]
+      : []),
   ].join("\n");
 }
 
@@ -47,10 +55,15 @@ export function buildUserParts(source: AgreementSource, listing?: ListingFacts):
   const parts: Part[] = [];
   if (listing) parts.push({ text: listingContext(listing) });
   if (source.kind === "text") {
-    parts.push({ text: `${DOCUMENT_START}\n${source.text.replaceAll(DOCUMENT_START, "").replaceAll(DOCUMENT_END, "")}\n${DOCUMENT_END}` });
+    parts.push({
+      text: `${DOCUMENT_START}\n${source.text.replaceAll(DOCUMENT_START, "").replaceAll(DOCUMENT_END, "")}\n${DOCUMENT_END}`,
+    });
   } else {
-    parts.push({ text: `${DOCUMENT_START} (the document is in the following ${source.files.length} attached file(s), in order)` });
-    for (const file of source.files) parts.push({ inline_data: { mime_type: file.mimeType, data: file.dataBase64 } });
+    parts.push({
+      text: `${DOCUMENT_START} (the document is in the following ${source.files.length} attached file(s), in order)`,
+    });
+    for (const file of source.files)
+      parts.push({ inline_data: { mime_type: file.mimeType, data: file.dataBase64 } });
     parts.push({ text: DOCUMENT_END });
   }
   parts.push({ text: "Analyse the document above and answer with the JSON object only." });

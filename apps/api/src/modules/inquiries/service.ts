@@ -3,42 +3,127 @@ import { prisma } from "../../core/db";
 import type { BookingUser } from "../bookings/auth";
 
 export class InquiryError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message); }
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 const inquiryInclude = {
-  listing: { select: { id: true, title: true, city: true, area: true, listingType: true, provider: { select: { userId: true } } } },
+  listing: {
+    select: {
+      id: true,
+      title: true,
+      city: true,
+      area: true,
+      listingType: true,
+      provider: { select: { userId: true } },
+    },
+  },
   customer: { select: { id: true, firstName: true, lastName: true } },
-  messages: { orderBy: { createdAt: "asc" as const }, include: { sender: { select: { id: true, firstName: true, lastName: true } } } },
+  messages: {
+    orderBy: { createdAt: "asc" as const },
+    include: { sender: { select: { id: true, firstName: true, lastName: true } } },
+  },
 };
 type InquiryResult = Prisma.RentalInquiryGetPayload<{ include: typeof inquiryInclude }>;
 
-function isProvider(user: BookingUser) { return user.roles.includes(UserRole.PROVIDER) && user.providerProfile?.verificationStatus === "VERIFIED"; }
-function serializeInquiry(inquiry: InquiryResult) {
-  return { ...inquiry, listing: { id: inquiry.listing.id, title: inquiry.listing.title, city: inquiry.listing.city, area: inquiry.listing.area }, customer: { firstName: inquiry.customer.firstName, lastName: inquiry.customer.lastName }, messages: inquiry.messages.map(({ senderId: _senderId, sender, ...message }) => ({ ...message, sender: { firstName: sender.firstName, lastName: sender.lastName } })) };
+function isProvider(user: BookingUser) {
+  return (
+    user.roles.includes(UserRole.PROVIDER) &&
+    user.providerProfile?.verificationStatus === "VERIFIED"
+  );
 }
-function assertParticipant(user: BookingUser, inquiry: { customerId: string; listing: { provider: { userId: string } } }) {
+function serializeInquiry(inquiry: InquiryResult) {
+  return {
+    ...inquiry,
+    listing: {
+      id: inquiry.listing.id,
+      title: inquiry.listing.title,
+      city: inquiry.listing.city,
+      area: inquiry.listing.area,
+    },
+    customer: { firstName: inquiry.customer.firstName, lastName: inquiry.customer.lastName },
+    messages: inquiry.messages.map(({ senderId: _senderId, sender, ...message }) => ({
+      ...message,
+      sender: { firstName: sender.firstName, lastName: sender.lastName },
+    })),
+  };
+}
+function assertParticipant(
+  user: BookingUser,
+  inquiry: { customerId: string; listing: { provider: { userId: string } } },
+) {
   if (inquiry.customerId === user.id && user.roles.includes(UserRole.CUSTOMER)) return;
-  if (inquiry.listing.provider.userId !== user.id || !isProvider(user)) throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
+  if (inquiry.listing.provider.userId !== user.id || !isProvider(user))
+    throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
 }
 
 export async function createInquiry(user: BookingUser, listingId: string, message: string) {
-  if (!user.roles.includes(UserRole.CUSTOMER)) throw new InquiryError(403, "FORBIDDEN", "A customer role is required to send an inquiry.");
-  const listing = await prisma.listing.findFirst({ where: { id: listingId, status: "PUBLISHED", listingType: "LONG_TERM", longTermDetails: { isNot: null } }, select: { id: true, title: true, provider: { select: { userId: true, verificationStatus: true } } } });
-  if (!listing) throw new InquiryError(404, "LISTING_NOT_FOUND", "Published long-term listing not found.");
-  if (listing.provider.verificationStatus !== "VERIFIED") throw new InquiryError(409, "PROVIDER_NOT_VERIFIED", "This provider is not eligible to receive inquiries.");
+  if (!user.roles.includes(UserRole.CUSTOMER))
+    throw new InquiryError(403, "FORBIDDEN", "A customer role is required to send an inquiry.");
+  const listing = await prisma.listing.findFirst({
+    where: {
+      id: listingId,
+      status: "PUBLISHED",
+      listingType: "LONG_TERM",
+      longTermDetails: { isNot: null },
+    },
+    select: {
+      id: true,
+      title: true,
+      provider: { select: { userId: true, verificationStatus: true } },
+    },
+  });
+  if (!listing)
+    throw new InquiryError(404, "LISTING_NOT_FOUND", "Published long-term listing not found.");
+  if (listing.provider.verificationStatus !== "VERIFIED")
+    throw new InquiryError(
+      409,
+      "PROVIDER_NOT_VERIFIED",
+      "This provider is not eligible to receive inquiries.",
+    );
   return prisma.$transaction(async (tx) => {
-    const inquiry = await tx.rentalInquiry.create({ data: { listingId, customerId: user.id, message, messages: { create: { senderId: user.id, message } } }, include: inquiryInclude });
-    await tx.notification.create({ data: { userId: listing.provider.userId, title: "New rental inquiry", message: `A customer asked about ${listing.title}.`, notificationType: NotificationType.INQUIRY, relatedEntityType: "INQUIRY", relatedEntityId: inquiry.id } });
+    const inquiry = await tx.rentalInquiry.create({
+      data: {
+        listingId,
+        customerId: user.id,
+        message,
+        messages: { create: { senderId: user.id, message } },
+      },
+      include: inquiryInclude,
+    });
+    await tx.notification.create({
+      data: {
+        userId: listing.provider.userId,
+        title: "New rental inquiry",
+        message: `A customer asked about ${listing.title}.`,
+        notificationType: NotificationType.INQUIRY,
+        relatedEntityType: "INQUIRY",
+        relatedEntityId: inquiry.id,
+      },
+    });
     return serializeInquiry(inquiry);
   });
 }
 
 export async function listInquiries(user: BookingUser, providerView = false) {
-  if (providerView && !isProvider(user)) throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
-  if (!providerView && !user.roles.includes(UserRole.CUSTOMER)) throw new InquiryError(403, "FORBIDDEN", "A customer role is required.");
-  const where = providerView ? { listing: { provider: { userId: user.id } } } : { customerId: user.id };
-  const inquiries = await prisma.rentalInquiry.findMany({ where, include: inquiryInclude, orderBy: { updatedAt: "desc" }, take: 100 });
+  if (providerView && !isProvider(user))
+    throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
+  if (!providerView && !user.roles.includes(UserRole.CUSTOMER))
+    throw new InquiryError(403, "FORBIDDEN", "A customer role is required.");
+  const where = providerView
+    ? { listing: { provider: { userId: user.id } } }
+    : { customerId: user.id };
+  const inquiries = await prisma.rentalInquiry.findMany({
+    where,
+    include: inquiryInclude,
+    orderBy: { updatedAt: "desc" },
+    take: 100,
+  });
   return inquiries.map(serializeInquiry);
 }
 
@@ -50,30 +135,66 @@ export async function getInquiry(user: BookingUser, id: string) {
 }
 
 export async function sendInquiryMessage(user: BookingUser, id: string, message: string) {
-  const inquiry = await prisma.rentalInquiry.findUnique({ where: { id }, include: { listing: { select: { title: true, provider: { select: { userId: true } } } } } });
+  const inquiry = await prisma.rentalInquiry.findUnique({
+    where: { id },
+    include: { listing: { select: { title: true, provider: { select: { userId: true } } } } },
+  });
   if (!inquiry) throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
   assertParticipant(user, inquiry);
-  if (inquiry.status === InquiryStatus.CLOSED) throw new InquiryError(409, "INQUIRY_CLOSED", "This inquiry is closed.");
+  if (inquiry.status === InquiryStatus.CLOSED)
+    throw new InquiryError(409, "INQUIRY_CLOSED", "This inquiry is closed.");
   const provider = inquiry.listing.provider.userId === user.id;
-  if (provider && !isProvider(user)) throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
+  if (provider && !isProvider(user))
+    throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
   const recipientId = provider ? inquiry.customerId : inquiry.listing.provider.userId;
   await prisma.$transaction(async (tx) => {
-    const changed = await tx.rentalInquiry.updateMany({ where: { id, status: { not: InquiryStatus.CLOSED } }, data: { ...(provider ? { status: InquiryStatus.RESPONDED } : {}), updatedAt: new Date() } });
+    const changed = await tx.rentalInquiry.updateMany({
+      where: { id, status: { not: InquiryStatus.CLOSED } },
+      data: { ...(provider ? { status: InquiryStatus.RESPONDED } : {}), updatedAt: new Date() },
+    });
     if (!changed.count) throw new InquiryError(409, "INQUIRY_CLOSED", "This inquiry is closed.");
     await tx.inquiryMessage.create({ data: { inquiryId: id, senderId: user.id, message } });
-    await tx.notification.create({ data: { userId: recipientId, title: provider ? "Provider replied to your inquiry" : "Customer sent a message", message: `There is a new message about ${inquiry.listing.title}.`, notificationType: NotificationType.INQUIRY, relatedEntityType: "INQUIRY", relatedEntityId: id } });
+    await tx.notification.create({
+      data: {
+        userId: recipientId,
+        title: provider ? "Provider replied to your inquiry" : "Customer sent a message",
+        message: `There is a new message about ${inquiry.listing.title}.`,
+        notificationType: NotificationType.INQUIRY,
+        relatedEntityType: "INQUIRY",
+        relatedEntityId: id,
+      },
+    });
   });
   return getInquiry(user, id);
 }
 
-export async function updateInquiryStatus(user: BookingUser, id: string, status: "RESPONDED" | "CLOSED") {
-  if (!isProvider(user)) throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
-  const inquiry = await prisma.rentalInquiry.findUnique({ where: { id }, include: { listing: { select: { title: true, provider: { select: { userId: true } } } } } });
-  if (!inquiry || inquiry.listing.provider.userId !== user.id) throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
-  if (inquiry.status === InquiryStatus.CLOSED) throw new InquiryError(409, "INQUIRY_CLOSED", "This inquiry is already closed.");
+export async function updateInquiryStatus(
+  user: BookingUser,
+  id: string,
+  status: "RESPONDED" | "CLOSED",
+) {
+  if (!isProvider(user))
+    throw new InquiryError(403, "FORBIDDEN", "A verified provider account is required.");
+  const inquiry = await prisma.rentalInquiry.findUnique({
+    where: { id },
+    include: { listing: { select: { title: true, provider: { select: { userId: true } } } } },
+  });
+  if (!inquiry || inquiry.listing.provider.userId !== user.id)
+    throw new InquiryError(404, "INQUIRY_NOT_FOUND", "Inquiry not found.");
+  if (inquiry.status === InquiryStatus.CLOSED)
+    throw new InquiryError(409, "INQUIRY_CLOSED", "This inquiry is already closed.");
   await prisma.$transaction(async (tx) => {
     await tx.rentalInquiry.update({ where: { id }, data: { status } });
-    await tx.notification.create({ data: { userId: inquiry.customerId, title: status === "CLOSED" ? "Inquiry closed" : "Inquiry updated", message: `Your inquiry about ${inquiry.listing.title} was ${status === "CLOSED" ? "closed" : "marked as responded"}.`, notificationType: NotificationType.INQUIRY, relatedEntityType: "INQUIRY", relatedEntityId: id } });
+    await tx.notification.create({
+      data: {
+        userId: inquiry.customerId,
+        title: status === "CLOSED" ? "Inquiry closed" : "Inquiry updated",
+        message: `Your inquiry about ${inquiry.listing.title} was ${status === "CLOSED" ? "closed" : "marked as responded"}.`,
+        notificationType: NotificationType.INQUIRY,
+        relatedEntityType: "INQUIRY",
+        relatedEntityId: id,
+      },
+    });
   });
   return getInquiry(user, id);
 }

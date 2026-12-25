@@ -1,13 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  analyticsQuery, bucketLabel, countAxisMax, customRangeError, formatBdt, formatBdtShort, formatPercent, formatRating, labelIndexes, niceMax, rangeLabel,
+  analyticsQuery,
+  bucketLabel,
+  countAxisMax,
+  customRangeError,
+  formatBdt,
+  formatBdtShort,
+  formatPercent,
+  formatRating,
+  labelIndexes,
+  niceMax,
+  rangeLabel,
 } from "./format";
 
 test("query string sends from/to only for a custom range", () => {
-  assert.equal(analyticsQuery({ period: "30d", from: "2026-01-01", to: "2026-01-31" }), "?period=30d");
-  assert.equal(analyticsQuery({ period: "custom", from: "2026-01-01", to: "2026-01-31", listingType: "SHORT_TERM" }), "?period=custom&from=2026-01-01&to=2026-01-31&listingType=SHORT_TERM");
-  assert.equal(analyticsQuery({ period: "7d", providerId: "p-1" }, { page: 2, limit: 10 }), "?period=7d&providerId=p-1&page=2&limit=10");
+  assert.equal(
+    analyticsQuery({ period: "30d", from: "2026-01-01", to: "2026-01-31" }),
+    "?period=30d",
+  );
+  assert.equal(
+    analyticsQuery({
+      period: "custom",
+      from: "2026-01-01",
+      to: "2026-01-31",
+      listingType: "SHORT_TERM",
+    }),
+    "?period=custom&from=2026-01-01&to=2026-01-31&listingType=SHORT_TERM",
+  );
+  assert.equal(
+    analyticsQuery({ period: "7d", providerId: "p-1" }, { page: 2, limit: 10 }),
+    "?period=7d&providerId=p-1&page=2&limit=10",
+  );
 });
 
 test("custom range check matches the API rules", () => {

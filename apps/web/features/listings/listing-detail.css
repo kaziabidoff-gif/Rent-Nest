@@ -1,14 +1,70 @@
 /* Listing detail extras. Uses only the approved brand variables from globals.css. */
-.fact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:0}
-.fact-grid dt{color:var(--muted);font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.fact-grid dd{margin:4px 0 0;font-weight:700}
-.chip-list{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-.chip-list li{background:var(--soft);border-radius:999px;padding:7px 14px;font-size:.9rem}
-.rule-list{margin:0;padding-left:20px;line-height:1.7}
-.preserve-lines{white-space:pre-line}
-.extra-charges{border-top:1px solid var(--soft);margin:14px 0;padding-top:12px}
-.extra-charges h3{margin:0 0 8px;font-size:1rem}
-.extra-charges ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.extra-charges li{display:flex;justify-content:space-between;gap:12px;font-size:.92rem}
-.extra-charges em{font-style:normal;font-size:.8rem}
-.mandatory{color:var(--forest);font-weight:700}
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.fact-grid dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.fact-grid dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.chip-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip-list li {
+  background: var(--soft);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.9rem;
+}
+.rule-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.preserve-lines {
+  white-space: pre-line;
+}
+.extra-charges {
+  border-top: 1px solid var(--soft);
+  margin: 14px 0;
+  padding-top: 12px;
+}
+.extra-charges h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.extra-charges ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.extra-charges li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+.extra-charges em {
+  font-style: normal;
+  font-size: 0.8rem;
+}
+.mandatory {
+  color: var(--forest);
+  font-weight: 700;
+}

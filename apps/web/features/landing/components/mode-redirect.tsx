@@ -12,6 +12,12 @@ import { homeForMode, useStoredMode } from "../../../shared/mode";
 export function ModeRedirect() {
   const router = useRouter();
   const mode = useStoredMode();
-  useEffect(() => { router.replace(homeForMode(mode)); }, [router, mode]);
-  return <main className="landing-redirect" aria-busy="true"><span className="avatar-skeleton" aria-hidden="true" /></main>;
+  useEffect(() => {
+    router.replace(homeForMode(mode));
+  }, [router, mode]);
+  return (
+    <main className="landing-redirect" aria-busy="true">
+      <span className="avatar-skeleton" aria-hidden="true" />
+    </main>
+  );
 }

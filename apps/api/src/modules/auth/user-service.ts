@@ -18,7 +18,10 @@ function toApplicationUser(user: {
   profileImageUrl: string | null;
   isActive: boolean;
   roles: Array<{ role: UserRole }>;
-  providerProfile?: { verificationStatus: ProviderVerificationStatus; submittedAt: Date | null } | null;
+  providerProfile?: {
+    verificationStatus: ProviderVerificationStatus;
+    submittedAt: Date | null;
+  } | null;
 }): ApplicationUser {
   if (!user.isActive) {
     throw new AuthServiceError(403, "INACTIVE_USER", "The application user is inactive.");
@@ -37,7 +40,10 @@ function toApplicationUser(user: {
   };
 }
 
-const userInclude = { roles: { select: { role: true } }, providerProfile: { select: { verificationStatus: true, submittedAt: true } } } as const;
+const userInclude = {
+  roles: { select: { role: true } },
+  providerProfile: { select: { verificationStatus: true, submittedAt: true } },
+} as const;
 
 export async function getMappedUser(clerkUserId: string): Promise<ApplicationUser | null> {
   const user = await prisma.user.findUnique({ where: { clerkUserId }, include: userInclude });
@@ -51,7 +57,8 @@ export async function bootstrapUser(clerkUserId: string): Promise<ApplicationUse
   const clerkUser = await clerkClient.users.getUser(clerkUserId);
   // Prefer the primary address when it is verified; otherwise use any verified address.
   // Never fall back to an unverified address.
-  const isVerified = (email: { verification: { status?: string | null } | null }) => email.verification?.status === "verified";
+  const isVerified = (email: { verification: { status?: string | null } | null }) =>
+    email.verification?.status === "verified";
   const primaryEmail = clerkUser.primaryEmailAddress;
   const verifiedEmail =
     (primaryEmail && isVerified(primaryEmail) ? primaryEmail.emailAddress : undefined) ??
@@ -82,7 +89,11 @@ export async function bootstrapUser(clerkUserId: string): Promise<ApplicationUse
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const concurrentUser = await getMappedUser(clerkUserId);
       if (concurrentUser) return concurrentUser;
-      throw new AuthServiceError(409, "EMAIL_CONFLICT", "The Clerk email is already linked to another user.");
+      throw new AuthServiceError(
+        409,
+        "EMAIL_CONFLICT",
+        "The Clerk email is already linked to another user.",
+      );
     }
     throw error;
   }

@@ -14,13 +14,22 @@ export function createRequireAdmin(database: PrismaClient) {
         select: { id: true, isActive: true, roles: { select: { role: true } } },
       });
       if (!user || !user.isActive || !user.roles.some(({ role }) => role === UserRole.ADMIN)) {
-        return res.status(403).json({ success: false, error: { code: "ADMIN_REQUIRED", message: "An active administrator account is required." } });
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: "ADMIN_REQUIRED",
+            message: "An active administrator account is required.",
+          },
+        });
       }
       res.locals.adminUserId = user.id;
       return next();
     } catch (error) {
       console.error("[ADMIN] Admin check failed", error);
-      return res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." } });
+      return res.status(500).json({
+        success: false,
+        error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." },
+      });
     }
   };
 }

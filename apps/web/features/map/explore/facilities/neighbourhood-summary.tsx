@@ -10,7 +10,9 @@ export function NeighbourhoodSummary({ listingId }: { listingId: string }) {
     const controller = new AbortController();
     getListingInsights(listingId, { signal: controller.signal })
       .then((insights) => setState({ id: listingId, insights }))
-      .catch(() => { if (!controller.signal.aborted) setState({ id: listingId, insights: null }); });
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ id: listingId, insights: null });
+      });
     return () => controller.abort();
   }, [listingId]);
 
@@ -18,8 +20,19 @@ export function NeighbourhoodSummary({ listingId }: { listingId: string }) {
   const { insights } = state;
   if (!insights || insights.status !== "ok") return null;
 
-  const counts = insights.categories.filter((category) => category.count > 0).slice(0, 3).map((category) => `${category.count} ${category.label.split(" ")[0].toLowerCase()}`);
-  const mosque = insights.categories.find((category) => category.id === "worship")?.places.find((place) => place.subtypeLabel === "Mosque");
+  const counts = insights.categories
+    .filter((category) => category.count > 0)
+    .slice(0, 3)
+    .map((category) => `${category.count} ${category.label.split(" ")[0].toLowerCase()}`);
+  const mosque = insights.categories
+    .find((category) => category.id === "worship")
+    ?.places.find((place) => place.subtypeLabel === "Mosque");
   const parts = [...counts, ...(mosque ? [`nearest mosque ~${mosque.walkingMinutes} min`] : [])];
-  return <small>{parts.length ? `${parts.join(" · ")} (OpenStreetMap)` : "No nearby places found in OpenStreetMap"}</small>;
+  return (
+    <small>
+      {parts.length
+        ? `${parts.join(" · ")} (OpenStreetMap)`
+        : "No nearby places found in OpenStreetMap"}
+    </small>
+  );
 }

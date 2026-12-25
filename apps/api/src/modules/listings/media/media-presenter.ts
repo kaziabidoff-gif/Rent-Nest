@@ -1,6 +1,11 @@
 import type { ListingMedia } from "@prisma/client";
 import type { MediaStorage } from "./r2-storage";
-import { serializeListing, serializeMedia, type ListingWithDetails, type SerializedListing } from "../serializers";
+import {
+  serializeListing,
+  serializeMedia,
+  type ListingWithDetails,
+  type SerializedListing,
+} from "../serializers";
 
 /**
  * Turns stored media into what clients receive. Private buckets (no R2_PUBLIC_BASE_URL) store fileUrl
@@ -12,17 +17,27 @@ export function createMediaPresenter(storage: MediaStorage) {
   async function presentMedia(media: ListingMedia) {
     const serialized = serializeMedia(media);
     // A stored URL is kept: externally hosted covers (seed/ and external/ keys) are not in the bucket, so signing them would break the image.
-    if (media.fileUrl || storage.publicUrlFor(media.storageKey) !== null || !storage.isConfigured()) return serialized;
+    if (media.fileUrl || storage.publicUrlFor(media.storageKey) !== null || !storage.isConfigured())
+      return serialized;
     try {
       return { ...serialized, fileUrl: await storage.createPresignedDownloadUrl(media.storageKey) };
     } catch (error) {
-      console.error(`[LISTINGS] MEDIA_URL_SIGN_FAILED for media ${media.id}:`, error instanceof Error ? error.message : error);
+      console.error(
+        `[LISTINGS] MEDIA_URL_SIGN_FAILED for media ${media.id}:`,
+        error instanceof Error ? error.message : error,
+      );
       return serialized;
     }
   }
 
-  async function presentListing(listing: ListingWithDetails, owner = false): Promise<SerializedListing> {
-    return { ...serializeListing(listing, owner), media: await Promise.all(listing.media.map(presentMedia)) };
+  async function presentListing(
+    listing: ListingWithDetails,
+    owner = false,
+  ): Promise<SerializedListing> {
+    return {
+      ...serializeListing(listing, owner),
+      media: await Promise.all(listing.media.map(presentMedia)),
+    };
   }
 
   return { presentMedia, presentListing };

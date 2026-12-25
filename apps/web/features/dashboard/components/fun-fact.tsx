@@ -14,12 +14,17 @@ export function FunFactCard() {
   const [today] = useState(() => new Date());
   const fact = pickFact(center, today, skip);
   return (
-    <aside className="tip-card tip-tile fun-fact glass-clear hydro hydro-sheer" aria-label={t("card.funfact")}>
+    <aside
+      className="tip-card tip-tile fun-fact glass-clear hydro hydro-sheer"
+      aria-label={t("card.funfact")}
+    >
       <IconBadge name="spark" tone="sand" size={36} />
       <div>
         <span className="stat-label">{t("card.funfact")}</span>
         <p lang={lang}>{lang === "bn" ? fact.bn : fact.en}</p>
-        <button type="button" className="stat-retry" onClick={() => setSkip((value) => value + 1)}>{t("fact.another")}</button>
+        <button type="button" className="stat-retry" onClick={() => setSkip((value) => value + 1)}>
+          {t("fact.another")}
+        </button>
       </div>
     </aside>
   );

@@ -11,7 +11,16 @@ export function PaymentFacts({ payment }: Props) {
   const { t, lang } = useT();
   return (
     <>
-      <p>{t("pay.paid")}: <strong>{formatTaka(lang, payment.paid)}</strong>{payment.refund && <> · {t("pay.refund")}: <strong>{formatTaka(lang, payment.refund)}</strong>{!payment.refundSent && ` (${t("pay.refundPending")})`}</>}</p>
+      <p>
+        {t("pay.paid")}: <strong>{formatTaka(lang, payment.paid)}</strong>
+        {payment.refund && (
+          <>
+            {" "}
+            · {t("pay.refund")}: <strong>{formatTaka(lang, payment.refund)}</strong>
+            {!payment.refundSent && ` (${t("pay.refundPending")})`}
+          </>
+        )}
+      </p>
       <TestModeNote />
     </>
   );

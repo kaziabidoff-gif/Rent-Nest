@@ -9,7 +9,11 @@ export const LOCATION_SEARCH_MIN_LENGTH = 3;
 
 export type FlyTarget = { center: [number, number]; zoom: number };
 
-export function Viewport({ onChange }: { onChange: (bounds: L.LatLngBounds, zoom: number) => void }) {
+export function Viewport({
+  onChange,
+}: {
+  onChange: (bounds: L.LatLngBounds, zoom: number) => void;
+}) {
   const map = useMap();
   useMapEvents({ moveend: (event) => onChange(event.target.getBounds(), event.target.getZoom()) });
   // Report the starting view too, so nearby places can load without the user moving the map first.
@@ -26,7 +30,8 @@ export function FlyTo({ target }: { target: FlyTarget | null }) {
   return null;
 }
 
-
-export function hasCoordinates(listing: Listing): listing is Listing & { publicLatitude: number; publicLongitude: number } {
+export function hasCoordinates(
+  listing: Listing,
+): listing is Listing & { publicLatitude: number; publicLongitude: number } {
   return listing.publicLatitude !== null && listing.publicLongitude !== null;
 }

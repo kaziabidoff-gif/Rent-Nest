@@ -8,8 +8,12 @@ import { Icon } from "../../shared/ui/icons/icon";
 export function AgreementLink({ listingId }: { listingId?: string }) {
   const { t } = useT();
   return (
-    <Link className="agr-link" href={listingId ? `/dashboard/agreements?listingId=${listingId}` : "/dashboard/agreements"}>
-      <Icon name="shield" size={18} />{t("agr.listing.cta")}
+    <Link
+      className="agr-link"
+      href={listingId ? `/dashboard/agreements?listingId=${listingId}` : "/dashboard/agreements"}
+    >
+      <Icon name="shield" size={18} />
+      {t("agr.listing.cta")}
     </Link>
   );
 }

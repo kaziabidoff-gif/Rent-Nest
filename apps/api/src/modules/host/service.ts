@@ -1,13 +1,26 @@
-import { NotificationType, Prisma, ProviderVerificationStatus, UserRole, type PrismaClient } from "@prisma/client";
+import {
+  NotificationType,
+  Prisma,
+  ProviderVerificationStatus,
+  UserRole,
+  type PrismaClient,
+} from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../core/db";
 import { ListingServiceError } from "../listings/errors";
-import { PRESIGNED_UPLOAD_TTL_SECONDS, r2Storage, type MediaStorage } from "../listings/media/r2-storage";
+import {
+  PRESIGNED_UPLOAD_TTL_SECONDS,
+  r2Storage,
+  type MediaStorage,
+} from "../listings/media/r2-storage";
 import { deriveHostStatus } from "./status";
 import type { ApplicationInput } from "./validation";
 
 /** Host application rules for the signed-in applicant (spec 11 §9.1). */
-export function createHostService(database: PrismaClient = prisma, storage: MediaStorage = r2Storage) {
+export function createHostService(
+  database: PrismaClient = prisma,
+  storage: MediaStorage = r2Storage,
+) {
   async function getApplication(userId: string) {
     const [profile, user] = await Promise.all([
       database.providerProfile.findUnique({ where: { userId } }),
@@ -17,44 +30,80 @@ export function createHostService(database: PrismaClient = prisma, storage: Medi
     const applied = profile && profile.submittedAt;
     return {
       status,
-      notes: status === "REJECTED" ? profile?.verificationNotes ?? null : null,
+      notes: status === "REJECTED" ? (profile?.verificationNotes ?? null) : null,
       submittedAt: applied ? profile.submittedAt : null,
       reviewedAt: profile?.reviewedAt ?? null,
       phone: user?.phone ?? null,
       // Pre-fill data for the form and the status screen. The document itself is never returned.
-      application: profile && (applied || profile.bio) ? {
-        hostingTypes: profile.hostingTypes ?? [],
-        bio: profile.bio,
-        city: profile.city,
-        area: profile.area,
-        hasDocument: Boolean(profile.verificationDocumentKey),
-      } : null,
+      application:
+        profile && (applied || profile.bio)
+          ? {
+              hostingTypes: profile.hostingTypes ?? [],
+              bio: profile.bio,
+              city: profile.city,
+              area: profile.area,
+              hasDocument: Boolean(profile.verificationDocumentKey),
+            }
+          : null,
     };
   }
 
-  async function presignDocument(userId: string, input: { contentType: string; sizeBytes: number; extension: string }) {
-    if (!storage.isConfigured()) throw new ListingServiceError(503, "STORAGE_NOT_CONFIGURED", "File uploads are not available right now.");
+  async function presignDocument(
+    userId: string,
+    input: { contentType: string; sizeBytes: number; extension: string },
+  ) {
+    if (!storage.isConfigured())
+      throw new ListingServiceError(
+        503,
+        "STORAGE_NOT_CONFIGURED",
+        "File uploads are not available right now.",
+      );
     const storageKey = `verification/${userId}/${randomUUID()}.${input.extension}`;
-    const uploadUrl = await storage.createPresignedPutUrl(storageKey, input.contentType, input.sizeBytes, PRESIGNED_UPLOAD_TTL_SECONDS);
+    const uploadUrl = await storage.createPresignedPutUrl(
+      storageKey,
+      input.contentType,
+      input.sizeBytes,
+      PRESIGNED_UPLOAD_TTL_SECONDS,
+    );
     return { uploadUrl, storageKey, expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS };
   }
 
   async function submit(userId: string, input: ApplicationInput) {
     if (input.documentKey) {
-      if (!storage.isConfigured()) throw new ListingServiceError(503, "STORAGE_NOT_CONFIGURED", "File uploads are not available right now.");
+      if (!storage.isConfigured())
+        throw new ListingServiceError(
+          503,
+          "STORAGE_NOT_CONFIGURED",
+          "File uploads are not available right now.",
+        );
       // The key was validated to be under the caller's prefix; make sure the file was actually uploaded.
       if (!(await storage.headObject(input.documentKey))) {
-        throw new ListingServiceError(422, "DOCUMENT_NOT_UPLOADED", "The ID or photo has not finished uploading.");
+        throw new ListingServiceError(
+          422,
+          "DOCUMENT_NOT_UPLOADED",
+          "The ID or photo has not finished uploading.",
+        );
       }
     }
     try {
       await database.$transaction(async (transaction) => {
         const existing = await transaction.providerProfile.findUnique({ where: { userId } });
         if (existing?.verificationStatus === ProviderVerificationStatus.VERIFIED) {
-          throw new ListingServiceError(409, "ALREADY_VERIFIED", "You are already an approved host.");
+          throw new ListingServiceError(
+            409,
+            "ALREADY_VERIFIED",
+            "You are already an approved host.",
+          );
         }
-        if (existing?.verificationStatus === ProviderVerificationStatus.PENDING && existing.submittedAt) {
-          throw new ListingServiceError(409, "APPLICATION_PENDING", "Your application is already under review.");
+        if (
+          existing?.verificationStatus === ProviderVerificationStatus.PENDING &&
+          existing.submittedAt
+        ) {
+          throw new ListingServiceError(
+            409,
+            "APPLICATION_PENDING",
+            "Your application is already under review.",
+          );
         }
         const data = {
           hostingTypes: input.hostingTypes,
@@ -68,9 +117,16 @@ export function createHostService(database: PrismaClient = prisma, storage: Medi
           reviewedAt: null,
           submittedAt: new Date(),
         };
-        await transaction.providerProfile.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+        await transaction.providerProfile.upsert({
+          where: { userId },
+          create: { userId, ...data },
+          update: data,
+        });
         await transaction.user.update({ where: { id: userId }, data: { phone: input.phone } });
-        const admins = await transaction.user.findMany({ where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } }, select: { id: true } });
+        const admins = await transaction.user.findMany({
+          where: { isActive: true, roles: { some: { role: UserRole.ADMIN } } },
+          select: { id: true },
+        });
         if (admins.length) {
           await transaction.notification.createMany({
             data: admins.map(({ id }) => ({
@@ -87,7 +143,11 @@ export function createHostService(database: PrismaClient = prisma, storage: Medi
     } catch (error) {
       // Two simultaneous first submissions can race on the unique userId; the loser is a duplicate submit.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        throw new ListingServiceError(409, "APPLICATION_PENDING", "Your application is already under review.");
+        throw new ListingServiceError(
+          409,
+          "APPLICATION_PENDING",
+          "Your application is already under review.",
+        );
       }
       throw error;
     }

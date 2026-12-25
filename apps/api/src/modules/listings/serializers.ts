@@ -48,7 +48,11 @@ export function serializeMedia(media: ListingMedia) {
  * `latitude/longitude` and `providerId` are included only when `owner` is true.
  */
 export function serializeListing(listing: ListingWithDetails, owner = false) {
-  const { longTermDetails: longTerm, shortTermDetails: shortTerm, experienceDetails: experience } = listing;
+  const {
+    longTermDetails: longTerm,
+    shortTermDetails: shortTerm,
+    experienceDetails: experience,
+  } = listing;
 
   return {
     id: listing.id,
@@ -62,7 +66,11 @@ export function serializeListing(listing: ListingWithDetails, owner = false) {
     city: listing.city,
     area: listing.area,
     ...(owner
-      ? { providerId: listing.providerId, latitude: toNumber(listing.latitude), longitude: toNumber(listing.longitude) }
+      ? {
+          providerId: listing.providerId,
+          latitude: toNumber(listing.latitude),
+          longitude: toNumber(listing.longitude),
+        }
       : {}),
     publicLatitude: toNumber(listing.publicLatitude),
     publicLongitude: toNumber(listing.publicLongitude),
