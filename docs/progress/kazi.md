@@ -3,6 +3,9 @@
 **Assigned features:** 11 (role dashboards), 12 (UI/UX design system)
 **Current branch:** `feature/12-ui-ux-design-system` (not committed)
 
+## Source formatted with Prettier — 2026-12-25
+- Branch `chore/format-only`; see the team tracker for details.
+
 ## Removed the unused mobile app — 2026-12-25
 - Branch `chore/remove-mobile-app`; see the team tracker for details.
 

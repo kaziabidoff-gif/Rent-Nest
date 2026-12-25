@@ -2,6 +2,13 @@
 
 > Updated after every development session. Record only actual progress and verified decisions.
 
+## Source formatted with Prettier — 2026-12-25 (branch `chore/format-only`, not pushed)
+- Cleanup Step 1, format only. Added Prettier 3.10.3 (width 100), `.prettierignore` and the `format` / `format:check` scripts.
+- `3d48caf` formats `apps/**` and nothing else; `1b55c4b` moves 10 lint comments back beside their lines.
+- Checks: API and web type checks, API tests 320/320, web tests 41/41, lint 0 errors and 13 warnings, `format:check`, both builds. Same results as before formatting.
+- Compiled output matches apart from quoting and how JSX text is split. Public pages looked the same at 1280px and 390px; signed-in screens were not checked.
+- Remaining: push and merge without squashing, after the two earlier branches; then add the formatting commit's hash to `.git-blame-ignore-revs`. Step 2 not started.
+
 ## Removed the unused mobile app — 2026-12-25 (branch `chore/remove-mobile-app`, not pushed)
 - Deleted `apps/mobile` (35 files), its packages, the `.expo` ignore lines and the `packages/*` workspace line. API and web package versions are unchanged.
 - Updated the documents that described it. Older dated entries are left as written.
